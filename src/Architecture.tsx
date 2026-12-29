@@ -325,7 +325,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
                         {key}
                       </dt>
                       <dd>
-                        {selected === "mini" && i === 2 && <b className="green-dot" />}
+                        {selected === "mini" && i === 2 && <b className="status-dot" />}
                         {value}
                       </dd>
                     </div>

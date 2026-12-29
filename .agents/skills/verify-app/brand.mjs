@@ -5,8 +5,8 @@ const views = ["Architecture", "Workflow", "Skill library", "Setup guide"];
 const tools = ["Worktree ports", "Push tester", "PR pushback"];
 const widths = [320, 390, 768, 1440];
 
-// Runs in the page. Lists visible text below WCAG AA against the nearest solid background.
-function lowContrast() {
+// Runs in the page. Lists visible text below WCAG AA and, with ring set, a weak or missing focus ring.
+function lowContrast({ ring }) {
   const parse = (color) => (color.match(/[\d.]+/g) ?? []).map(Number);
   const luminance = (rgb) => {
     const [r, g, b] = rgb.slice(0, 3).map((v) => {
@@ -19,27 +19,41 @@ function lowContrast() {
     const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (light + 0.05) / (dark + 0.05);
   };
-  const backdrop = (element) => {
-    for (let node = element; node; node = node.parentElement) {
-      const color = parse(getComputedStyle(node).backgroundColor);
-      if (color.length === 3) return color;
-    }
-    return [255, 255, 255];
-  };
+  const ancestors = (element) => (element ? [element, ...ancestors(element.parentElement)] : []);
+  const backdrop = (element) =>
+    ancestors(element)
+      .map((node) => parse(getComputedStyle(node).backgroundColor))
+      .find((color) => color.length === 3) ?? [255, 255, 255];
+  if (ring) {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body) return [];
+    const name = focused.getAttribute("aria-label") ?? focused.textContent;
+    const target = ancestors(focused).find((node) => {
+      const { outlineStyle, outlineWidth } = getComputedStyle(node);
+      return outlineStyle !== "none" && parseFloat(outlineWidth) >= 2;
+    });
+    if (!target) return [`${name} has no focus ring`];
+    const { outlineColor, outlineOffset } = getComputedStyle(target);
+    const behind = parseFloat(outlineOffset) < 0 ? target : target.parentElement;
+    const value = ratio(parse(outlineColor), backdrop(behind));
+    return value < 3 ? [`${name} focus ring ${value.toFixed(2)}`] : [];
+  }
   const failures = [];
+  const check = (text, element, color) => {
+    if (!text || !element.checkVisibility() || element.closest("svg, script, :disabled")) return;
+    const value = ratio(parse(color), backdrop(element));
+    if (value < 4.5) failures.push(`${text.slice(0, 40)} ${value.toFixed(2)}`);
+    if (ancestors(element).some((node) => getComputedStyle(node).opacity !== "1"))
+      failures.push(`${text.slice(0, 40)} is faded`);
+  };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const element = walker.currentNode.parentElement;
-    const text = walker.currentNode.textContent.trim();
-    if (!text || !element.checkVisibility() || element.closest("svg, script, :disabled")) continue;
-    const value = ratio(parse(getComputedStyle(element).color), backdrop(element));
-    if (value < 4.5) failures.push(`${text.slice(0, 40)} ${value.toFixed(2)}`);
+    check(walker.currentNode.textContent.trim(), element, getComputedStyle(element).color);
   }
-  const focused = document.activeElement;
-  if (focused?.matches(":focus-visible")) {
-    const ring = getComputedStyle(focused).outlineColor;
-    const value = ratio(parse(ring), backdrop(focused.parentElement));
-    if (value < 3) failures.push(`focus ring ${value.toFixed(2)}`);
+  for (const field of document.querySelectorAll("input, textarea")) {
+    check(field.placeholder, field, getComputedStyle(field, "::placeholder").color);
+    check(field.value, field, getComputedStyle(field).color);
   }
   return failures;
 }
@@ -78,7 +92,13 @@ export async function checkBrand(url, temp) {
       await button(colorScheme === "dark" ? "Light mode" : "Dark mode").waitFor();
       if (colorScheme === "light") await checkIcons(page);
       const inspect = async (name) => {
-        assert.deepEqual(await page.evaluate(lowContrast), [], `${name} contrast in ${colorScheme}`);
+        const failures = await page.evaluate(lowContrast, { ring: false });
+        const controls = await page.locator("button:enabled, input, textarea").count();
+        for (let i = 0; i <= controls; i++) {
+          await page.keyboard.press("Tab");
+          failures.push(...(await page.evaluate(lowContrast, { ring: true })));
+        }
+        assert.deepEqual([...new Set(failures)], [], `${name} in ${colorScheme}`);
         for (const width of widths) {
           await page.setViewportSize({ width, height: 900 });
           const content = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -87,7 +107,6 @@ export async function checkBrand(url, temp) {
       };
       for (const view of views) {
         await page.locator("nav").getByRole("button", { name: view }).click();
-        await page.keyboard.press("Tab");
         await inspect(view);
         if (view !== "Workflow") continue;
         for (const tool of tools) {
@@ -95,8 +114,14 @@ export async function checkBrand(url, temp) {
           await inspect(tool);
         }
       }
+      await button("Search").click();
+      await inspect("Search window");
+      await page.getByRole("textbox").fill("verify-app");
+      await page.keyboard.press("Enter");
+      await page.getByRole("heading", { name: "Prove runtime behavior" }).waitFor();
+      await inspect("Skill window");
       await page.close();
-      console.log(`Text contrast, focus ring and four widths passed in ${colorScheme}.`);
+      console.log(`Text contrast, every focus ring and four widths passed in ${colorScheme}.`);
     }
   } finally {
     await browser.close();

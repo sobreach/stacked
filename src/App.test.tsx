@@ -41,14 +41,19 @@ describe("Stacked", () => {
     expect(screen.getByRole("heading", { name: "System architecture" })).toBeTruthy();
   });
 
-  it("uses only the Stacked name on every page and in search", () => {
+  it("uses only the Stacked name on every page", () => {
     render(<App />);
     for (const page of ["Architecture", "Workflow", "Skill library", "Setup guide"]) {
       click(page);
       expect(document.body.innerHTML).not.toMatch(/stack atlas/i);
     }
+  });
+
+  it("opens search as Search Stacked", () => {
+    render(<App />);
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(screen.getByRole("dialog", { name: "Search Stacked" })).toBeTruthy();
+    expect(document.body.innerHTML).not.toMatch(/stack atlas/i);
   });
 
   it("shows the selected node and opens its setup phase", () => {

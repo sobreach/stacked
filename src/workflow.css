@@ -236,7 +236,7 @@
 }
 .push-input:focus-within {
   outline: 3px solid var(--link);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 .verdicts {
   display: grid;
@@ -472,8 +472,12 @@
   .tool h3 {
     font-size: 16px;
   }
+  .timeline {
+    margin-inline: -10px;
+  }
   .timeline li {
     font-size: 11px;
+    letter-spacing: -0.04em;
   }
   .pr-meta {
     font-size: 12px;

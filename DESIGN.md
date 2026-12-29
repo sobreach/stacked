@@ -35,7 +35,7 @@ Keep everything else calm: dark water, cool slate and one orange signal.
 - **Size:** show the wordmark at 120px wide or more. Below that, use the `S`. At 131px the cut is exactly one pixel tall.
 - **Clear space:** at least twice the width of the `h` stem on every side.
 - **Lockup:** wordmark, thin vertical rule, project name in semibold Inter. Projects do not get their own logos.
-- **Colour:** the logo is Ink on light or Belly on dark. It is never orange.
+- **Colour:** the light and dark files are pure black and white. On brand colours, use `wordmark.svg` in Ink on light or Belly on dark. The logo is never orange.
 
 ## Colour
 
@@ -70,12 +70,12 @@ Keep everything else calm: dark water, cool slate and one orange signal.
 
 - **Inter** for headings and text. **IBM Plex Mono** for code, commands and small technical labels.
 - **Sizes in pixels:** 11, 12, 13, 14, 16, 20, 24, 28. The page title scales from 34 to 48, and drops to 28 on phones.
-- Nothing goes below 11px.
+- Nothing goes below 11px, except text drawn inside an illustration.
 
 ## Spacing and shape
 
-- Cards use an 18px radius, buttons 10px and small controls 7 to 9px.
-- Leave about 22px between cards and 24 to 46px inside them.
+- Main cards use an 18px radius, inset panels about 13px, buttons 10px and small controls 6 to 9px.
+- Leave 18 to 22px between cards and 24 to 46px inside them.
 
 ## Waterline marker
 
