@@ -17,6 +17,13 @@ function record(message) {
 }
 
 const outDir = mkdtempSync("node_modules/.atlas-");
+// Vite can call process.exit() on SIGTERM before an async finally runs.
+process.once("exit", () => {
+  rmSync(outDir, { recursive: true, force: true });
+  record("Removed temporary build.");
+  assert.ok(refs() === baseline, "Git refs changed during verification. Investigate before reporting.");
+  record("Git refs unchanged.");
+});
 record(`Run ${run} at ${git("rev-parse", "HEAD")} · PID ${process.pid}\nEvidence ${evidence}\nBuild ${outDir}`);
 let server;
 try {
@@ -40,17 +47,7 @@ try {
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(readFileSync(join(outDir, file))));
   }
   record(`Doctor passed · ${url} · ${script}\nStop with Ctrl-C after closing your preview tab.`);
-  await new Promise((resolve) => {
-    process.once("SIGINT", resolve);
-    process.once("SIGTERM", resolve);
-  });
+  await new Promise((resolve) => process.once("SIGINT", resolve));
 } finally {
-  try {
-    await server?.close();
-  } finally {
-    rmSync(outDir, { recursive: true, force: true });
-    record("Removed temporary build.");
-  }
-  assert.ok(refs() === baseline, "Git refs changed during verification. Investigate before reporting.");
-  record("Git refs unchanged.");
+  await server?.close();
 }

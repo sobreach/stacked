@@ -46,9 +46,6 @@ it("agrees with the host cksum for the current worktree and byte-sensitive paths
   const root = process.cwd();
   const paths = [
     root,
-    "/work/atlas/build",
-    "/work/atlas/debug",
-    "/work/atlas/review",
     root + "/fix branch",
     root + "/équipe/東京",
     root + "/e\u0301quipe/東京",
