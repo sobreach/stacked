@@ -36,18 +36,23 @@ try {
     preview: { host: "127.0.0.1", port: 0, strictPort: true, headers: { "X-Stacked-Run": run } },
   });
   const { port } = server.httpServer.address();
-  const url = `http://127.0.0.1:${port}/`;
+  const base = server.config.base;
+  const url = `http://127.0.0.1:${port}${base}`;
   server.httpServer.prependListener("request", (req) => record(`${req.method} ${req.url}`));
 
   // Check the run marker and actual build bytes before giving the browser a URL.
   const index = readFileSync(join(outDir, "index.html"), "utf8");
   const script = index.match(/<script[^>]*src="([^"]+)"/)?.[1];
-  assert.ok(index.includes("<title>Stacked · SoBreach</title>") && script);
-  for (const file of ["/index.html", script]) {
+  assert.ok(index.includes("<title>Stacked · SoBreach</title>") && script?.startsWith(base));
+  for (const file of [`${base}index.html`, script]) {
     const response = await fetch(new URL(file, url), { redirect: "error" });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("x-stacked-run"), run);
-    assert.ok(Buffer.from(await response.arrayBuffer()).equals(readFileSync(join(outDir, file))));
+    assert.ok(
+      Buffer.from(await response.arrayBuffer()).equals(
+        readFileSync(join(outDir, file.slice(base.length))),
+      ),
+    );
   }
   const ready = `Doctor passed · ${url} · ${script}`;
   if (keyboard) {
