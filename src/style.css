@@ -10,6 +10,7 @@
 }
 /* Brand tokens, documented in DESIGN.md. Command panels redeclare them so they stay dark. */
 :root,
+.app[data-theme],
 .snippet,
 .push-input {
   --bg: light-dark(#d6dfe3, #050f16);
@@ -39,10 +40,10 @@
   color: var(--text);
   scrollbar-gutter: stable;
 }
-:root[data-theme="light"] {
+[data-theme="light"] {
   color-scheme: light;
 }
-:root[data-theme="dark"],
+[data-theme="dark"],
 .snippet,
 .push-input {
   color-scheme: dark;
@@ -130,11 +131,11 @@ button {
   animation: none !important;
   transition: none !important;
 }
-.veil {
-  position: fixed;
-  inset: 0;
+/* The old theme, fading away over the new one. */
+.app[data-theme] {
   z-index: 100;
-  pointer-events: none;
+  background: var(--bg);
+  color: var(--text);
 }
 @keyframes appear {
   from {

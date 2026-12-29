@@ -26,8 +26,14 @@ export function animate(element: Element, from: Keyframe, pace: Pace) {
   element.animate([from, {}], { duration: duration(pace), easing: easing() });
 }
 
-/** Puts a removed element back where it was, out of reach, and fades it away. */
-function leave(node: HTMLElement, parent: Element, box: DOMRect, transform: string) {
+/** Puts an old element back where it was, out of reach, and fades it away. */
+function leave(
+  node: HTMLElement,
+  parent: Element,
+  box: DOMRect,
+  transform: string,
+  pace: Pace = "--quick",
+) {
   if (!box.width || still()) return;
   node.inert = true;
   node.ariaHidden = "true";
@@ -44,7 +50,7 @@ function leave(node: HTMLElement, parent: Element, box: DOMRect, transform: stri
   // While its page still slides, fixed content is placed from that page instead of the window.
   if (Math.abs(node.getBoundingClientRect().top - box.top) > 1) return node.remove();
   const fade = node.animate([{}, { opacity: 0, transform }], {
-    duration: duration("--quick"),
+    duration: duration(pace),
     easing: easing(),
     fill: "forwards",
   });
@@ -221,15 +227,11 @@ export function Pulse({
   return <i ref={ref} className={`pulse ${className}`} />;
 }
 
-/** Fades the old background away over the new look. A view transition would swallow clicks meanwhile. */
+/** Fades the old theme away over the new one. A view transition would swallow clicks meanwhile. */
 export function crossfade(update: () => void) {
-  if (!still()) {
-    const veil = document.createElement("div");
-    veil.className = "veil";
-    veil.style.background = getComputedStyle(document.documentElement).backgroundColor;
-    document.body.append(veil);
-    const fade = veil.animate({ opacity: [0.8, 0] }, { duration: duration("--move"), easing: easing() });
-    fade.onfinish = () => veil.remove();
-  }
+  const app = document.querySelector<HTMLElement>(".app")!;
+  const old = app.cloneNode(true) as HTMLElement;
+  old.dataset.theme = document.documentElement.dataset.theme;
+  leave(old, document.body, app.getBoundingClientRect(), "none", "--move");
   update();
 }
