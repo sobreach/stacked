@@ -28,6 +28,8 @@ it.each([
 it.each([
   "git push origin main",
   'sh -c "git push origin main"',
+  'timeout 60 bash -lc "git push origin main"',
+  'eval "git push origin main"',
   'git push origin main && git commit -m "update"',
   'git push origin "main"',
   "git push origin 'master'",

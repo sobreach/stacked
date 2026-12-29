@@ -15,10 +15,14 @@ function block() {
 }
 
 function checkCommand(words) {
-  // A shell's -c argument is executable syntax, unlike a commit message.
-  if (/(^|\/)(sh|bash|zsh|dash|ksh)$/.test(words[0])) {
-    const flag = words.findIndex((word) => /^-[a-z]*c[a-z]*$/i.test(word));
-    if (flag > 0 && words[flag + 1]) checkScript(words[flag + 1]);
+  // Only interpret script arguments for commands that execute them.
+  if (words[0] === "eval") return checkScript(words.slice(1).join(" "));
+  const shell = /(^|\/)(sh|bash|zsh|dash|ksh)$/;
+  const wrapped = /(^|\/)(env|sudo|timeout|command|exec)$/.test(words[0]);
+  const start = wrapped ? words.findIndex((word) => shell.test(word) || /(^|\/)git$/.test(word)) : 0;
+  if (shell.test(words[start])) {
+    const flag = words.findIndex((word, i) => i > start && /^-[a-z]*c[a-z]*$/i.test(word));
+    if (flag >= 0 && words[flag + 1]) checkScript(words[flag + 1]);
     return;
   }
 
@@ -34,20 +38,26 @@ function checkCommand(words) {
 
 // Parse without running input. Each command in a pipeline, list or substitution
 // has its own argv, including quoted branch names and literal message arguments.
-const { parse, forEachChild } = await import("unbash");
+let parser;
 
 function visit(node) {
   if (node.type === "Command" && node.name) {
     const args = node.suffix.filter((part) => part.type === "Word").map((part) => part.value);
     checkCommand([node.name.value, ...args]);
   }
-  forEachChild(node, visit);
+  parser.forEachChild(node, visit);
 }
 function checkScript(text) {
-  const script = parse(text);
+  const script = parser.parse(text);
   if (script.errors?.length && /\bgit\b.*\bpush\b.*(\bmain\b|\bmaster\b|--force\b|-f\b)/s.test(text))
     block();
   visit(script);
 }
 
-checkScript(command);
+try {
+  parser = await import("unbash");
+  checkScript(command);
+} catch {
+  console.error("BLOCKED: Git guard unavailable. Run pnpm install and check the command syntax.");
+  process.exit(2);
+}
