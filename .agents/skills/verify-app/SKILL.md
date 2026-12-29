@@ -35,6 +35,13 @@ Check persistence through a reload. For simulations compare the page's resource 
 
 On success or failure close only the tab you opened with `t3_preview_close`. Stop the launcher with Ctrl-C in its terminal. It closes its listener and removes only its temporary build. Require `Removed temporary build.` and `Git refs unchanged.` in server.log. Confirm the port no longer serves this run, the printed build directory is gone and the evidence files are nonempty. Never remove the evidence as part of teardown.
 
-## Helpers
+## Automated checks
 
-`pnpm test:keyboard` runs the same production build and doctor with `--keyboard` and closes automatically. It uses installed Chrome through Playwright Core. Both local and CI `pnpm verify` require this check. It exercises search with Enter and Escape, then checks Tab order and focus through a failed review and retry. The interactive launch above also covers the other feature cards and records evidence.
+Local and CI `pnpm verify` run these checks. To repeat the keyboard journeys alone, use `pnpm test:keyboard`. It runs the production doctor, drives installed Chrome through Playwright Core and closes automatically.
+
+| Rule | Enforcement |
+| --- | --- |
+| Enter opens one search result and Escape closes it | Native form submission, Oxlint and Chrome |
+| Tab reaches the next review action after each change | `FocusHeading` and Chrome through failure, retry and the human gate |
+| Wrapped pushes and quoted messages receive distinct verdicts | Type-checked hook and paired JSON inputs in `Guard.test.ts` |
+| The launcher removes its own build and checks Git refs | Synchronous exit cleanup in `serve.mjs` |
