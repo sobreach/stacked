@@ -1,0 +1,173 @@
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
+import { nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
+import { Architecture } from "./Architecture";
+import { Library, Setup, SkillDetails, WorkflowGuide } from "./Guides";
+import { Modal } from "./Common";
+
+const pageIds = Object.keys(pages) as Page[];
+type Skill = (typeof skills)[number];
+
+export function App() {
+  const [page, setPage] = useState<Page>("architecture");
+  const [mapSession, resetMap] = useState(0);
+  const [selected, select] = useState<NodeId>("mini");
+  const [phase, choose] = useState(0);
+  const [dark, setDark] = useState(() => localStorage.getItem("atlas-theme") === "dark");
+  const [searching, search] = useState(false);
+  const [query, setQuery] = useState("");
+  const [skill, open] = useState<Skill | null>(null);
+  function showSearch() {
+    setQuery("");
+    search(true);
+  }
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        open(null);
+        setQuery("");
+        search(true);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  function navigate(next: Page) {
+    setPage(next);
+    window.scrollTo(0, 0);
+  }
+  const items = [
+    ...pageIds.map((id) => ({ name: pages[id].label, type: "Page", go: () => navigate(id) })),
+    ...nodeIds.map((id) => ({
+      name: nodes[id].name,
+      type: nodes[id].role,
+      go: () => {
+        resetMap((n) => n + 1);
+        select(id);
+        navigate("architecture");
+      },
+    })),
+    ...skills.map((item) => ({ name: item[0], type: item[2], go: () => open(item) })),
+  ].filter(({ name, type }) => (name + " " + type).toLowerCase().includes(query.toLowerCase().trim()));
+  return (
+    <div className={dark ? "app dark" : "app"}>
+      <header>
+        <div className="shell bar">
+          <button className="brand" onClick={() => navigate("architecture")}>
+            <svg viewBox="0 0 36 38" fill="currentColor" aria-hidden="true">
+              <path d="m18 1 18 9-18 9L0 10Z" />
+              <path d="m0 15 18 9 18-9v6l-18 9L0 21Z" transform="translate(0 -2)" />
+              <path d="m0 22 18 9 18-9v6l-18 9L0 28Z" />
+            </svg>
+            Stack Atlas
+          </button>
+          <nav>
+            {pageIds.map((id) => {
+              const { icon: Icon, label } = pages[id];
+              return (
+                <button
+                  key={id}
+                  aria-current={page === id ? "page" : undefined}
+                  onClick={() => navigate(id)}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="utilities">
+            <button className="search" aria-label="Search" onClick={showSearch}>
+              <Search />
+              <span>Search</span>
+              <kbd>⌘ K</kbd>
+            </button>
+            <button
+              className="icon theme"
+              title={dark ? "Light mode" : "Dark mode"}
+              aria-label={dark ? "Light mode" : "Dark mode"}
+              onClick={() => {
+                localStorage.setItem("atlas-theme", dark ? "light" : "dark");
+                setDark(!dark);
+              }}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="shell">
+        <div className="heading">
+          <h1>{pages[page].title}</h1>
+          <p>{pages[page].intro}</p>
+        </div>
+        {page === "architecture" && (
+          <Architecture
+            key={mapSession}
+            selected={selected}
+            select={select}
+            openGuide={(i) => {
+              choose(i);
+              navigate("setup");
+            }}
+          />
+        )}
+        {page === "workflow" && <WorkflowGuide />}
+        {page === "skills" && <Library open={open} />}
+        {page === "setup" && <Setup phase={phase} choose={choose} />}
+      </main>
+      {searching && (
+        <Modal title="Search Stack Atlas" close={() => search(false)}>
+          <label className="query">
+            <Search />
+            <input
+              placeholder="Search pages, nodes, and skills"
+              aria-label="Search pages, nodes, and skills"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown")
+                  document.querySelector<HTMLButtonElement>(".results button")?.focus();
+                if (e.key === "Enter" && items[0]) {
+                  search(false);
+                  items[0].go();
+                }
+              }}
+            />
+          </label>
+          <div
+            className="results"
+            onKeyDown={(e) => {
+              if (!(e.target instanceof HTMLButtonElement)) return;
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                const next =
+                  e.key === "ArrowDown" ? e.target.nextElementSibling : e.target.previousElementSibling;
+                if (next instanceof HTMLButtonElement) next.focus();
+                else if (e.key === "ArrowUp")
+                  document.querySelector<HTMLInputElement>(".query input")?.focus();
+              }
+            }}
+          >
+            {items.map(({ name, type, go }) => (
+              <button
+                key={name}
+                onClick={() => {
+                  search(false);
+                  go();
+                }}
+              >
+                {name}
+                <span>{type}</span>
+                <ArrowUpRight />
+              </button>
+            ))}
+            {!items.length && <p>No results for “{query}”</p>}
+          </div>
+        </Modal>
+      )}
+      {skill && <SkillDetails skill={skill} close={() => open(null)} />}
+    </div>
+  );
+}
