@@ -152,8 +152,8 @@ Use the glossary meanings of worktree port, pushback, WIP draft, and human merge
 
 ### Local implementation verification
 
-- The verification suite passed all 15 app tests, including the eight native checksum examples. The production build succeeded.
+- The verification suite passed all 16 app tests, including the eight native checksum examples. The production build succeeded.
 - In local Chrome at 1440 and 390 pixels in light mode and 1280 and 320 pixels in dark mode, the two collision fixtures flagged port 3657. Removing one cleared the warning. The UTF-8 example returned 3495.
 - All six push presets showed the expected pair of verdicts. A destination of main blocked the direct push in the simulation. Shell-like input cleared the results. The browser made no requests after loading the app, and the tester treated each command as text.
 - Repeated pushback kept one title prefix. A failed check allowed a retry. Pushback during the retry returned the exercise to draft. A fresh pass stopped at the human merge gate, open and unmerged. Further feedback and reset both worked.
-- Keyboard shortcuts focused the selected tools. Opening the tester from Setup preserved one completed task out of twelve.
+- Keyboard navigation focused each tool. Submitting a fix focused Fix submitted, then Tab reached Start checks. Opening the tester from Setup preserved one completed task out of twelve.

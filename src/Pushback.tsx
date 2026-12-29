@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   GitPullRequest,
   GitPullRequestDraft,
@@ -59,6 +59,10 @@ const steps = [
 
 export function Pushback() {
   const [phase, setPhase] = useState<Phase>("ready");
+  const status = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (phase !== "ready") status.current?.focus();
+  }, [phase]);
   const draft = phase === "draft";
   const current = phases[phase];
   const Icon = draft ? GitPullRequestDraft : GitPullRequest;
@@ -81,8 +85,8 @@ export function Pushback() {
           <span>Not queued</span>
         </div>
         <ol className="timeline">
-          {steps.map(([label, Symbol], i) => {
-            const Marker = i < current.step ? Check : Symbol;
+          {steps.map(([label, StepIcon], i) => {
+            const Marker = i < current.step ? Check : StepIcon;
             return (
               <li
                 key={label}
@@ -98,7 +102,9 @@ export function Pushback() {
           })}
         </ol>
         <div className="pr-state" aria-live="polite">
-          <h3>{current.label}</h3>
+          <h3 ref={status} tabIndex={-1}>
+            {current.label}
+          </h3>
           <span className={phase === "failed" ? "blocked" : phase === "gate" ? "passed" : ""}>
             {current.ci}
           </span>

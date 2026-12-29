@@ -209,11 +209,14 @@ export const phases = [
       [
         "Protect the main branch",
         "Create a GitHub ruleset for main. Require pull requests and passing CI, then block force pushes and branch deletion. Keep the merge decision with a human.",
+        undefined,
+        "review",
       ],
       [
         "Isolate each task",
         "Set defaultThreadEnvMode to worktree in t3.json. Configure setup, dev, verify, and cleanup actions. Give each running app its own port.",
         "pnpm install --frozen-lockfile",
+        "worktree",
       ],
       [
         "Define the brief",

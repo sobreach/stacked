@@ -106,7 +106,7 @@ export function Setup({
       <section className="panel checklist">
         <h4>Phase 0{phase + 1}</h4>
         <h2>{current.title}</h2>
-        {current.steps.map(([label, body, code], i) => {
+        {current.steps.map(([label, body, code, toolContext], i) => {
           const key = phase + "-" + i;
           return (
             <div key={key} className="task">
@@ -116,8 +116,7 @@ export function Setup({
               </label>
               <p>{body}</p>
               {code && <Snippet text={code} />}
-              {label === "Protect the main branch" && <ToolLinks context="review" open={openTool} />}
-              {label === "Isolate each task" && <ToolLinks context="worktree" open={openTool} />}
+              {toolContext && <ToolLinks context={toolContext} open={openTool} />}
             </div>
           );
         })}

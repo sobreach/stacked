@@ -97,6 +97,7 @@
   outline-offset: 6px;
   border-radius: 3px;
 }
+.pr-state h3:focus-visible,
 .tool-title h2:focus-visible {
   outline: 2px solid var(--wire);
 }
