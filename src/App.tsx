@@ -138,6 +138,7 @@ export function App() {
                 if (e.key === "ArrowDown")
                   document.querySelector<HTMLButtonElement>(".results button")?.focus();
                 if (e.key === "Enter" && items[0]) {
+                  e.preventDefault();
                   search(false);
                   items[0].go();
                 }
