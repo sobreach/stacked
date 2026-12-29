@@ -49,14 +49,16 @@ try {
     assert.equal(response.headers.get("x-atlas-run"), run);
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(readFileSync(join(outDir, file))));
   }
-  record(`Doctor passed · ${url} · ${script}`);
+  const ready = `Doctor passed · ${url} · ${script}`;
   if (keyboard) {
+    record(ready);
     process.env.TMPDIR = resolve(temp);
     const { checkKeyboard } = await import("./keyboard.mjs");
     await checkKeyboard(url, process.env.TMPDIR);
   } else {
-    record("Stop with Ctrl-C after closing your preview tab.");
-    await new Promise((stop) => process.once("SIGINT", stop));
+    const stopped = new Promise((stop) => process.once("SIGINT", stop));
+    record(`${ready}\nStop with Ctrl-C after closing your preview tab.`);
+    await stopped;
   }
 } finally {
   await server?.close();
