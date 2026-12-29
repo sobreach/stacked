@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
 import { nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
 import { Architecture } from "./Architecture";
-import { Library, Setup, SkillDetails, WorkflowGuide } from "./Guides";
+import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
+import { Library, Setup, SkillDetails } from "./Guides";
 import { Modal } from "./Common";
 
 const pageIds = Object.keys(pages) as Page[];
@@ -12,6 +13,7 @@ export function App() {
   const [page, setPage] = useState<Page>("architecture");
   const [mapSession, resetMap] = useState(0);
   const [selected, select] = useState<NodeId>("mini");
+  const [view, setView] = useState<WorkflowView>("Commands");
   const [phase, choose] = useState(0);
   const [dark, setDark] = useState(() => localStorage.getItem("atlas-theme") === "dark");
   const [searching, search] = useState(false);
@@ -34,9 +36,14 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   function navigate(next: Page) {
+    if (next !== "workflow") setView("Commands");
     setPage(next);
     window.scrollTo(0, 0);
   }
+  const openTool: OpenTool = (tool) => {
+    setView(tool);
+    navigate("workflow");
+  };
   const items = [
     ...pageIds.map((id) => ({ name: pages[id].label, type: "Page", go: () => navigate(id) })),
     ...nodeIds.map((id) => ({
@@ -105,6 +112,7 @@ export function App() {
         {page === "architecture" && (
           <Architecture
             key={mapSession}
+            openTool={openTool}
             selected={selected}
             select={select}
             openGuide={(i) => {
@@ -113,9 +121,9 @@ export function App() {
             }}
           />
         )}
-        {page === "workflow" && <WorkflowGuide />}
+        {page === "workflow" && <WorkflowGuide active={view} select={setView} />}
         {page === "skills" && <Library open={open} />}
-        {page === "setup" && <Setup phase={phase} choose={choose} />}
+        {page === "setup" && <Setup openTool={openTool} phase={phase} choose={choose} />}
       </main>
       {searching && (
         <Modal title="Search Stack Atlas" close={() => search(false)}>

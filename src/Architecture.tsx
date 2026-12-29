@@ -1,3 +1,4 @@
+import { ToolLinks, type OpenTool } from "./Workflow";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -219,8 +220,13 @@ function Diagram({
   );
 }
 
-type Props = { selected: NodeId; select: (id: NodeId) => void; openGuide: (phase: number) => void };
-export function Architecture({ selected, select, openGuide }: Props) {
+type Props = {
+  openTool: OpenTool;
+  selected: NodeId;
+  select: (id: NodeId) => void;
+  openGuide: (phase: number) => void;
+};
+export function Architecture({ selected, select, openGuide, openTool }: Props) {
   const [tour, setTour] = useState(false);
   const [playing, setPlaying] = useState(false);
   const index = nodeIds.indexOf(selected);
@@ -330,6 +336,9 @@ export function Architecture({ selected, select, openGuide }: Props) {
             <section>
               <h4>{info.action}</h4>
               <Snippet text={info.snippet} />
+              {!tour && (selected === "build" || selected === "debug" || selected === "review") && (
+                <ToolLinks context={selected === "review" ? "review" : "worktree"} open={openTool} />
+              )}
             </section>
           </div>
           {tour ? (

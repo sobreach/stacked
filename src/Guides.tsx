@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ArrowUpRight, Check, ChevronRight, Layers, Search, Terminal } from "lucide-react";
-import { layers, phases, skillGroups, skills } from "./blueprint";
+import { ArrowUpRight, Check, ChevronRight, Search, Terminal } from "lucide-react";
+import { phases, skillGroups, skills } from "./blueprint";
+import { ToolLinks, type OpenTool } from "./Workflow";
 import { Modal, Snippet } from "./Common";
 
 type Skill = (typeof skills)[number];
@@ -62,69 +63,15 @@ export function Library({ open }: { open: (item: Skill) => void }) {
   );
 }
 
-export function WorkflowGuide() {
-  const [step, setStep] = useState(0);
-  const [layer, setLayer] = useState(0);
-  const active = skills[step]!;
-  return (
-    <div className="workflow">
-      <div className="panel steps">
-        {skills.slice(0, 6).map(([name], i) => (
-          <button key={name} aria-pressed={step === i} onClick={() => setStep(i)}>
-            <span>0{i + 1}</span>
-            {name}
-            <ChevronRight />
-          </button>
-        ))}
-      </div>
-      <div className="panel explanation">
-        <h4>
-          {
-            [
-              "Align",
-              "Align",
-              "Build & prove",
-              "Review",
-              "Human gate",
-              "Weekly or after a repeat mistake",
-            ][step]
-          }
-        </h4>
-        <h2>{active[2]}</h2>
-        <p>{active[3]}</p>
-        <Snippet text={active[0]} />
-        <button className="primary" onClick={() => setStep((step + 1) % 6)}>
-          {step === 5 ? "Start over" : "Next step"}
-          <ChevronRight />
-        </button>
-      </div>
-      <div className="panel pyramid">
-        <div>
-          <h4>
-            <Layers />
-            Five layers of prevention
-          </h4>
-          <h2>{layers[layer]![0]}</h2>
-          <p>{layers[layer]![1]}</p>
-        </div>
-        <div>
-          {layers.map(([name], i) => (
-            <button
-              key={name}
-              style={{ width: 100 - i * 11 + "%" }}
-              aria-pressed={i === layer}
-              onClick={() => setLayer(i)}
-            >
-              {i + 1}. {name}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function Setup({ phase, choose }: { phase: number; choose: (index: number) => void }) {
+export function Setup({
+  phase,
+  choose,
+  openTool,
+}: {
+  openTool: OpenTool;
+  phase: number;
+  choose: (index: number) => void;
+}) {
   const [done, setDone] = useState<string[]>(() => {
     const saved = localStorage.getItem("atlas-steps");
     return saved ? saved.split(",") : [];
@@ -169,6 +116,8 @@ export function Setup({ phase, choose }: { phase: number; choose: (index: number
               </label>
               <p>{body}</p>
               {code && <Snippet text={code} />}
+              {label === "Protect the main branch" && <ToolLinks context="review" open={openTool} />}
+              {label === "Isolate each task" && <ToolLinks context="worktree" open={openTool} />}
             </div>
           );
         })}
