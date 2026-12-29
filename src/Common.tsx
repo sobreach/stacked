@@ -1,6 +1,26 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, X } from "lucide-react";
 
+export function FocusHeading({
+  as: Heading,
+  active,
+  children,
+}: {
+  as: "h2" | "h3";
+  active: boolean;
+  children: string;
+}) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (active && children) ref.current?.focus();
+  }, [active, children]);
+  return (
+    <Heading ref={ref} tabIndex={-1}>
+      {children}
+    </Heading>
+  );
+}
+
 export function Snippet({ text }: { text: string }) {
   const [status, setStatus] = useState("");
   useEffect(() => {

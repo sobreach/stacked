@@ -37,4 +37,4 @@ On success or failure close only the tab you opened with `t3_preview_close`. Sto
 
 ## Helpers
 
-`.agents/skills/verify-app/serve.mjs` takes no arguments. It uses the existing Vite dependency and runs the doctor automatically. A new run always builds fresh. Restart after source edits.
+`pnpm test:keyboard` runs the same production build and doctor with `--keyboard` and closes automatically. It uses installed Chrome through Playwright Core. Both local and CI `pnpm verify` require this check. It exercises search with Enter and Escape, then checks Tab order and focus through a failed review and retry. The interactive launch above also covers the other feature cards and records evidence.

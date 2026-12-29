@@ -2,29 +2,32 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { build, preview } from "vite";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const refs = () => git("show-ref", "--head");
 const baseline = refs();
 const run = new Date().toISOString().replaceAll(":", "-") + "-" + process.pid;
-const evidence = join("artifacts", "verify-app", run);
-mkdirSync(evidence, { recursive: true });
+const keyboard = process.argv.includes("--keyboard");
+const evidence = keyboard ? null : join("artifacts", "verify-app", run);
+if (evidence) mkdirSync(evidence, { recursive: true });
 function record(message) {
   console.log(message);
-  appendFileSync(join(evidence, "server.log"), message + "\n");
+  if (evidence) appendFileSync(join(evidence, "server.log"), message + "\n");
 }
 
-const outDir = mkdtempSync("node_modules/.atlas-");
+const temp = mkdtempSync("node_modules/.atlas-");
+const outDir = join(temp, "site");
 // Vite can call process.exit() on SIGTERM before an async finally runs.
 process.once("exit", () => {
-  rmSync(outDir, { recursive: true, force: true });
+  rmSync(temp, { recursive: true, force: true });
   record("Removed temporary build.");
   assert.ok(refs() === baseline, "Git refs changed during verification. Investigate before reporting.");
   record("Git refs unchanged.");
 });
-record(`Run ${run} at ${git("rev-parse", "HEAD")} · PID ${process.pid}\nEvidence ${evidence}\nBuild ${outDir}`);
+record(`Run ${run} at ${git("rev-parse", "HEAD")} · PID ${process.pid}\nBuild ${outDir}`);
+if (evidence) record(`Evidence ${evidence}`);
 let server;
 try {
   await build({ build: { outDir }, logLevel: "warn" });
@@ -46,8 +49,15 @@ try {
     assert.equal(response.headers.get("x-atlas-run"), run);
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(readFileSync(join(outDir, file))));
   }
-  record(`Doctor passed · ${url} · ${script}\nStop with Ctrl-C after closing your preview tab.`);
-  await new Promise((resolve) => process.once("SIGINT", resolve));
+  record(`Doctor passed · ${url} · ${script}`);
+  if (keyboard) {
+    process.env.TMPDIR = resolve(temp);
+    const { checkKeyboard } = await import("./keyboard.mjs");
+    await checkKeyboard(url, process.env.TMPDIR);
+  } else {
+    record("Stop with Ctrl-C after closing your preview tab.");
+    await new Promise((stop) => process.once("SIGINT", stop));
+  }
 } finally {
   await server?.close();
 }

@@ -10,5 +10,19 @@
     "typescript/consistent-type-imports": "error",
     "react/react-in-jsx-scope": "off"
   },
+  "overrides": [
+    {
+      "files": ["src/App.tsx"],
+      "rules": {
+        "react/forbid-dom-props": ["error", {
+          "forbid": [{
+            "propName": "onKeyDown",
+            "disallowedFor": ["input"],
+            "message": "Use the search form's onSubmit for Enter and keep arrow navigation on the form."
+          }]
+        }]
+      }
+    }
+  ],
   "ignorePatterns": ["dist", "node_modules"]
 }

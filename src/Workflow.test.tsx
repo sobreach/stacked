@@ -223,17 +223,3 @@ it("focuses a newly added path and keeps literal spaces while replaying a separa
   click("Worktree ports");
   expect(screen.getByText("2370525289")).toBeTruthy();
 });
-
-it("keeps keyboard focus on the new status when review controls disappear", () => {
-  visit("PR pushback");
-  for (const [action, status] of [
-    ["Request changes", "WIP draft"],
-    ["Submit fix", "Fix submitted"],
-    ["Start checks", "CI running"],
-    ["Fail checks", "CI failed"],
-  ] as const) {
-    screen.getByRole("button", { name: action }).focus();
-    click(action);
-    expect(document.activeElement?.textContent).toBe(status);
-  }
-});

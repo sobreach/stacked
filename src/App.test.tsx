@@ -51,26 +51,18 @@ describe("Stack Atlas", () => {
     expect(screen.getByText("Node details")).toBeTruthy();
   });
 
-  it("opens a node from keyboard search, even from a different page", () => {
+  it("finds a node from the search shortcut, even from a different page", () => {
     render(<App />);
     click("Workflow");
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = screen.getByRole("textbox");
     expect(document.activeElement).toBe(input);
     fireEvent.change(input, { target: { value: "iphone" } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /iPhone/ }));
+    click(/iPhone/);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "iPhone" })).toBeTruthy();
-  });
-
-  it("consumes Enter when opening a skill so the newly focused Close button stays idle", () => {
-    render(<App />);
-    click("Search");
-    const input = screen.getByRole("textbox");
-    fireEvent.change(input, { target: { value: "verify-app" } });
-    const allowDefault = fireEvent.keyDown(input, { key: "Enter" });
-    expect(allowDefault).toBe(false);
-    expect(screen.getByRole("dialog", { name: "/verify-app" })).toBeTruthy();
   });
 
   it("combines group and text filters and opens the relevant skill", () => {

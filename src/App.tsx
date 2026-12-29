@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
 import { nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
 import { Architecture } from "./Architecture";
@@ -19,6 +19,8 @@ export function App() {
   const [searching, search] = useState(false);
   const [query, setQuery] = useState("");
   const [skill, open] = useState<Skill | null>(null);
+  const firstResult = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   function showSearch() {
     setQuery("");
     search(true);
@@ -127,24 +129,28 @@ export function App() {
       </main>
       {searching && (
         <Modal title="Search Stack Atlas" close={() => search(false)}>
-          <label className="query">
+          <form
+            className="query"
+            onSubmit={(event) => {
+              event.preventDefault();
+              firstResult.current?.click();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                firstResult.current?.focus();
+              }
+            }}
+          >
             <Search />
             <input
+              ref={searchInput}
               placeholder="Search pages, nodes, and skills"
               aria-label="Search pages, nodes, and skills"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowDown")
-                  document.querySelector<HTMLButtonElement>(".results button")?.focus();
-                if (e.key === "Enter" && items[0]) {
-                  e.preventDefault();
-                  search(false);
-                  items[0].go();
-                }
-              }}
             />
-          </label>
+          </form>
           <div
             className="results"
             onKeyDown={(e) => {
@@ -154,14 +160,14 @@ export function App() {
                 const next =
                   e.key === "ArrowDown" ? e.target.nextElementSibling : e.target.previousElementSibling;
                 if (next instanceof HTMLButtonElement) next.focus();
-                else if (e.key === "ArrowUp")
-                  document.querySelector<HTMLInputElement>(".query input")?.focus();
+                else if (e.key === "ArrowUp") searchInput.current?.focus();
               }
             }}
           >
-            {items.map(({ name, type, go }) => (
+            {items.map(({ name, type, go }, index) => (
               <button
                 key={name}
+                ref={index === 0 ? firstResult : null}
                 onClick={() => {
                   search(false);
                   go();

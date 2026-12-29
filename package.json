@@ -11,8 +11,9 @@
     "lint": "oxlint --deny-warnings",
     "dead-code": "knip --include exports,types --no-progress",
     "test:unit": "vitest run",
-    "test:all": "pnpm typecheck && pnpm lint && pnpm dead-code && pnpm test:unit",
-    "verify": "pnpm typecheck && pnpm lint && pnpm dead-code && pnpm test:unit"
+    "test:keyboard": "node .agents/skills/verify-app/serve.mjs --keyboard",
+    "test:all": "pnpm verify",
+    "verify": "pnpm typecheck && pnpm lint && pnpm dead-code && pnpm test:unit && pnpm test:keyboard"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -31,6 +32,7 @@
     "happy-dom": "^21.0.4",
     "knip": "^6.59.0",
     "oxlint": "^1.100.0",
+    "playwright-core": "1.66.1",
     "typescript": "^7.1.2",
     "unbash": "6.0.6",
     "vite": "^8.4.6",

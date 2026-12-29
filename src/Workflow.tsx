@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   ChevronRight,
@@ -9,7 +9,7 @@ import {
   GitPullRequest,
 } from "lucide-react";
 import { layers, skills } from "./blueprint";
-import { Snippet } from "./Common";
+import { FocusHeading, Snippet } from "./Common";
 import { WorktreePorts } from "./WorktreePorts";
 import { PushTester } from "./PushTester";
 import { Pushback } from "./Pushback";
@@ -46,11 +46,6 @@ export function WorkflowGuide({
   active: WorkflowView;
   select: (view: WorkflowView) => void;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (active !== "Commands") heading.current?.focus();
-  }, [active]);
-
   return (
     <>
       <div className="tool-picker" role="group" aria-label="Workflow views">
@@ -71,9 +66,9 @@ export function WorkflowGuide({
       {tools.map(({ name, view: View }) => (
         <section hidden={active !== name} key={name} className="panel tool">
           <div className="tool-title">
-            <h2 tabIndex={-1} ref={active === name ? heading : null}>
+            <FocusHeading as="h2" active={active === name}>
               {name}
-            </h2>
+            </FocusHeading>
             <span>Local simulation</span>
           </div>
           <View />
