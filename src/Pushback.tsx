@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FocusHeading } from "./Common";
+import { FocusHeading, Steady } from "./Common";
 import {
   GitPullRequest,
   GitPullRequestDraft,
@@ -50,6 +50,22 @@ const phases = {
   },
 };
 type Phase = keyof typeof phases;
+type Action = readonly [label: string, target: Phase];
+const outcomes: readonly Action[] = [
+  ["Pass checks", "gate"],
+  ["Fail checks", "failed"],
+];
+// Before the review and after the checks the same buttons stay in place, disabled.
+const next: Record<Phase, readonly Action[]> = {
+  ready: [["Submit fix", "fixed"]],
+  draft: [["Submit fix", "fixed"]],
+  fixed: [["Start checks", "running"]],
+  running: outcomes,
+  failed: [["Submit another fix", "fixed"]],
+  gate: outcomes,
+};
+const helps = Object.values(phases).map((phase) => phase.help);
+const title = "Add dark mode to the dashboard";
 const steps = [
   ["Review", GitPullRequest],
   ["Draft", MessageSquare],
@@ -61,6 +77,7 @@ const steps = [
 export function Pushback() {
   const [phase, setPhase] = useState<Phase>("ready");
   const draft = phase === "draft";
+  const idle = phase === "ready" || phase === "gate";
   const current = phases[phase];
   const Icon = draft ? GitPullRequestDraft : GitPullRequest;
 
@@ -69,7 +86,9 @@ export function Pushback() {
       <div className="pr-card">
         <div className="pr-title">
           <Icon />
-          <h3>{draft ? "WIP: " : ""}Add dark mode to the dashboard</h3>
+          <h3>
+            <Steady text={draft ? `WIP: ${title}` : title} among={[`WIP: ${title}`]} />
+          </h3>
           <button onClick={() => setPhase("ready")}>
             <RotateCcw />
             Reset
@@ -77,9 +96,9 @@ export function Pushback() {
         </div>
         <div className="pr-meta">
           <span>Open · unmerged</span>
-          <span>{draft ? "Draft" : "Non-draft"}</span>
           <span>Auto-merge off</span>
           <span>Not queued</span>
+          <span>{draft ? "Draft" : "Non-draft"}</span>
         </div>
         <ol className="timeline">
           {steps.map(([label, StepIcon], i) => {
@@ -105,32 +124,29 @@ export function Pushback() {
           <span className={phase === "failed" ? "blocked" : phase === "gate" ? "passed" : ""}>
             {current.ci}
           </span>
-          <p>{current.help}</p>
+          <p>
+            <Steady text={current.help} among={helps} />
+          </p>
         </div>
       </div>
-      <div className="actions">
-        {(draft || phase === "failed") && (
-          <button className="primary" onClick={() => setPhase("fixed")}>
-            {draft ? "Submit fix" : "Submit another fix"}
-          </button>
-        )}
-        {phase === "fixed" && (
-          <button className="primary" onClick={() => setPhase("running")}>
-            Start checks
-          </button>
-        )}
-        {phase === "running" && (
-          <>
-            <button className="primary" onClick={() => setPhase("gate")}>
-              Pass checks
+      <div className="actions review-actions">
+        <div className="actions">
+          {next[phase].map(([label, target], i) => (
+            <button
+              key={label}
+              className={idle ? "outline" : i ? "outline blocked" : "primary"}
+              disabled={idle}
+              onClick={() => setPhase(target)}
+            >
+              {label}
             </button>
-            <button className="outline blocked" onClick={() => setPhase("failed")}>
-              Fail checks
-            </button>
-          </>
-        )}
+          ))}
+        </div>
         <button className={phase === "ready" ? "primary" : "outline"} onClick={() => setPhase("draft")}>
-          {draft ? "Request changes again" : "Request changes"}
+          <Steady
+            text={draft ? "Request changes again" : "Request changes"}
+            among={["Request changes again"]}
+          />
         </button>
       </div>
     </>

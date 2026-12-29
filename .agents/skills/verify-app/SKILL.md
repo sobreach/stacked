@@ -48,5 +48,6 @@ Local and CI `pnpm verify` run these checks. To repeat the Chrome checks alone, 
 | Pages fit 320, 390, 768 and 1440px without sideways scroll | `brand.mjs` in Chrome |
 | Favicon, PNG fallback and home screen icon load | `brand.mjs` in Chrome |
 | Motion uses only transform, opacity or colour, and none runs with reduced motion | `motion.mjs` drives every animated control in Chrome |
+| A click never moves or resizes anything that stays on screen | `steady.mjs` compares boxes at five widths in Chrome |
 | The page marker slides to its tab and map signals stay on their lines | `motion.mjs` in Chrome |
 | The launcher removes its own build and checks Git refs | Synchronous exit cleanup in `serve.mjs` |

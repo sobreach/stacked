@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { nodes, nodeIds, type NodeId } from "./blueprint";
 import { Folder, Laptop, Materials, Mini, Phone } from "./Hardware";
-import { Progress, Snippet } from "./Common";
+import { Progress, Snippet, Steady } from "./Common";
 import { Pulse, Swap, type Point } from "./motion";
 
 const positions = {
@@ -43,6 +43,8 @@ const art = {
   debug: <Folder kind="debug" />,
   review: <Folder kind="review" />,
 };
+
+const descriptions = nodeIds.flatMap((id) => [nodes[id].summary, nodes[id].tour]);
 
 const lines = {
   laptop: "M211 120H450",
@@ -291,7 +293,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
   const inspector = useRef<HTMLElement>(null);
   function revealDetails() {
     if (window.matchMedia("(max-width: 1000px)").matches) {
-      inspector.current?.scrollIntoView({ block: "center", behavior: "instant" });
+      inspector.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
   }
   function move(delta: number) {
@@ -320,7 +322,10 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
     <>
       <button className="primary tour" onClick={toggleTour}>
         {tour ? <X /> : <Play fill="currentColor" />}
-        {tour ? "End walkthrough" : "Play walkthrough"}
+        <Steady
+          text={tour ? "End walkthrough" : "Play walkthrough"}
+          among={["End walkthrough", "Play walkthrough"]}
+        />
       </button>
       <div className="workspace">
         <Diagram
@@ -353,8 +358,9 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
             >
               <ChevronRight />
             </button>
+            {tour && <Progress value={(index + 1) / nodeIds.length} from={0} />}
           </div>
-          <Swap view={selected} order={index} className="detail" live>
+          <Swap view={selected} className="detail" live>
             <div className="identity">
               <div className="tile">
                 <info.icon />
@@ -364,8 +370,9 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
                 <span>{info.role}</span>
               </div>
             </div>
-            <p>{tour ? info.tour : info.summary}</p>
-            {tour && <Progress value={(index + 1) / nodeIds.length} from={index / nodeIds.length} />}
+            <p>
+              <Steady text={tour ? info.tour : info.summary} among={descriptions} />
+            </p>
             <section>
               <h4>Configuration</h4>
               <dl>

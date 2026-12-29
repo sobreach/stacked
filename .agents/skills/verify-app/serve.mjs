@@ -59,6 +59,8 @@ try {
     await checkBrand(url, process.env.TMPDIR);
     const { checkMotion } = await import("./motion.mjs");
     await checkMotion(url, process.env.TMPDIR);
+    const { checkSteady } = await import("./steady.mjs");
+    await checkSteady(url, process.env.TMPDIR);
   } else {
     const stopped = new Promise((stop) => process.once("SIGINT", stop));
     record(`${ready}\nStop with Ctrl-C after closing your preview tab.`);

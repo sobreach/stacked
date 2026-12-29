@@ -9,7 +9,7 @@ import {
   GitPullRequest,
 } from "lucide-react";
 import { layers, skills } from "./blueprint";
-import { FocusHeading, Snippet } from "./Common";
+import { FocusHeading, Snippet, Steady } from "./Common";
 import { WorktreePorts } from "./WorktreePorts";
 import { PushTester } from "./PushTester";
 import { Pushback } from "./Pushback";
@@ -78,6 +78,16 @@ export function WorkflowGuide({
   );
 }
 
+const commands = skills.slice(0, 6);
+const stages = [
+  "Align",
+  "Align",
+  "Build & prove",
+  "Review",
+  "Human gate",
+  "Weekly or after a repeat mistake",
+];
+
 function Commands({ open }: { open: OpenTool }) {
   const [step, setStep] = useState(0);
   const [layer, setLayer] = useState(0);
@@ -85,7 +95,7 @@ function Commands({ open }: { open: OpenTool }) {
   return (
     <div className="workflow">
       <div className="panel steps">
-        {skills.slice(0, 6).map(([name], i) => (
+        {commands.map(([name], i) => (
           <button key={name} aria-pressed={step === i} onClick={() => setStep(i)}>
             <span>0{i + 1}</span>
             {name}
@@ -96,32 +106,29 @@ function Commands({ open }: { open: OpenTool }) {
       <div className="panel explanation">
         <div key={step} className="enter">
           <h4>
-            {
-              [
-                "Align",
-                "Align",
-                "Build & prove",
-                "Review",
-                "Human gate",
-                "Weekly or after a repeat mistake",
-              ][step]
-            }
+            <Steady text={stages[step]!} among={stages} />
           </h4>
-          <h2>{active[2]}</h2>
-          <p>{active[3]}</p>
+          <h2>
+            <Steady text={active[2]} among={commands.map((command) => command[2])} />
+          </h2>
+          <p>
+            <Steady text={active[3]} among={commands.map((command) => command[3])} />
+          </p>
           <Snippet text={active[0]} />
         </div>
         <div className="actions">
           <button className="primary" onClick={() => setStep((step + 1) % 6)}>
-            {step === 5 ? "Start over" : "Next step"}
+            <Steady text={step === 5 ? "Start over" : "Next step"} among={["Start over", "Next step"]} />
             <ChevronRight />
           </button>
-          {step === 4 && (
-            <button className="outline" onClick={() => open("PR pushback")}>
-              Try PR pushback
-              <ArrowRight />
-            </button>
-          )}
+          <button
+            className="outline"
+            style={{ visibility: step === 4 ? "visible" : "hidden" }}
+            onClick={() => open("PR pushback")}
+          >
+            Try PR pushback
+            <ArrowRight />
+          </button>
         </div>
       </div>
       <div className="panel pyramid">
@@ -130,8 +137,12 @@ function Commands({ open }: { open: OpenTool }) {
             <Layers />
             Five layers of prevention
           </h4>
-          <h2>{layers[layer]![0]}</h2>
-          <p>{layers[layer]![1]}</p>
+          <h2>
+            <Steady text={layers[layer]![0]} among={layers.map((other) => other[0])} />
+          </h2>
+          <p>
+            <Steady text={layers[layer]![1]} among={layers.map((other) => other[1])} />
+          </p>
         </div>
         <div>
           {layers.map(([name], i) => (

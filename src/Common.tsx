@@ -22,6 +22,18 @@ export function FocusHeading({
   );
 }
 
+/** Keeps room for the longest text this spot can show, so a change of words never moves the page. */
+export function Steady({ text, among }: { text: string; among: readonly string[] }) {
+  return (
+    <span className="steady">
+      <span>{text}</span>
+      {[...new Set(among)].map((other) => (
+        <i key={other} data-text={other} />
+      ))}
+    </span>
+  );
+}
+
 /** Fills to value. With from, it also fills when it first appears. */
 export function Progress({ value, from }: { value: number; from?: number }) {
   const ref = useRef<HTMLDivElement>(null);

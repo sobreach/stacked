@@ -52,15 +52,15 @@ function leave(node: HTMLElement, parent: Element, box: DOMRect, transform: stri
 
 type SwapProps = {
   view: string;
-  /** Position among the views. Content moves the way the visitor moved. */
-  order: number;
+  /** Position among the pages. Content moves the way the visitor moved. Without it, content fades in place. */
+  order?: number;
   className: string;
   live?: boolean;
   children: ReactNode;
 };
 type Leaving = { node: HTMLElement; box: DOMRect } | null;
 
-/** Slides new content in while the old content fades out. A class, because only
+/** Brings new content in while the old content fades out. A class, because only
  * getSnapshotBeforeUpdate can measure the old content before React removes it. */
 export class Swap extends Component<SwapProps> {
   private node: HTMLDivElement | null = null;
@@ -72,7 +72,8 @@ export class Swap extends Component<SwapProps> {
 
   override componentDidUpdate(before: SwapProps, _state: unknown, old: Leaving) {
     if (!old || !this.node) return;
-    const x = this.props.order < before.order ? -12 : 12;
+    const { order } = this.props;
+    const x = order === undefined ? 0 : order < before.order! ? -12 : 12;
     leave(old.node, this.node.parentElement!, old.box, `translateX(${-x}px)`);
     animate(this.node, { opacity: 0, transform: `translateX(${x}px)` }, "--move");
   }

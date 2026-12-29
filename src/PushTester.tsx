@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ShieldCheck, ShieldX, Terminal } from "lucide-react";
+import { Steady } from "./Common";
 import { pushGuardMatch } from "./pushGuard.mjs";
 
 const presets = {
@@ -78,6 +79,18 @@ function ruleset({ destination, force, deletion }: Push) {
   };
 }
 
+function hook(match: Push["match"]) {
+  return match
+    ? `The local pre-git-guard.sh hook matches “${match}” in the push arguments.`
+    : "The command contains no branch or force pattern blocked by pre-git-guard.sh.";
+}
+
+const samples = Object.values(presets)
+  .map(parsePush)
+  .filter((push) => typeof push !== "string");
+const hookReasons = samples.map((push) => hook(push.match));
+const rulesetReasons = samples.map((push) => ruleset(push).reason);
+
 export function PushTester() {
   const [command, setCommand] = useState(presets.Main);
   const result = parsePush(command);
@@ -119,9 +132,7 @@ export function PushTester() {
                 <span>{match ? "Block · exit 2" : "Pass · exit 0"}</span>
               </h3>
               <p>
-                {match
-                  ? `The local pre-git-guard.sh hook matches “${match}” in the push arguments.`
-                  : "The command contains no branch or force pattern blocked by pre-git-guard.sh."}
+                <Steady text={hook(match)} among={hookReasons} />
               </p>
               <small>Local · Configured Claude Code only</small>
             </section>
@@ -134,7 +145,9 @@ export function PushTester() {
                 {push.destination === "main" && <ShieldX />}
                 <span>{policy.title}</span>
               </h3>
-              <p>{policy.reason}</p>
+              <p>
+                <Steady text={policy.reason} among={rulesetReasons} />
+              </p>
               <small>Simulated · All providers · Free on public repos; Pro/Team on private repos</small>
             </section>
           </>

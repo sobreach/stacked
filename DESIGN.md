@@ -94,15 +94,17 @@ Motion shows what changed and where it went. If it does neither, leave it out.
 
 The tokens live at the top of [`style.css`](src/style.css). [`motion.tsx`](src/motion.tsx) reads them, so script and CSS keep the same pace.
 
+- **A click changes only what it should.** Everything else keeps its place and size. Where words change, `Steady` in [`Common.tsx`](src/Common.tsx) keeps room for the longest version. Where a button has nothing to do yet, disable it instead of removing it.
+- **Swap in place by fading.** Node details, steps and verdicts fade without sliding. Only pages slide.
 - **Move only `transform` and `opacity`.** Small controls may also fade colour. Never animate size, position, shadow, blur or filter.
 - **Below the waterline arrives last.** The lower half of the wordmark slides 6px into place on load and shifts 3px on hover. The lower half of the page marker trails the upper half. At rest both match the drawn artwork exactly.
-- **Content moves the way the visitor moved.** Going forward, new content slides in 12px from the right. Going back, from the left. Old content fades out faster than new content arrives.
+- **Pages move the way the visitor moved.** Going forward, the new page slides in 12px from the right. Going back, from the left. The old page fades out faster than the new one arrives.
 - **Items keep their identity.** When a list is filtered, the cards that stay glide to their new places.
 - **Signals stay on the lines.** Slate signals run from T3 Connect to the Mac mini and on to the worktrees. During the walkthrough one orange signal follows only the current line. These are the only loops, and the browser skips them while the map is off screen.
 - **Nothing waits for motion.** Every control works at once, and outgoing content cannot be clicked, focused or read aloud.
 - **Reduced motion means none.** Every change is instant, and the signals and ripple are hidden. No information depends on motion.
 
-`pnpm verify` checks the properties, the signal paths, the marker and reduced motion in Chrome.
+`pnpm verify` checks that nothing shifts on a click at five widths. It also checks the properties, the signal paths, the marker and reduced motion in Chrome.
 
 ## Voice
 

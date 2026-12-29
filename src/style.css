@@ -37,6 +37,7 @@
   color-scheme: light dark;
   background: var(--bg);
   color: var(--text);
+  scrollbar-gutter: stable;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -103,8 +104,25 @@ button {
     transform: scale(0.6);
   }
 }
+/* Content that changes in place fades. Only pages, dialogs and hints move in. */
 .enter {
-  animation: enter var(--move) var(--ease);
+  animation: appear var(--move) ease-out;
+}
+/* Every text shares one cell, so the longest sets the size. The others are only measured:
+   they come from an attribute, so nobody can read, find or copy them. */
+.steady {
+  display: inline-grid;
+  vertical-align: top;
+}
+.steady > * {
+  grid-area: 1 / 1;
+}
+.steady i {
+  visibility: hidden;
+  font-style: normal;
+}
+.steady i:before {
+  content: attr(data-text);
 }
 /* Content on its way out keeps its last look. Only motion.tsx moves it. */
 [inert],
@@ -490,14 +508,11 @@ p {
 .spotlight {
   opacity: 0;
   background: radial-gradient(closest-side, var(--link), transparent);
-  transform: scale(0.7);
-  transition:
-    opacity var(--move) ease-out,
-    transform var(--settle) var(--ease);
+  transform: scale(var(--reach, 1));
+  transition: opacity var(--move) ease-out;
 }
 .selected .spotlight {
   opacity: 0.3;
-  transform: scale(var(--reach, 1));
 }
 .ripple:before,
 .ripple:after {
@@ -543,15 +558,17 @@ p {
   pointer-events: none;
   transition: transform var(--move) var(--ease);
 }
-.node.selected .object {
-  transform: translateY(-3px);
+/* A tap leaves :hover behind on touch screens, so only a real pointer lifts. */
+@media (hover: hover) {
+  .node:hover {
+    --lift: -7px;
+  }
 }
-.node:hover .object,
-.node:focus-visible .object {
-  transform: translateY(-7px);
+.node .object {
+  transform: translateY(var(--lift, 0px));
 }
 .node:active .object {
-  transform: translateY(-1px) scale(0.985);
+  transform: translateY(var(--lift, 0px)) scale(0.985);
 }
 .node-label {
   position: absolute;
@@ -692,11 +709,19 @@ body:has(dialog[open]) {
   padding: 0 var(--pad) var(--pad);
 }
 .inspector-head {
+  position: relative;
   display: flex;
   align-items: center;
   border-bottom: 1px solid var(--border);
   padding: 14px var(--pad);
   margin: 0 calc(-1 * var(--pad));
+}
+.inspector-head .progress {
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 3px;
+  margin: 0;
+  border-radius: 0;
 }
 .inspector-head > svg {
   color: var(--link);
@@ -713,7 +738,7 @@ body:has(dialog[open]) {
 .inspector-head button {
   width: 29px;
 }
-.inspector-head button:last-child {
+.inspector-head button:last-of-type {
   margin-right: -7px;
 }
 .detail {
@@ -760,6 +785,10 @@ body:has(dialog[open]) {
 .detail section:first-of-type {
   border-top: 1px solid var(--border);
   padding-top: clamp(20px, 2.8vh, 30px);
+}
+/* Room for the tool links, which only the worktrees have. */
+.detail section:last-child {
+  min-height: 126px;
 }
 h4 {
   font-size: 11px;
@@ -1081,8 +1110,12 @@ dialog p {
   font-size: 14px;
 }
 .skill:hover {
-  transform: translateY(-2px);
   border-color: var(--link);
+}
+@media (hover: hover) {
+  .skill:hover {
+    transform: translateY(-2px);
+  }
 }
 dialog {
   border: 1px solid var(--border);
@@ -1262,8 +1295,7 @@ dialog .snippet {
     gap: 12px 32px;
     padding-bottom: 15px;
   }
-  .detail p,
-  .detail .progress {
+  .detail p {
     grid-column: 1;
     margin: 0;
   }

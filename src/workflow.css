@@ -68,6 +68,16 @@
 .actions .outline {
   width: auto;
 }
+/* The next step always has the same width, so the review button beside it stays put. */
+.review-actions > .actions {
+  width: 270px;
+}
+.review-actions .primary {
+  border: 1px solid transparent;
+}
+.review-actions > .actions button {
+  flex: 1;
+}
 .explanation .actions {
   margin-top: auto;
 }
@@ -96,7 +106,7 @@
   outline: 2px solid var(--link);
 }
 .tool-title span,
-.pr-state span,
+.pr-state > span,
 .verdicts h4 span {
   padding: 6px 10px;
   background: var(--tint);
@@ -288,9 +298,12 @@
   width: 23px;
   height: 23px;
 }
+.verdict {
+  min-height: 23px;
+}
 .verdict span,
 .tick {
-  animation: enter var(--move) var(--ease);
+  animation: appear var(--move) ease-out;
 }
 .verdict svg,
 .timeline svg {
@@ -393,6 +406,9 @@
 .pr-state p {
   width: 100%;
 }
+.pr-state > span {
+  margin-left: auto;
+}
 @media (max-width: 790px) {
   .tool-picker {
     width: 100%;
@@ -478,6 +494,17 @@
   }
   .pr-card {
     padding: 14px;
+  }
+  .review-actions > .actions,
+  .review-actions > .primary,
+  .review-actions > .outline {
+    width: 100%;
+  }
+  .pr-state {
+    column-gap: 6px;
+  }
+  .explanation .outline {
+    padding: 0 14px;
   }
   .tool h3 {
     font-size: 16px;
