@@ -1,4 +1,5 @@
 // Inspect arguments of one push after shell quoting has been resolved.
+/** @param {readonly string[]} args */
 export function pushGuardMatch(args) {
   for (const arg of args) {
     if (arg === "--force" || arg === "-f") return arg;

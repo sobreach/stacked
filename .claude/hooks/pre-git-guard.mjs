@@ -14,23 +14,29 @@ function block() {
   process.exit(2);
 }
 
+/** @param {string[]} words */
 function checkCommand(words) {
-  // Only interpret script arguments for commands that execute them.
-  if (words[0] === "eval") return checkScript(words.slice(1).join(" "));
+  // Resolve the executable before interpreting any script arguments.
   const shell = /(^|\/)(sh|bash|zsh|dash|ksh)$/;
-  const wrapped = /(^|\/)(env|sudo|timeout|command|exec)$/.test(words[0]);
-  const start = wrapped ? words.findIndex((word) => shell.test(word) || /(^|\/)git$/.test(word)) : 0;
-  if (shell.test(words[start])) {
+  const wrapped = /(^|\/)(env|sudo|timeout|command|exec)$/.test(words[0] ?? "");
+  const start = words.findIndex(
+    (word, i) => /(^|\/)git$/.test(word) || ((i === 0 || wrapped) && (word === "eval" || shell.test(word))),
+  );
+  const executable = words[start];
+  if (!executable) return;
+  if (executable === "eval") return checkScript(words.slice(start + 1).join(" "));
+  if (shell.test(executable)) {
     const flag = words.findIndex((word, i) => i > start && /^-[a-z]*c[a-z]*$/i.test(word));
-    if (flag >= 0 && words[flag + 1]) checkScript(words[flag + 1]);
+    const script = words[flag + 1];
+    if (flag >= 0 && script) checkScript(script);
     return;
   }
 
-  const git = words.findIndex((word) => /(^|\/)git$/.test(word));
-  if (git < 0) return;
-  let i = git + 1;
-  while (words[i]?.startsWith("-")) {
-    const option = words[i++];
+  let i = start + 1;
+  for (;;) {
+    const option = words[i];
+    if (!option?.startsWith("-")) break;
+    i++;
     if (["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"].includes(option)) i++;
   }
   if (words[i] === "push" && pushGuardMatch(words.slice(i + 1))) block();
@@ -38,8 +44,10 @@ function checkCommand(words) {
 
 // Parse without running input. Each command in a pipeline, list or substitution
 // has its own argv, including quoted branch names and literal message arguments.
+/** @type {typeof import("unbash")} */
 let parser;
 
+/** @param {import("unbash").SyntaxNode} node */
 function visit(node) {
   if (node.type === "Command" && node.name) {
     const args = node.suffix.filter((part) => part.type === "Word").map((part) => part.value);
@@ -47,6 +55,8 @@ function visit(node) {
   }
   parser.forEachChild(node, visit);
 }
+
+/** @param {string} text */
 function checkScript(text) {
   const script = parser.parse(text);
   if (script.errors?.length && /\bgit\b.*\bpush\b.*(\bmain\b|\bmaster\b|--force\b|-f\b)/s.test(text))
