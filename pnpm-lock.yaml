@@ -188,9 +188,6 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^6.0.1
         version: 6.0.1
-      '@fontsource-variable/space-grotesk':
-        specifier: ^6.0.1
-        version: 6.0.1
       '@fontsource/ibm-plex-mono':
         specifier: ^6.0.1
         version: 6.0.1
@@ -269,9 +266,6 @@ packages:
 
   '@fontsource-variable/inter@6.0.1':
     resolution: {integrity: sha512-VFakf7imBMTVCdtuReS2pq/Bg7oD+aN6iEl50LgA9Xtw8+IiI94JDRfTNhzbtSrOB5a30GddSB0xLOxqvaa8Hw==}
-
-  '@fontsource-variable/space-grotesk@6.0.1':
-    resolution: {integrity: sha512-Ao3YgLXRRPgzwOa57VNGdGcLIoc/bIf8AGRt70Tz3+YoWTKUZAY1540aO3QkX5L5Yj345ze+1vh4AkQS8LimxA==}
 
   '@fontsource/ibm-plex-mono@6.0.1':
     resolution: {integrity: sha512-toZqdB27XPNgxVFgI9Tb+plJW+bYpppIKFObbFZCG31Vf5RC3e5xvRK1n7vxTTVGf3Z7qfHvFmTZ/GaawWpY5w==}
@@ -1419,8 +1413,6 @@ snapshots:
     optional: true
 
   '@fontsource-variable/inter@6.0.1': {}
-
-  '@fontsource-variable/space-grotesk@6.0.1': {}
 
   '@fontsource/ibm-plex-mono@6.0.1': {}
 

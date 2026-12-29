@@ -1,0 +1,87 @@
+# SoBreach design guide
+
+## The idea
+
+SoBreach is what shows above the waterline. Every letter is cut once, near its base, and the part below shifts sideways. The `B` and `h` rise like a fin.
+
+Keep everything else calm: dark water, cool slate and one orange signal.
+
+## Main rules
+
+1. Use the wordmark as drawn. Never redraw, re-space, stretch or animate it.
+2. Orange marks the one thing to do or the place you are. Never use it for text.
+3. Two typefaces: Inter and IBM Plex Mono.
+4. Design light and dark together. Follow the device until someone chooses.
+
+## Naming
+
+- **SoBreach** is the brand. One word, capital S, capital B.
+- Each project has its own plain name. This app is **Stacked**.
+- Show both names only in the logo lockup. In page titles, put the project first: `Stacked · SoBreach`.
+
+## Logo
+
+| Use | File |
+| --- | --- |
+| Light backgrounds | [`wordmark-light.svg`](public/brand/wordmark-light.svg) |
+| Dark backgrounds | [`wordmark-dark.svg`](public/brand/wordmark-dark.svg) |
+| Takes the text colour | [`wordmark.svg`](public/brand/wordmark.svg) |
+| Small spaces | [`icon.svg`](public/brand/icon.svg) |
+| Browser tab | [`favicon.svg`](public/favicon.svg), [`favicon-32.png`](public/favicon-32.png) |
+| Phone home screen | [`apple-touch-icon.png`](public/apple-touch-icon.png) |
+| GitHub profile picture | [`github-avatar.png`](public/brand/github-avatar.png) |
+| GitHub link preview | [`github-social-preview.png`](public/brand/github-social-preview.png) |
+
+- **Size:** show the wordmark at 120px wide or more. Below that, use the `S`. At 131px the cut is exactly one pixel tall.
+- **Clear space:** at least twice the width of the `h` stem on every side.
+- **Lockup:** wordmark, thin vertical rule, project name in semibold Inter. Projects do not get their own logos.
+- **Colour:** the logo is Ink on light or Belly on dark. It is never orange.
+
+## Colour
+
+**Ink** `#050F16`, **Belly** `#EDF3F5` and **Signal** `#F4511A` are the brand colours. The app's values live at the top of [`style.css`](src/style.css).
+
+| Role | Token | Dark | Light |
+| --- | --- | --- | --- |
+| Page background | `--bg` | `#050F16` | `#D6DFE3` |
+| Card and header | `--card` | `#0B1B25` | `#E9EFF1` |
+| Inset panel | `--panel` | `#08151D` | `#E0E8EB` |
+| Hover fill | `--hover` | `#132935` | `#D0DBE0` |
+| Chips and tiles | `--tint` | `#12303D` | `#C5D5DB` |
+| Border | `--border` | `#1C323F` | `#B4C3CA` |
+| Heading text | `--text` | `#EDF3F5` | `#050F16` |
+| Body text | `--body` | `#A6B9C2` | `#344851` |
+| Muted text | `--muted` | `#8299A4` | `#465B65` |
+| Link, selected, focus, diagram line | `--link` | `#7DB6C7` | `#0E4A5D` |
+| Main action | `--accent` | `#F4511A` | `#F4511A` |
+| Main action, hover | `--accent-hover` | `#FF6A33` | `#FF6A33` |
+| Text on the main action | `--on-accent` | `#050F16` | `#050F16` |
+| Error | `--error` | `#FF8A9B` | `#A3123A` |
+| Success | `--success` | `#5FD3A8` | `#0A5F46` |
+
+- Every text colour reaches 4.5:1 on every surface in its theme. Keep it that way.
+- Orange has three jobs: the main action, the current page marker and the moving walkthrough marker.
+- A solid selected item uses `--link` with `--bg` text.
+- Say errors and success in words too, not only in colour.
+- Command panels stay dark in both themes.
+- No gradients on buttons. Keep shadows faint.
+
+## Type
+
+- **Inter** for headings and text. **IBM Plex Mono** for code, commands and small technical labels.
+- **Sizes in pixels:** 11, 12, 13, 14, 16, 20, 24, 28. The page title scales from 34 to 48, and drops to 28 on phones.
+- Nothing goes below 11px.
+
+## Spacing and shape
+
+- Cards use an 18px radius, buttons 10px and small controls 7 to 9px.
+- Leave about 22px between cards and 24 to 46px inside them.
+
+## Waterline marker
+
+The current page marker crosses the header rule. It is cut there and the lower part shifts left. The gap is 2px and the shift is 3px, the same ratio as the wordmark's 4 to 6. It never moves and never replaces a text label.
+
+## Voice
+
+- Short, plain sentences. Say what something does.
+- No shark jokes, teeth, bubbles or cartoons. The fin in the wordmark is enough.

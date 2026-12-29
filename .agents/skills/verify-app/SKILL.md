@@ -1,9 +1,9 @@
 ---
 name: verify-app
-description: Drive the Stack Atlas production web UI in a local browser, check real user journeys and collect runtime proof after changes or before handoff.
+description: Drive the Stacked production web UI in a local browser, check real user journeys and collect runtime proof after changes or before handoff.
 ---
 
-# Verify Stack Atlas
+# Verify Stacked
 
 ## Launch
 
@@ -17,7 +17,7 @@ In T3, call `preview_status` first. Use `preview_open` with the printed port as 
 
 Wait for `Doctor passed`. The launcher checks the run header and byte-compares the served HTML and JavaScript with this build. To recheck identity, run `curl -fsSI "$URL"` with URL set to the printed loopback URL. Require HTTP 200 and a matching X-Atlas-Run value.
 
-Take a fresh `preview_snapshot`. Require the Stack Atlas title, System architecture heading, Mac mini details with `t3 up`, and working Workflow navigation. Check for load and runtime errors. A listener alone is insufficient. If identity or readiness fails, capture the failure and clean up before retrying.
+Take a fresh `preview_snapshot`. Require the `Stacked · SoBreach` title, System architecture heading, Mac mini details with `t3 up`, and working Workflow navigation. Check for load and runtime errors. A listener alone is insufficient. If identity or readiness fails, capture the failure and clean up before retrying.
 
 ## Drive
 
@@ -37,11 +37,14 @@ On success or failure close only the tab you opened with `t3_preview_close`. Sto
 
 ## Automated checks
 
-Local and CI `pnpm verify` run these checks. To repeat the keyboard journeys alone, use `pnpm test:keyboard`. It runs the production doctor, drives installed Chrome through Playwright Core and closes automatically.
+Local and CI `pnpm verify` run these checks. To repeat the Chrome checks alone, use `pnpm test:keyboard`. It runs the production doctor, drives installed Chrome through Playwright Core and closes automatically.
 
 | Rule | Enforcement |
 | --- | --- |
 | Enter opens one search result and Escape closes it | Native form submission, Oxlint and Chrome |
 | Tab reaches the next review action after each change | `FocusHeading` and Chrome through failure, retry and the human gate |
 | Wrapped pushes and quoted messages receive distinct verdicts | Type-checked hook and paired JSON inputs in `Guard.test.ts` |
+| Text meets 4.5:1 and the focus ring 3:1 in light and dark | `brand.mjs` reads computed colours in Chrome |
+| Pages fit 320, 390, 768 and 1440px without sideways scroll | `brand.mjs` in Chrome |
+| Favicon, PNG fallback and home screen icon load | `brand.mjs` in Chrome |
 | The launcher removes its own build and checks Git refs | Synchronous exit cleanup in `serve.mjs` |

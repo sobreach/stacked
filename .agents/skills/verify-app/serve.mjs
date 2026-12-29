@@ -42,7 +42,7 @@ try {
   // Check the run marker and actual build bytes before giving the browser a URL.
   const index = readFileSync(join(outDir, "index.html"), "utf8");
   const script = index.match(/<script[^>]*src="([^"]+)"/)?.[1];
-  assert.ok(index.includes("Stack Atlas") && script);
+  assert.ok(index.includes("<title>Stacked · SoBreach</title>") && script);
   for (const file of ["/index.html", script]) {
     const response = await fetch(new URL(file, url), { redirect: "error" });
     assert.equal(response.status, 200);
@@ -55,6 +55,8 @@ try {
     process.env.TMPDIR = resolve(temp);
     const { checkKeyboard } = await import("./keyboard.mjs");
     await checkKeyboard(url, process.env.TMPDIR);
+    const { checkBrand } = await import("./brand.mjs");
+    await checkBrand(url, process.env.TMPDIR);
   } else {
     const stopped = new Promise((stop) => process.once("SIGINT", stop));
     record(`${ready}\nStop with Ctrl-C after closing your preview tab.`);

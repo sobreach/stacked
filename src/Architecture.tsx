@@ -57,7 +57,7 @@ function Connections({ active }: { active: NodeId | null }) {
   return (
     <svg className="links" viewBox="0 0 900 600" preserveAspectRatio="none" aria-hidden="true">
       <Materials />
-      <g fill="none" stroke="var(--wire)" strokeWidth="2" strokeLinecap="round">
+      <g fill="none" stroke="var(--link)" strokeWidth="2" strokeLinecap="round">
         <path d="M211 120H690M450 120V260" />
         <path
           strokeDasharray="5 6"
@@ -66,15 +66,15 @@ function Connections({ active }: { active: NodeId | null }) {
       </g>
       {[315, 585].map((x) => (
         <g key={x} className="signal">
-          <circle cx={x} cy="120" r="8" fill="var(--blue)" opacity=".15" />
-          <circle cx={x} cy="120" r="4.6" fill="var(--blue)" stroke="var(--card)" strokeWidth="1.8" />
+          <circle cx={x} cy="120" r="8" fill="var(--link)" opacity=".15" />
+          <circle cx={x} cy="120" r="4.6" fill="var(--link)" stroke="var(--card)" strokeWidth="1.8" />
         </g>
       ))}
-      <circle cx="450" cy="416" r="5" fill="var(--blue)" stroke="var(--card)" strokeWidth="2" />
+      <circle cx="450" cy="416" r="5" fill="var(--link)" stroke="var(--card)" strokeWidth="2" />
       {active && (
         <g key={active} className="packet">
-          <path d={paths[active]} fill="none" stroke="var(--blue)" strokeWidth="2.5" />
-          <circle r="6" fill="var(--blue)" stroke="white" strokeWidth="2">
+          <path d={paths[active]} fill="none" stroke="var(--link)" strokeWidth="2.5" />
+          <circle r="6" fill="var(--accent)" stroke="var(--text)" strokeWidth="2">
             <animateMotion path={paths[active]} dur="1.8s" repeatCount="indefinite" />
           </circle>
         </g>
@@ -298,7 +298,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
             </button>
           </div>
           <div className="detail" aria-live="polite" key={selected}>
-            <div className={`identity ${selected}`}>
+            <div className="identity">
               <div className="tile">
                 <info.icon />
               </div>

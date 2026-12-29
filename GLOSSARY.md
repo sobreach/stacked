@@ -1,8 +1,15 @@
-# Stack Atlas
+# Stacked
 
-Stack Atlas explains how isolated work moves from a development environment to human review.
+Stacked explains how isolated work moves from a development environment to human review.
 
 ## Language
+
+**SoBreach**:
+The umbrella brand for a family of experimental AI and developer engineering projects.
+
+**Stacked**:
+The **SoBreach** app that explains how isolated work moves from a development environment to human review.
+_Avoid_: Stack Atlas
 
 **Worktree port**:
 The local development port assigned to a worktree by its directory path. Different paths can share a port.

@@ -32,20 +32,20 @@
 }
 .tool-picker button[aria-pressed="true"],
 .presets button[aria-pressed="true"] {
-  color: var(--blue);
-  background: var(--pale);
+  color: var(--link);
+  background: var(--tint);
 }
 .tool-links {
   margin-top: 14px;
   gap: 6px;
 }
 .tool-links button {
-  color: var(--blue);
+  color: var(--link);
   font-size: 13px;
   font-weight: 560;
   padding: 9px 10px;
   border-radius: 8px;
-  background: var(--pale);
+  background: var(--tint);
   gap: 6px;
 }
 .tool-links svg {
@@ -72,13 +72,7 @@
   margin-top: auto;
 }
 .tool {
-  --red: #b33236;
-  --teal: #087660;
   padding: clamp(24px, 3vw, 42px);
-}
-.dark .tool {
-  --red: #ff9792;
-  --teal: #65dbc1;
 }
 .tool-title,
 .tool-summary,
@@ -99,27 +93,27 @@
 }
 .pr-state h3:focus-visible,
 .tool-title h2:focus-visible {
-  outline: 2px solid var(--wire);
+  outline: 2px solid var(--link);
 }
 .tool-title span,
 .pr-state span,
 .verdicts h4 span {
   padding: 6px 10px;
-  background: var(--pale);
+  background: var(--tint);
   border-radius: 7px;
   font-size: 12px;
   font-weight: 550;
-  color: var(--blue);
+  color: var(--link);
 }
 .tool p {
-  font-size: 15px;
+  font-size: 14px;
 }
 .tool-summary {
   justify-content: space-between;
 }
 .tool-summary code {
   font-size: 13px;
-  color: var(--blue);
+  color: var(--link);
 }
 .range {
   display: flex;
@@ -143,11 +137,11 @@
   border-radius: 3px;
   width: 4px;
   transform: translateX(-50%);
-  background: var(--blue);
-  box-shadow: 0 0 0 3px var(--pale);
+  background: var(--link);
+  box-shadow: 0 0 0 3px var(--tint);
 }
 .range .conflict {
-  background: var(--red);
+  background: var(--error);
 }
 .port-row {
   display: grid;
@@ -156,7 +150,7 @@
   align-items: center;
   padding: 18px 0;
   border-top: 1px solid var(--border);
-  font: 15px Plex;
+  font: 14px Plex;
 }
 .port-row label,
 .port-row small,
@@ -188,7 +182,7 @@
 }
 .port-row strong {
   font-size: 20px;
-  color: var(--blue);
+  color: var(--link);
 }
 .port-row .blank {
   grid-column: 2/5;
@@ -199,7 +193,7 @@
   grid-column: 1/-1;
   display: flex;
   gap: 14px;
-  color: var(--red);
+  color: var(--error);
   font: 540 13px Inter;
 }
 .port-row + .primary {
@@ -215,15 +209,15 @@
   padding: 9px 14px;
 }
 .presets button[aria-pressed="true"] {
-  border-color: var(--wire);
+  border-color: var(--link);
 }
 .push-input {
-  background: #161e2f;
+  background: var(--bg);
   display: flex;
   gap: 12px;
   border-radius: 12px;
   padding: 18px;
-  color: #8dafff;
+  color: var(--link);
 }
 .push-input svg {
   margin-top: 3px;
@@ -232,7 +226,7 @@
   border: 0;
   outline: none;
   background: none;
-  color: #f4f7ff;
+  color: var(--text);
   font: 16px/1.55 Plex;
   width: 100%;
   padding: 0;
@@ -241,7 +235,7 @@
   overflow-wrap: anywhere;
 }
 .push-input:focus-within {
-  outline: 3px solid var(--wire);
+  outline: 3px solid var(--link);
   outline-offset: 2px;
 }
 .verdicts {
@@ -285,7 +279,7 @@
   align-items: center;
   gap: 9px;
   letter-spacing: -0.03em;
-  font-size: 21px;
+  font-size: 20px;
 }
 .verdicts h3 svg,
 .pr-title svg {
@@ -300,16 +294,16 @@
   padding-top: 18px;
 }
 .tool .blocked {
-  color: var(--red);
+  color: var(--error);
 }
 .tool .passed {
-  color: var(--teal);
+  color: var(--success);
 }
 .pr-card {
   margin: 22px 0;
 }
 .pr-title > svg {
-  color: var(--blue);
+  color: var(--link);
 }
 .pr-title button {
   margin-left: auto;
@@ -318,7 +312,7 @@
   padding: 8px;
 }
 .pr-title button:hover {
-  color: var(--blue);
+  color: var(--link);
 }
 .pr-title button svg {
   width: 16px;
@@ -368,19 +362,19 @@
   z-index: 1;
 }
 .timeline .reached {
-  color: var(--blue);
+  color: var(--link);
 }
 .timeline .reached div {
-  background: var(--pale);
-  border-color: var(--wire);
+  background: var(--tint);
+  border-color: var(--link);
 }
 .timeline li.reached:before {
-  border-top: 2px solid var(--wire);
+  border-top: 2px solid var(--link);
 }
 .timeline li[aria-current] div {
-  background: #285cf4;
-  color: white;
-  box-shadow: 0 0 0 5px var(--pale);
+  background: var(--link);
+  color: var(--bg);
+  box-shadow: 0 0 0 5px var(--tint);
 }
 .pr-state {
   border-top: 1px solid var(--border);
@@ -454,9 +448,6 @@
   .tool {
     padding: 18px;
   }
-  .tool p {
-    font-size: 14px;
-  }
   .tool-title {
     gap: 9px;
   }
@@ -479,10 +470,10 @@
     padding: 14px;
   }
   .tool h3 {
-    font-size: 17px;
+    font-size: 16px;
   }
   .timeline li {
-    font-size: 10px;
+    font-size: 11px;
   }
   .pr-meta {
     font-size: 12px;
@@ -493,6 +484,6 @@
   }
 }
 .port-row textarea:focus-visible {
-  outline: 3px solid var(--wire);
+  outline: 3px solid var(--link);
   outline-offset: 2px;
 }

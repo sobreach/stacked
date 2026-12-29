@@ -7,13 +7,50 @@ function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name }));
 }
 
+// Stands in for the operating system's light or dark setting.
+function setDevice(dark: boolean) {
+  const query = Object.assign(new EventTarget(), {
+    matches: dark,
+    media: "(prefers-color-scheme: dark)",
+  });
+  vi.stubGlobal("matchMedia", () => query);
+  return (next: boolean) =>
+    act(() => {
+      query.matches = next;
+      query.dispatchEvent(new Event("change"));
+    });
+}
+
+// The toggle offers the opposite of the theme on screen.
+function theme() {
+  return screen.queryByRole("button", { name: "Light mode" }) ? "dark" : "light";
+}
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   localStorage.clear();
   vi.useRealTimers();
 });
 
-describe("Stack Atlas", () => {
+describe("Stacked", () => {
+  it("returns to Architecture from the SoBreach Stacked logo", () => {
+    render(<App />);
+    click("Setup guide");
+    click("SoBreach Stacked");
+    expect(screen.getByRole("heading", { name: "System architecture" })).toBeTruthy();
+  });
+
+  it("uses only the Stacked name on every page and in search", () => {
+    render(<App />);
+    for (const page of ["Architecture", "Workflow", "Skill library", "Setup guide"]) {
+      click(page);
+      expect(document.body.innerHTML).not.toMatch(/stack atlas/i);
+    }
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Search Stacked" })).toBeTruthy();
+  });
+
   it("shows the selected node and opens its setup phase", () => {
     render(<App />);
     expect(screen.getByText("t3 up")).toBeTruthy();
@@ -100,5 +137,38 @@ describe("Stack Atlas", () => {
     expect(screen.getByText("2 / 12 complete")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Keep the hub awake"));
     expect(screen.getByText("1 / 12 complete")).toBeTruthy();
+  });
+
+  it.each([
+    { saved: null, device: true, expected: "dark" },
+    { saved: null, device: false, expected: "light" },
+    { saved: "light", device: true, expected: "light" },
+    { saved: "dark", device: false, expected: "dark" },
+  ])("opens $expected with saved choice $saved and dark device $device", ({ saved, device, expected }) => {
+    setDevice(device);
+    if (saved) localStorage.setItem("atlas-theme", saved);
+    render(<App />);
+    expect(theme()).toBe(expected);
+  });
+
+  it("follows the device until the visitor chooses a theme, then keeps that choice", () => {
+    const changeDevice = setDevice(false);
+    const app = render(<App />);
+    changeDevice(true);
+    expect(theme()).toBe("dark");
+    changeDevice(false);
+    expect(theme()).toBe("light");
+    app.unmount();
+    changeDevice(true);
+    render(<App />);
+    expect(theme()).toBe("dark");
+    click("Light mode");
+    expect(theme()).toBe("light");
+    changeDevice(false);
+    changeDevice(true);
+    expect(theme()).toBe("light");
+    cleanup();
+    render(<App />);
+    expect(theme()).toBe("light");
   });
 });

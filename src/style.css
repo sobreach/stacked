@@ -5,13 +5,42 @@
   font-weight: 100 900;
 }
 @font-face {
-  font-family: Space;
-  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2");
-  font-weight: 300 700;
-}
-@font-face {
   font-family: Plex;
   src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2");
+}
+/* Brand tokens, documented in DESIGN.md. Command panels redeclare them so they stay dark. */
+:root,
+.snippet,
+.push-input {
+  --bg: light-dark(#d6dfe3, #050f16);
+  --card: light-dark(#e9eff1, #0b1b25);
+  --panel: light-dark(#e0e8eb, #08151d);
+  --hover: light-dark(#d0dbe0, #132935);
+  --tint: light-dark(#c5d5db, #12303d);
+  --border: light-dark(#b4c3ca, #1c323f);
+  --text: light-dark(#050f16, #edf3f5);
+  --body: light-dark(#344851, #a6b9c2);
+  --muted: light-dark(#465b65, #8299a4);
+  --link: light-dark(#0e4a5d, #7db6c7);
+  --error: light-dark(#a3123a, #ff8a9b);
+  --success: light-dark(#0a5f46, #5fd3a8);
+  --accent: #f4511a;
+  --accent-hover: #ff6a33;
+  --on-accent: #050f16;
+  --shadow: 0 1px 3px #050f1614;
+}
+:root {
+  color-scheme: light dark;
+  background: var(--bg);
+  color: var(--text);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"],
+.snippet,
+.push-input {
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -59,7 +88,7 @@ button:disabled {
 }
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid #659bff;
+  outline: 3px solid var(--link);
   outline-offset: 3px;
 }
 svg {
@@ -75,39 +104,7 @@ h4,
   font-family: Plex, monospace;
 }
 .app {
-  --bg: #f7f8fa;
-  --card: #fff;
-  --panel: #fafbfe;
-  --hover: #f0f3f8;
-  --text: #121826;
-  --body: #566073;
-  --muted: #6a7589;
-  --blue: #285cf4;
-  --pale: #edf3ff;
-  --wire: #608aff;
-  --border: #dfe3eb;
-  --dot: #d7dde9;
-  --soft: #ecedf2;
-  --shadow: 0 2px 5px #152b4c05, 0 1px 2px #152b4c04;
   min-height: 100dvh;
-  background: var(--bg);
-  color: var(--text);
-}
-.dark {
-  color-scheme: dark;
-  --bg: #10131a;
-  --card: #181e29;
-  --panel: #151b27;
-  --hover: #252e40;
-  --text: #f5f7ff;
-  --body: #b9c2d4;
-  --muted: #9ba8bf;
-  --blue: #82a5ff;
-  --pale: #23355b;
-  --wire: #7499ff;
-  --border: #333c4e;
-  --dot: #30394c;
-  --soft: #2d3443;
 }
 .shell {
   width: 91%;
@@ -132,17 +129,24 @@ nav,
   gap: 24px;
 }
 .brand {
-  font:
-    700 24px Space,
-    sans-serif;
-  letter-spacing: -1.25px;
-  gap: 10px;
+  gap: 12px;
   white-space: nowrap;
 }
-.brand svg {
-  color: var(--blue);
-  width: 32px;
-  height: 34px;
+/* At 131px wide the wordmark's cut is exactly one pixel tall. */
+.wordmark {
+  width: 131px;
+  height: 26px;
+  background: var(--text);
+  mask: url("/brand/wordmark.svg") left top / 131px auto no-repeat;
+}
+.product {
+  border-left: 1px solid var(--border);
+  padding-left: 12px;
+  color: var(--body);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.02em;
 }
 nav {
   height: 100%;
@@ -160,16 +164,17 @@ nav button {
 nav button[aria-current],
 nav button:hover,
 .icon:hover:not(:disabled) {
-  color: var(--blue);
+  color: var(--link);
 }
 nav button[aria-current]:after {
   content: "";
   position: absolute;
-  bottom: -1px;
-  height: 3px;
-  width: 100%;
-  background: var(--blue);
-  border-radius: 3px;
+  inset: auto 0 -4px -3px;
+  height: 8px;
+  /* The wordmark's waterline: a 2px gap around the header rule and a 3px shift. */
+  background:
+    linear-gradient(var(--accent) 0 0) 3px 0 / 100% 4px no-repeat,
+    linear-gradient(var(--accent) 0 0) -3px 100% / 100% 2px no-repeat;
 }
 .utilities {
   gap: 16px;
@@ -259,16 +264,11 @@ p {
   white-space: nowrap;
 }
 .primary {
-  background: linear-gradient(#366bff, #2457ee);
-  border: 1px solid #2052e5;
-  color: white;
-  box-shadow:
-    inset 0 1px #ffffff30,
-    0 2px 4px #2145bc26;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .primary:hover {
-  background: #174bdd;
-  box-shadow: 0 3px 9px #2145bc38;
+  background: var(--accent-hover);
 }
 .tour {
   position: absolute;
@@ -294,7 +294,7 @@ p {
   position: relative;
   overflow: hidden;
   background-color: var(--panel);
-  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.15px);
+  background-image: radial-gradient(circle, var(--border) 1px, transparent 1.15px);
   background-size: 17px 17px;
   isolation: isolate;
 }
@@ -308,7 +308,12 @@ p {
   position: absolute;
   inset: 0;
   --unit: min(0.115cqw, 0.169cqh);
-  --size: clamp(13px, 1.7cqw, 17px);
+  --size: 13px;
+}
+@container (min-width: 880px) {
+  .scene {
+    --size: 16px;
+  }
 }
 .links {
   position: absolute;
@@ -329,7 +334,7 @@ p {
   text-transform: uppercase;
 }
 .layer span {
-  color: var(--blue);
+  color: var(--link);
   letter-spacing: 0.4px;
 }
 .layer-0 {
@@ -401,10 +406,10 @@ p {
   align-items: center;
   gap: 7px;
   background: var(--card);
-  color: var(--blue);
+  color: var(--link);
   border: 1px solid var(--border);
   padding: 9px 14px;
-  box-shadow: 0 2px 6px #1e376010;
+  box-shadow: var(--shadow);
   font-weight: 600;
   border-radius: 10px;
 }
@@ -413,15 +418,12 @@ p {
   height: 19px;
 }
 .node:hover .node-label {
-  color: var(--blue);
+  color: var(--link);
 }
 .node.selected .node-label {
-  background: #285cf4;
-  color: white;
-  box-shadow:
-    0 2px 5px #173fd530,
-    0 0 0 3px var(--panel);
-  border-color: #285cf4;
+  background: var(--link);
+  color: var(--bg);
+  border-color: var(--link);
 }
 .signal {
   animation: pulse 2.4s ease-in-out infinite;
@@ -435,7 +437,6 @@ p {
   position: absolute;
   display: flex;
   align-items: center;
-  box-shadow: 0 2px 5px #2134500a;
 }
 .expand {
   top: 17px;
@@ -480,7 +481,7 @@ p {
 .legend span:before {
   content: "";
   width: 25px;
-  border-bottom: 2px solid var(--wire);
+  border-bottom: 2px solid var(--link);
 }
 .legend span + span:before {
   border-bottom-style: dashed;
@@ -504,12 +505,12 @@ body:has(dialog[open]) {
 .inspector-head {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--soft);
+  border-bottom: 1px solid var(--border);
   padding: 14px var(--pad);
   margin: 0 calc(-1 * var(--pad));
 }
 .inspector-head > svg {
-  color: var(--blue);
+  color: var(--link);
   width: 20px;
   height: 20px;
   margin-right: 10px;
@@ -547,9 +548,9 @@ body:has(dialog[open]) {
 .tile {
   width: 53px;
   height: 53px;
-  background: var(--pale);
+  background: var(--tint);
   border-radius: 14px;
-  color: var(--blue);
+  color: var(--link);
   display: grid;
   place-items: center;
 }
@@ -557,37 +558,29 @@ body:has(dialog[open]) {
   width: 28px;
   height: 28px;
 }
-.debug .tile {
-  background: #ede7ff;
-  color: #7642ef;
-}
-.review .tile {
-  background: #d3faf2;
-  color: #00836b;
-}
 .identity h3 {
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 650;
   margin-bottom: 4px;
 }
 .identity span {
-  color: var(--blue);
+  color: var(--link);
   font-size: 13px;
   font-weight: 540;
 }
 .detail p {
   margin-top: 18px;
-  font-size: 14.5px;
+  font-size: 14px;
 }
 .detail section {
   margin-top: clamp(20px, 2.8vh, 30px);
 }
 .detail section:first-of-type {
-  border-top: 1px solid var(--soft);
+  border-top: 1px solid var(--border);
   padding-top: clamp(20px, 2.8vh, 30px);
 }
 h4 {
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.4;
   color: var(--muted);
   letter-spacing: 1.1px;
@@ -603,7 +596,7 @@ dd {
 dl > div {
   justify-content: space-between;
   margin-top: 17px;
-  font-size: 13.5px;
+  font-size: 13px;
   letter-spacing: -0.015em;
   gap: 5px;
 }
@@ -624,15 +617,15 @@ dd {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #10b981;
+  background: var(--success);
   margin-right: 8px;
 }
 .snippet {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #171e2d;
-  color: #f7f9ff;
+  background: var(--bg);
+  color: var(--text);
   padding: 9px 9px 9px 16px;
   border-radius: 10px;
   margin-top: 12px;
@@ -647,12 +640,12 @@ dd {
 }
 .snippet code:before {
   content: "$";
-  color: #85a6ff;
+  color: var(--link);
   margin-right: 11px;
   user-select: none;
 }
 .snippet .icon {
-  color: #a8b5cb;
+  color: var(--body);
   width: 30px;
   height: 30px;
 }
@@ -664,8 +657,7 @@ dd {
   right: 8px;
   bottom: 90%;
   font-size: 12px;
-  color: white;
-  background: #27334f;
+  background: var(--tint);
   padding: 6px 10px;
   border-radius: 6px;
 }
@@ -684,7 +676,7 @@ dd {
 .progress div {
   border-radius: 10px;
   height: 100%;
-  background: var(--blue);
+  background: var(--link);
   transition: width 0.25s;
 }
 
@@ -719,8 +711,8 @@ dd {
 .steps button[aria-pressed="true"],
 .steps button[aria-pressed="true"] span,
 .filters button[aria-pressed="true"] {
-  color: var(--blue);
-  background: var(--pale);
+  color: var(--link);
+  background: var(--tint);
 }
 .workflow h2,
 dialog h2 {
@@ -771,21 +763,21 @@ dialog p {
 .explanation h4,
 .checklist h4,
 .dialog-content h4 {
-  color: var(--blue);
+  color: var(--link);
 }
 .pyramid button {
   display: flex;
   margin: 6px auto;
   padding: 9px 6px;
   font-weight: 550;
-  background: var(--pale);
-  color: var(--blue);
+  background: var(--tint);
+  color: var(--link);
   border-radius: 6px;
 }
 .pyramid button[aria-pressed="true"],
 .pyramid button:hover {
-  color: #fff;
-  background: #285cf4;
+  color: var(--bg);
+  background: var(--link);
 }
 .count {
   padding: 16px;
@@ -796,11 +788,11 @@ dialog p {
 }
 .task {
   padding: 24px 0;
-  border-top: 1px solid var(--soft);
+  border-top: 1px solid var(--border);
 }
 .task label {
   font-weight: 610;
-  font-size: 17px;
+  font-size: 16px;
   cursor: pointer;
   letter-spacing: -0.02em;
 }
@@ -809,18 +801,18 @@ dialog p {
   margin: 10px 0 0 31px;
 }
 .task p {
-  font-size: 15px;
+  font-size: 14px;
 }
 .task input {
   margin: 0;
   width: 20px;
   height: 20px;
-  accent-color: var(--blue);
+  accent-color: var(--link);
   cursor: pointer;
   flex: none;
 }
 .task:has(:checked) label {
-  color: var(--blue);
+  color: var(--link);
 }
 .filters {
   display: flex;
@@ -848,7 +840,7 @@ dialog p {
   min-width: 0;
 }
 label:has(input[type="search"]:focus) {
-  border-color: var(--blue);
+  border-color: var(--link);
 }
 .catalog {
   display: grid;
@@ -867,18 +859,17 @@ label:has(input[type="search"]:focus) {
   margin-bottom: 16px;
 }
 .skill h4 svg {
-  color: var(--blue);
+  color: var(--link);
 }
 .skill h3 {
   font: 20px Plex;
   letter-spacing: -0.04em;
 }
 .skill p {
-  font-size: 15px;
+  font-size: 14px;
 }
 .skill:hover {
-  border-color: var(--blue);
-  box-shadow: 0 6px 14px #173fa60d;
+  border-color: var(--link);
 }
 dialog {
   border: 1px solid var(--border);
@@ -887,11 +878,11 @@ dialog {
   background: var(--card);
   padding: 0;
   color: var(--text);
-  box-shadow: 0 20px 80px #07163532;
+  box-shadow: 0 20px 80px #050f1640;
   animation: reveal 0.2s;
 }
 dialog::backdrop {
-  background: #11193166;
+  background: #050f1699;
   backdrop-filter: blur(4px);
 }
 dialog .close {
@@ -937,7 +928,7 @@ dialog .snippet {
 }
 .results svg {
   width: 15px;
-  color: var(--blue);
+  color: var(--link);
 }
 .results p {
   padding: 20px 14px;
@@ -998,7 +989,6 @@ dialog .snippet {
   .layer {
     left: 15px;
     letter-spacing: 0.6px;
-    font-size: 10px;
     gap: 6px;
   }
   .connect .node-label {
@@ -1034,15 +1024,8 @@ dialog .snippet {
     font-size: 13px;
     gap: 6px;
   }
-  .brand {
-    font-size: 21px;
-  }
-  .brand svg {
-    width: 28px;
-  }
   .heading p {
     max-width: 60vw;
-    font-size: 15px;
   }
   .workspace {
     grid-template-columns: 1fr;
@@ -1106,7 +1089,7 @@ dialog .snippet {
     gap: 5px;
   }
   .heading h1 {
-    font-size: 30px;
+    font-size: 28px;
   }
   main {
     padding-top: 24px;
@@ -1146,7 +1129,7 @@ dialog .snippet {
     padding: 20px;
   }
   .skill h3 {
-    font-size: 17px;
+    font-size: 16px;
   }
   .filters {
     gap: 4px;
@@ -1170,12 +1153,9 @@ dialog .snippet {
     height: 60px;
   }
   nav button {
-    font-size: clamp(10px, 2.9vw, 13px);
+    font-size: 12px;
     gap: 4px;
     flex-direction: column;
-  }
-  nav button:after {
-    bottom: 0;
   }
   .heading p {
     max-width: none;
@@ -1198,7 +1178,6 @@ dialog .snippet {
     --unit: min(0.13cqw, 0.15cqh);
   }
   .layer {
-    font-size: 9px;
     left: 11px;
     gap: 4px;
   }
@@ -1209,7 +1188,7 @@ dialog .snippet {
     top: 45%;
   }
   .layer-2 {
-    top: 66%;
+    top: 62%;
   }
   .node.laptop {
     margin-left: -4%;
@@ -1242,7 +1221,7 @@ dialog .snippet {
   .legend {
     right: 12px;
     bottom: 19px;
-    font-size: 10px;
+    font-size: 11px;
     gap: 10px;
   }
   .legend span {
@@ -1285,14 +1264,14 @@ dialog .snippet {
     margin-top: 0;
   }
   .identity h3 {
-    font-size: 22px;
+    font-size: 20px;
   }
   .tile {
     width: 46px;
     height: 46px;
   }
   .detail section:first-of-type {
-    border-top: 1px solid var(--soft);
+    border-top: 1px solid var(--border);
     padding-top: 17px;
   }
   .catalog {
@@ -1303,7 +1282,7 @@ dialog .snippet {
     margin-bottom: 6px;
   }
   .skill h3 {
-    font-size: 19px;
+    font-size: 20px;
   }
   .workflow h2,
   dialog h2 {
@@ -1330,11 +1309,15 @@ dialog .snippet {
   .task .snippet {
     margin-left: 0;
   }
-  .task label {
-    font-size: 16px;
-  }
 }
 @media (max-width: 365px) {
+  .wordmark {
+    width: 26px;
+    mask: url("/brand/icon.svg") center / contain no-repeat;
+  }
+  nav button {
+    font-size: 11px;
+  }
   .layer-2,
   .legend {
     display: none;
@@ -1345,13 +1328,16 @@ dialog .snippet {
 }
 .results button:focus-visible {
   outline-offset: -3px;
-  background: var(--pale);
+  background: var(--tint);
 }
 .node.selected:not(.mini) .object {
-  filter: drop-shadow(0 5px 9px #255fff4d);
+  filter: drop-shadow(0 5px 9px #7db6c74d);
 }
-.dark .snippet {
-  background: #101521;
+@media (forced-colors: active) {
+  .wordmark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .packet circle {

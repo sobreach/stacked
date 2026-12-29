@@ -5,6 +5,7 @@ import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
 import { Modal } from "./Common";
+import { useTheme } from "./theme";
 
 const pageIds = Object.keys(pages) as Page[];
 type Skill = (typeof skills)[number];
@@ -15,7 +16,7 @@ export function App() {
   const [selected, select] = useState<NodeId>("mini");
   const [view, setView] = useState<WorkflowView>("Commands");
   const [phase, choose] = useState(0);
-  const [dark, setDark] = useState(() => localStorage.getItem("atlas-theme") === "dark");
+  const { dark, toggle } = useTheme();
   const [searching, search] = useState(false);
   const [query, setQuery] = useState("");
   const [skill, open] = useState<Skill | null>(null);
@@ -60,16 +61,16 @@ export function App() {
     ...skills.map((item) => ({ name: item[0], type: item[2], go: () => open(item) })),
   ].filter(({ name, type }) => (name + " " + type).toLowerCase().includes(query.toLowerCase().trim()));
   return (
-    <div className={dark ? "app dark" : "app"}>
+    <div className="app">
       <header>
         <div className="shell bar">
-          <button className="brand" onClick={() => navigate("architecture")}>
-            <svg viewBox="0 0 36 38" fill="currentColor" aria-hidden="true">
-              <path d="m18 1 18 9-18 9L0 10Z" />
-              <path d="m0 15 18 9 18-9v6l-18 9L0 21Z" transform="translate(0 -2)" />
-              <path d="m0 22 18 9 18-9v6l-18 9L0 28Z" />
-            </svg>
-            Stack Atlas
+          <button
+            className="brand"
+            aria-label="SoBreach Stacked"
+            onClick={() => navigate("architecture")}
+          >
+            <span className="wordmark" />
+            <span className="product">Stacked</span>
           </button>
           <nav>
             {pageIds.map((id) => {
@@ -96,10 +97,7 @@ export function App() {
               className="icon theme"
               title={dark ? "Light mode" : "Dark mode"}
               aria-label={dark ? "Light mode" : "Dark mode"}
-              onClick={() => {
-                localStorage.setItem("atlas-theme", dark ? "light" : "dark");
-                setDark(!dark);
-              }}
+              onClick={toggle}
             >
               {dark ? <Sun /> : <Moon />}
             </button>
@@ -128,7 +126,7 @@ export function App() {
         {page === "setup" && <Setup openTool={openTool} phase={phase} choose={choose} />}
       </main>
       {searching && (
-        <Modal title="Search Stack Atlas" close={() => search(false)}>
+        <Modal title="Search Stacked" close={() => search(false)}>
           <form
             className="query"
             onSubmit={(event) => {

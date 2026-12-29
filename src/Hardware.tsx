@@ -20,20 +20,20 @@ export function Materials() {
         <stop offset="1" stopColor="#4a5361" />
       </linearGradient>
       <linearGradient id="glass" x2=".4" y2="1">
-        <stop stopColor="#2b374e" />
-        <stop offset="1" stopColor="#0c111d" />
+        <stop stopColor="#12303d" />
+        <stop offset="1" stopColor="#050f16" />
       </linearGradient>
-      <linearGradient id="blueSteel">
-        <stop stopColor="#245aff" />
-        <stop offset=".44" stopColor="#679cff" />
-        <stop offset=".5" stopColor="#c7ebff" />
-        <stop offset=".57" stopColor="#407dff" />
-        <stop offset="1" stopColor="#2146fd" />
+      <linearGradient id="rim">
+        <stop stopColor="#0e4a5d" />
+        <stop offset=".44" stopColor="#4f8ea1" />
+        <stop offset=".5" stopColor="#cfe5ec" />
+        <stop offset=".57" stopColor="#2f7086" />
+        <stop offset="1" stopColor="#0b3d4e" />
       </linearGradient>
       <linearGradient id="band" x2=".95" y2=".7">
-        <stop stopColor="#224eff" />
-        <stop offset=".55" stopColor="#458dff" />
-        <stop offset="1" stopColor="#5fd0ff" />
+        <stop stopColor="#0e4a5d" />
+        <stop offset=".55" stopColor="#2f7086" />
+        <stop offset="1" stopColor="#7db6c7" />
       </linearGradient>
       <filter id="shadow" x="-50%" y="-100%" width="200%" height="300%">
         <feGaussianBlur stdDeviation="7" />
@@ -62,31 +62,31 @@ const snippets = [
   [6, 18, 23],
   [0, 6],
 ];
-const syntax = ["#ba95ff", "#70b4ff", "#5ee4c0", "#ffae81", "#e2edff"];
+const syntax = ["#7db6c7", "#a6b9c2", "#4f8ea1", "#d0dbe0", "#8299a4"];
 
 export function Laptop() {
   return (
     <g transform="translate(-106 -92)">
-      <path d="M12 148 133 94 218 134 95 190Z" fill="#142961" opacity=".29" filter="url(#shadow)" />
-      <path d="M16 142 133 93 213 131 93 184Z" opacity=".55" fill="#233358" filter="url(#contact)" />
+      <path d="M12 148 133 94 218 134 95 190Z" fill="#0a1f2a" opacity=".29" filter="url(#shadow)" />
+      <path d="M16 142 133 93 213 131 93 184Z" opacity=".55" fill="#12303d" filter="url(#contact)" />
       <g transform="matrix(1 -.417 .14 1 4 51)">
         <rect x="-2.6" y="-2" width="122" height="95" rx="6" fill="url(#edge)" stroke="#768295" />
         <rect width="121" height="93" rx="5" fill="#070912" stroke="#222638" />
         <rect x="4" y="4" width="113" height="84" rx="2" fill="url(#glass)" />
         <path d="M51 3h19v2q0 2-2 2H53q-2 0-2-2Z" fill="#090a0f" />
-        {["#ff745d", "#fdc14a", "#46d398"].map((color, i) => (
+        {["#a6b9c2", "#8299a4", "#465b65"].map((color, i) => (
           <circle key={color} cx={9 + i * 4} cy="9" r="1.1" fill={color} />
         ))}
-        <path d="M4 14H117M30 14V86" stroke="#3d4c66" strokeWidth=".8" />
+        <path d="M4 14H117M30 14V86" stroke="#1c323f" strokeWidth=".8" />
         {Array.from({ length: 9 }, (_, i) => (
           <g key={i} transform={`translate(9 ${20 + i * 5})`}>
-            <rect width="2.5" height="2.5" rx=".6" fill={i % 3 === 0 ? "#6095ed" : "#7b899d"} />
-            <rect x="5" width={i % 2 ? 9 : 13} height="2" rx="1" fill="#71829d" opacity=".66" />
+            <rect width="2.5" height="2.5" rx=".6" fill={i % 3 === 0 ? "#7db6c7" : "#8299a4"} />
+            <rect x="5" width={i % 2 ? 9 : 13} height="2" rx="1" fill="#8299a4" opacity=".66" />
           </g>
         ))}
         {snippets.map(([offset, ...lengths], row) => (
           <g key={row} transform={`translate(38 ${20 + row * 5})`}>
-            <rect width="2" height="1.7" x="-5" fill="#536581" />
+            <rect width="2" height="1.7" x="-5" fill="#465b65" />
             {lengths.map((length, index) => (
               <rect
                 key={index}
@@ -99,7 +99,7 @@ export function Laptop() {
             ))}
           </g>
         ))}
-        <path d="M5 85H117" stroke="#3069cf" strokeWidth="3" />
+        <path d="M5 85H117" stroke="#2f7086" strokeWidth="3" />
         <path d="M5 6H115L38 85H5Z" fill="white" opacity=".035" />
       </g>
       <path
@@ -147,8 +147,8 @@ export function Laptop() {
 export function Phone() {
   return (
     <g transform="translate(-42 -85)">
-      <path d="m-12 148 33-11 78 25-22 17Z" fill="#163264" opacity=".32" filter="url(#shadow)" />
-      <path d="m0 144 9-6 74 27-9 5Z" opacity=".5" fill="#182136" filter="url(#contact)" />
+      <path d="m-12 148 33-11 78 25-22 17Z" fill="#0a1f2a" opacity=".32" filter="url(#shadow)" />
+      <path d="m0 144 9-6 74 27-9 5Z" opacity=".5" fill="#0b1b25" filter="url(#contact)" />
       <g transform="matrix(1 .344 0 1 3 1)">
         <rect x="6" y="-5" width="76" height="148" rx="13" stroke="#626c7e" fill="url(#edge)" />
         <path d="M78 33v19" stroke="#4c5460" strokeWidth="2.5" strokeLinecap="round" />
@@ -177,14 +177,14 @@ export function Phone() {
         <text x="9" y="28" fill="white" fontSize="9" fontWeight="700">
           T3 Code
         </text>
-        <circle cx="63" cy="24" r="2" fill="#5ef5c6" />
+        <circle cx="63" cy="24" r="2" fill="#7db6c7" />
         {[0, 1, 2].map((i) => (
           <g key={i} transform={`translate(8 ${36 + i * 30})`}>
-            <rect width="59" height="25" rx="4" fill={i ? "#303a4d" : "url(#band)"} />
-            <circle cx="9" cy="9" r="3" fill={i ? "#5ed7b1" : "#dbeaff"} />
+            <rect width="59" height="25" rx="4" fill={i ? "#132935" : "url(#band)"} />
+            <circle cx="9" cy="9" r="3" fill={i ? "#7db6c7" : "#edf3f5"} />
             <path d="M17 8h29" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-            <path d="M17 15h17" stroke="#c6d9f4" strokeWidth="2" strokeLinecap="round" />
-            {i === 0 ? <path d="M6 20h40" stroke="#a9e7ff" strokeWidth="1.6" /> : null}
+            <path d="M17 15h17" stroke="#c5d5db" strokeWidth="2" strokeLinecap="round" />
+            {i === 0 ? <path d="M6 20h40" stroke="#c5d5db" strokeWidth="1.6" /> : null}
           </g>
         ))}
         <path d="M25 139h25" stroke="white" strokeWidth="1.7" strokeLinecap="round" />
@@ -200,24 +200,24 @@ const side = "M-119 0V41 Q-119 46 -109 51 L-20 93 Q0 102 20 93 L109 51 Q119 46 1
 export function Mini() {
   return (
     <g transform="translate(0 -23)">
-      <path d={lid} transform="translate(0 65)" fill="#244579" opacity=".3" filter="url(#shadow)" />
+      <path d={lid} transform="translate(0 65)" fill="#0a1f2a" opacity=".3" filter="url(#shadow)" />
       <path
         d={lid}
         transform="translate(0 55) scale(1.08)"
-        fill="#2768ff"
+        fill="#2f7086"
         opacity=".55"
         filter="url(#glow)"
       />
-      <path d={lid} transform="translate(0 58) scale(1.07)" fill="url(#blueSteel)" stroke="#164cfe" />
+      <path d={lid} transform="translate(0 58) scale(1.07)" fill="url(#rim)" stroke="#0e4a5d" />
       <path
         d={lid}
         transform="translate(0 53) scale(1.07)"
-        fill="#7bb2ff"
-        stroke="#e4faff"
+        fill="#7db6c7"
+        stroke="#dcebf0"
         strokeWidth="1.7"
       />
-      <path d={lid} transform="translate(0 52) scale(.98)" fill="#0a41fb" filter="url(#contact)" />
-      <path d={lid} transform="translate(0 49) scale(.89)" fill="#17223a" />
+      <path d={lid} transform="translate(0 52) scale(.98)" fill="#0e4a5d" filter="url(#contact)" />
+      <path d={lid} transform="translate(0 49) scale(.89)" fill="#0b1b25" />
       <path d={side} fill="url(#edge)" stroke="#737e8c" strokeWidth=".7" />
       <path d={lid} fill="url(#silver)" stroke="#fff" strokeWidth="1.4" />
       <path d={lid} transform="scale(.992 .981)" fill="none" stroke="#d3dae4" strokeWidth=".7" />
@@ -246,9 +246,9 @@ export function Mini() {
 }
 
 const folders = {
-  build: ["#78baff", "#327aff", "#1949e8", CodeXml],
-  debug: ["#c8a5ff", "#9261f8", "#6530d8", Bug],
-  review: ["#62e8d1", "#0bc2aa", "#008b82", Eye],
+  build: ["#a9cfdb", "#5b9db1", "#2f7086", CodeXml],
+  debug: ["#a6b9c2", "#6d8692", "#465b65", Bug],
+  review: ["#6fa5b6", "#2f7086", "#0e4a5d", Eye],
 } as const;
 
 export function Folder({ kind }: { kind: keyof typeof folders }) {
@@ -262,7 +262,7 @@ export function Folder({ kind }: { kind: keyof typeof folders }) {
           <stop offset="1" stopColor={dark} />
         </linearGradient>
       </defs>
-      <path d="m3 92 101-23 40 12-105 33Z" fill="#162b59" opacity=".24" filter="url(#shadow)" />
+      <path d="m3 92 101-23 40 12-105 33Z" fill="#0a1f2a" opacity=".24" filter="url(#shadow)" />
       <path d="m9 95 104-23 22 8-112 32Z" fill={dark} opacity=".5" filter="url(#contact)" />
       <g transform="matrix(1 -.26 .08 1 1 30)">
         <path
@@ -274,9 +274,9 @@ export function Folder({ kind }: { kind: keyof typeof folders }) {
         <path d="M1 68V6Q1 1 6 1H35Q40 1 43 5L49 13H104L105 70Z" fill={main} />
         {[0, 1, 2].map((i) => (
           <g transform={`translate(${6 + i * 4} ${12 + i * 5})`} key={i}>
-            <rect width="98" height="52" rx="4" fill="#d7dfef" stroke={dark} strokeOpacity=".35" />
+            <rect width="98" height="52" rx="4" fill="#d0dbe0" stroke={dark} strokeOpacity=".35" />
             <rect x="1" y="1" width="97" height="51" rx="4" fill="#fff" />
-            <path d="M8 7h31m9 0h9" stroke="#c1cce2" strokeWidth="2" />
+            <path d="M8 7h31m9 0h9" stroke="#b4c3ca" strokeWidth="2" />
           </g>
         ))}
         <path d="M0 65 Q0 74 12 80L19 83H121L109 68 72 60Z" fill={dark} />
