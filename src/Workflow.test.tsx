@@ -105,7 +105,8 @@ it("compares observed hook exits with independent main ruleset verdicts for all 
         /Free on public repos; Pro\/Team on private repos/,
       ),
     ).toBeTruthy();
-    expect(Boolean(screen.queryByText("Hypothetical"))).toBe(hook === "Block · exit 2");
+    const hypothetical = getComputedStyle(screen.getByText("Hypothetical")).visibility;
+    expect(hypothetical).toBe(hook === "Block · exit 2" ? "visible" : "hidden");
   }
 });
 

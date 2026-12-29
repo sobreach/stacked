@@ -137,7 +137,10 @@ export function PushTester() {
               <small>Local · Configured Claude Code only</small>
             </section>
             <section aria-label="GitHub Ruleset">
-              <h4>GitHub Ruleset {match && <span>Hypothetical</span>}</h4>
+              <h4>
+                GitHub Ruleset{" "}
+                <span style={{ visibility: match ? "visible" : "hidden" }}>Hypothetical</span>
+              </h4>
               <h3
                 key={policy.title}
                 className={`verdict ${push.destination === "main" ? "blocked" : ""}`}

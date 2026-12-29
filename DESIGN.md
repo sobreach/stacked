@@ -104,7 +104,7 @@ The tokens live at the top of [`style.css`](src/style.css). [`motion.tsx`](src/m
 - **Nothing waits for motion.** Every control works at once, even while the theme fades, and outgoing content cannot be clicked, focused or read aloud.
 - **Reduced motion means none.** Every change is instant, and the signals and ripple are hidden. No information depends on motion.
 
-`pnpm verify` checks that nothing shifts on a click at five widths. It also checks the properties, the signal paths, the marker and reduced motion in Chrome.
+`pnpm verify` checks that nothing shifts on a click at six widths. It also checks the properties, the signal paths, the marker and reduced motion in Chrome.
 
 ## Voice
 

@@ -54,6 +54,7 @@
 }
 .inspector .tool-links button {
   flex: 1;
+  padding-inline: 8px;
   white-space: nowrap;
 }
 .inspector .tool-links button svg:last-child {
@@ -522,6 +523,12 @@
   }
   .pr-meta span + span {
     padding-left: 6px;
+  }
+}
+/* The longest state, Human merge gate, stays on one line with its badge. */
+@media (max-width: 360px) {
+  .tool .pr-state h3 {
+    font-size: 14px;
   }
 }
 .port-row textarea:focus-visible {

@@ -32,8 +32,10 @@ export async function checkSteady(url, temp) {
   });
   const failures = [];
   async function check(width) {
+    // A scrollbar takes 15px of the page on Linux and nothing on macOS. Take it here so both see the same wraps.
+    const room = process.platform === "darwin" ? width - 15 : width;
     const page = await browser.newPage({
-      viewport: { width, height: 900 },
+      viewport: { width: room, height: 900 },
       reducedMotion: "reduce",
     });
     page.setDefaultTimeout(3000);
@@ -63,10 +65,10 @@ export async function checkSteady(url, temp) {
     await page.close();
   }
   try {
-    await Promise.all([320, 390, 768, 1280, 1440].map(check));
+    await Promise.all([320, 390, 440, 768, 1280, 1440].map(check));
   } finally {
     await browser.close();
   }
   assert.deepEqual(failures, [], "A click moved something that should stay still");
-  console.log("Nothing that stays on screen moved or resized across five widths.");
+  console.log("Nothing that stays on screen moved or resized across six widths.");
 }

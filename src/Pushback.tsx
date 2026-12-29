@@ -98,7 +98,9 @@ export function Pushback() {
           <span>Open · unmerged</span>
           <span>Auto-merge off</span>
           <span>Not queued</span>
-          <span>{draft ? "Draft" : "Non-draft"}</span>
+          <span>
+            <Steady text={draft ? "Draft" : "Non-draft"} among={["Non-draft"]} />
+          </span>
         </div>
         <ol className="timeline">
           {steps.map(([label, StepIcon], i) => {
