@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { Flow } from "./motion";
 
 // POSIX cksum feeds the byte count into the CRC, least significant byte first.
 function checksum(path: string) {
@@ -45,76 +46,87 @@ export function WorktreePorts() {
       <div className="range" aria-hidden="true">
         3100
         <div>
-          {Array.from(groups, ([port, group]) => (
-            <i
-              key={port}
-              title={String(port)}
-              className={group.size > 1 ? "conflict" : ""}
-              style={{ left: ((port - 3100) / 799) * 100 + "%" }}
-            />
-          ))}
+          {rows.map(
+            ({ name, port }) =>
+              port !== undefined && (
+                <i
+                  key={name}
+                  title={String(port)}
+                  className={groups.get(port)!.size > 1 ? "conflict" : ""}
+                  style={{ transform: `translateX(${((port - 3100) / 799) * 100}cqw)` }}
+                />
+              ),
+          )}
         </div>
         3899
       </div>
-      {rows.map(({ name, path, crc, port }) => {
-        const collision = port !== undefined && groups.get(port)!.size > 1;
-        return (
-          <div role="group" aria-label={name} key={name} className="port-row">
-            <label>
-              {name}
-              <textarea
-                autoFocus={path === ""}
-                rows={1}
-                aria-label={name + " path"}
-                spellCheck={false}
-                placeholder="Enter a worktree path"
-                value={path}
-                onChange={(e) =>
-                  setPaths(
-                    paths.map((item) => (item.name === name ? { name, path: e.target.value } : item)),
-                  )
-                }
-              />
-            </label>
-            {crc === undefined ? (
-              <span className="blank">Enter a path</span>
-            ) : (
-              <>
-                <div>
-                  <small>Checksum</small>
-                  <span>{crc}</span>
-                </div>
-                <div>
-                  <small>Remainder</small>
-                  <span>{crc % 800}</span>
-                </div>
-                <div>
-                  <small>Port</small>
-                  <strong>{port}</strong>
-                </div>
-              </>
-            )}
-            <button
-              className="icon"
-              aria-label={"Remove " + name}
-              onClick={() => setPaths(paths.filter((item) => item.name !== name))}
-            >
-              <Trash2 />
-            </button>
-            <div className="warnings" aria-live="polite">
-              {collision && <span>Collision on {port}</span>}
-              {(counts.get(path) ?? 0) > 1 && <span>Duplicate path</span>}
+      <Flow>
+        {rows.map(({ name, path, crc, port }) => {
+          const collision = port !== undefined && groups.get(port)!.size > 1;
+          return (
+            <div role="group" aria-label={name} key={name} className="port-row">
+              <label>
+                {name}
+                <textarea
+                  autoFocus={path === ""}
+                  rows={1}
+                  aria-label={name + " path"}
+                  spellCheck={false}
+                  placeholder="Enter a worktree path"
+                  value={path}
+                  onChange={(e) =>
+                    setPaths(
+                      paths.map((item) => (item.name === name ? { name, path: e.target.value } : item)),
+                    )
+                  }
+                />
+              </label>
+              {crc === undefined ? (
+                <span className="blank">Enter a path</span>
+              ) : (
+                <>
+                  <div>
+                    <small>Checksum</small>
+                    <span key={crc} className="tick">
+                      {crc}
+                    </span>
+                  </div>
+                  <div>
+                    <small>Remainder</small>
+                    <span key={crc} className="tick">
+                      {crc % 800}
+                    </span>
+                  </div>
+                  <div>
+                    <small>Port</small>
+                    <strong key={port} className="tick">
+                      {port}
+                    </strong>
+                  </div>
+                </>
+              )}
+              <button
+                className="icon"
+                aria-label={"Remove " + name}
+                onClick={() => setPaths(paths.filter((item) => item.name !== name))}
+              >
+                <Trash2 />
+              </button>
+              <div className="warnings" aria-live="polite">
+                {collision && <span className="enter">Collision on {port}</span>}
+                {(counts.get(path) ?? 0) > 1 && <span className="enter">Duplicate path</span>}
+              </div>
             </div>
-          </div>
-        );
-      })}
-      <button
-        className="primary"
-        onClick={() => setPaths([...paths, { name: "Worktree " + next.current++, path: "" }])}
-      >
-        <Plus />
-        Add path
-      </button>
+          );
+        })}
+        <button
+          className="primary"
+          onClick={() => setPaths([...paths, { name: "Worktree " + next.current++, path: "" }])}
+        >
+          <Plus />
+          Add path
+        </button>
+      </Flow>
     </>
   );
 }

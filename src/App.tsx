@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
 import { nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
 import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
 import { Modal } from "./Common";
+import { Marker, Swap } from "./motion";
 import { useTheme } from "./theme";
 
 const pageIds = Object.keys(pages) as Page[];
@@ -39,8 +41,11 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   function navigate(next: Page) {
-    if (next !== "workflow") setView("Commands");
-    setPage(next);
+    // Commit before scrolling so the old page can leave from where it was.
+    flushSync(() => {
+      if (next !== "workflow") setView("Commands");
+      setPage(next);
+    });
     window.scrollTo(0, 0);
   }
   const openTool: OpenTool = (tool) => {
@@ -86,6 +91,7 @@ export function App() {
                 </button>
               );
             })}
+            <Marker index={pageIds.indexOf(page)} />
           </nav>
           <div className="utilities">
             <button className="search" aria-label="Search" onClick={showSearch}>
@@ -105,25 +111,27 @@ export function App() {
         </div>
       </header>
       <main className="shell">
-        <div className="heading">
-          <h1>{pages[page].title}</h1>
-          <p>{pages[page].intro}</p>
-        </div>
-        {page === "architecture" && (
-          <Architecture
-            key={mapSession}
-            openTool={openTool}
-            selected={selected}
-            select={select}
-            openGuide={(i) => {
-              choose(i);
-              navigate("setup");
-            }}
-          />
-        )}
-        {page === "workflow" && <WorkflowGuide active={view} select={setView} />}
-        {page === "skills" && <Library open={open} />}
-        {page === "setup" && <Setup openTool={openTool} phase={phase} choose={choose} />}
+        <Swap view={page} order={pageIds.indexOf(page)} className="view">
+          <div className="heading">
+            <h1>{pages[page].title}</h1>
+            <p>{pages[page].intro}</p>
+          </div>
+          {page === "architecture" && (
+            <Architecture
+              key={mapSession}
+              openTool={openTool}
+              selected={selected}
+              select={select}
+              openGuide={(i) => {
+                choose(i);
+                navigate("setup");
+              }}
+            />
+          )}
+          {page === "workflow" && <WorkflowGuide active={view} select={setView} />}
+          {page === "skills" && <Library open={open} />}
+          {page === "setup" && <Setup openTool={openTool} phase={phase} choose={choose} />}
+        </Swap>
       </main>
       {searching && (
         <Modal title="Search Stacked" close={() => search(false)}>

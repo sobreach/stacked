@@ -13,7 +13,9 @@ function setDevice(dark: boolean) {
     matches: dark,
     media: "(prefers-color-scheme: dark)",
   });
-  vi.stubGlobal("matchMedia", () => query);
+  vi.stubGlobal("matchMedia", (media: string) =>
+    media.includes("color-scheme") ? query : { matches: true },
+  );
   return (next: boolean) =>
     act(() => {
       query.matches = next;
@@ -149,12 +151,15 @@ describe("Stacked", () => {
     { saved: null, device: false, expected: "light" },
     { saved: "light", device: true, expected: "light" },
     { saved: "dark", device: false, expected: "dark" },
-  ])("opens $expected with saved choice $saved and dark device $device", ({ saved, device, expected }) => {
-    setDevice(device);
-    if (saved) localStorage.setItem("atlas-theme", saved);
-    render(<App />);
-    expect(theme()).toBe(expected);
-  });
+  ])(
+    "opens $expected with saved choice $saved and dark device $device",
+    ({ saved, device, expected }) => {
+      setDevice(device);
+      if (saved) localStorage.setItem("atlas-theme", saved);
+      render(<App />);
+      expect(theme()).toBe(expected);
+    },
+  );
 
   it("follows the device until the visitor chooses a theme, then keeps that choice", () => {
     const changeDevice = setDevice(false);

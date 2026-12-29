@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ArrowUpRight, Check, ChevronRight, Search, Terminal } from "lucide-react";
 import { phases, skillGroups, skills } from "./blueprint";
 import { ToolLinks, type OpenTool } from "./Workflow";
-import { Modal, Snippet } from "./Common";
+import { Modal, Progress, Snippet } from "./Common";
+import { animate, Flow } from "./motion";
 
 type Skill = (typeof skills)[number];
 
@@ -45,7 +46,7 @@ export function Library({ open }: { open: (item: Skill) => void }) {
           />
         </label>
       </div>
-      <div className="catalog">
+      <Flow className="catalog">
         {matches.map((skill) => (
           <button key={skill[0]} className="panel skill" onClick={() => open(skill)}>
             <h4>
@@ -57,8 +58,8 @@ export function Library({ open }: { open: (item: Skill) => void }) {
             <p>{skill[2]}</p>
           </button>
         ))}
-      </div>
-      {!matches.length && <p>No matching skills. Try a different name or group.</p>}
+      </Flow>
+      {!matches.length && <p className="enter">No matching skills. Try a different name or group.</p>}
     </>
   );
 }
@@ -88,12 +89,10 @@ export function Setup({
       <div className="panel steps">
         <div className="count">
           <h4>Setup progress</h4>
-          <h2>
+          <h2 key={done.length} className="enter">
             {done.length} / {total} complete
           </h2>
-          <div className="progress">
-            <div style={{ width: (done.length / total) * 100 + "%" }} />
-          </div>
+          <Progress value={done.length / total} />
         </div>
         {phases.map(({ title, steps }, i) => (
           <button key={title} aria-pressed={phase === i} onClick={() => choose(i)}>
@@ -104,22 +103,31 @@ export function Setup({
         ))}
       </div>
       <section className="panel checklist">
-        <h4>Phase 0{phase + 1}</h4>
-        <h2>{current.title}</h2>
-        {current.steps.map(([label, body, code, toolContext], i) => {
-          const key = phase + "-" + i;
-          return (
-            <div key={key} className="task">
-              <label>
-                <input type="checkbox" checked={done.includes(key)} onChange={() => toggle(key)} />
-                {label}
-              </label>
-              <p>{body}</p>
-              {code && <Snippet text={code} />}
-              {toolContext && <ToolLinks context={toolContext} open={openTool} />}
-            </div>
-          );
-        })}
+        <div key={phase} className="enter">
+          <h4>Phase 0{phase + 1}</h4>
+          <h2>{current.title}</h2>
+          {current.steps.map(([label, body, code, toolContext], i) => {
+            const key = phase + "-" + i;
+            return (
+              <div key={key} className="task">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={done.includes(key)}
+                    onChange={(e) => {
+                      animate(e.target, { transform: "scale(0.7)" }, "--move");
+                      toggle(key);
+                    }}
+                  />
+                  {label}
+                </label>
+                <p>{body}</p>
+                {code && <Snippet text={code} />}
+                {toolContext && <ToolLinks context={toolContext} open={openTool} />}
+              </div>
+            );
+          })}
+        </div>
         {phase < phases.length - 1 && (
           <button
             className="primary"

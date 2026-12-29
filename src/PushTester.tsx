@@ -106,7 +106,7 @@ export function PushTester() {
       </label>
       <div aria-live="polite" className="verdicts">
         {!push || !policy ? (
-          <div className="unknown">
+          <div className="unknown enter">
             <h3>Cannot determine verdicts</h3>
             <p>{typeof result === "string" && result}</p>
           </div>
@@ -114,7 +114,7 @@ export function PushTester() {
           <>
             <section aria-label="Claude Code hook">
               <h4>Claude Code hook</h4>
-              <h3 className={match ? "blocked" : "passed"}>
+              <h3 key={match ? "block" : "pass"} className={`verdict ${match ? "blocked" : "passed"}`}>
                 {match ? <ShieldX /> : <ShieldCheck />}
                 <span>{match ? "Block · exit 2" : "Pass · exit 0"}</span>
               </h3>
@@ -127,7 +127,10 @@ export function PushTester() {
             </section>
             <section aria-label="GitHub Ruleset">
               <h4>GitHub Ruleset {match && <span>Hypothetical</span>}</h4>
-              <h3 className={push.destination === "main" ? "blocked" : ""}>
+              <h3
+                key={policy.title}
+                className={`verdict ${push.destination === "main" ? "blocked" : ""}`}
+              >
                 {push.destination === "main" && <ShieldX />}
                 <span>{policy.title}</span>
               </h3>

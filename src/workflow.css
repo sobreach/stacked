@@ -127,16 +127,18 @@
   position: relative;
   flex: 1;
   height: 24px;
+  container-type: inline-size;
   border-block: 1px solid var(--border);
   background: repeating-linear-gradient(90deg, var(--border) 0 1px, transparent 1px 1.25%), var(--panel);
 }
 .range i {
   position: absolute;
+  left: -2px;
   top: -4px;
   bottom: -4px;
   border-radius: 3px;
   width: 4px;
-  transform: translateX(-50%);
+  transition: transform var(--settle) var(--ease);
   background: var(--link);
   box-shadow: 0 0 0 3px var(--tint);
 }
@@ -285,6 +287,14 @@
 .pr-title svg {
   width: 23px;
   height: 23px;
+}
+.verdict span,
+.tick {
+  animation: enter var(--move) var(--ease);
+}
+.verdict svg,
+.timeline svg {
+  animation: pop var(--move) var(--ease);
 }
 .verdicts p {
   margin: 12px 0;

@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import { nodes, nodeIds, type NodeId } from "./blueprint";
 import { Folder, Laptop, Materials, Mini, Phone } from "./Hardware";
-import { Snippet } from "./Common";
+import { Progress, Snippet } from "./Common";
+import { Pulse, Swap, type Point } from "./motion";
 
 const positions = {
   laptop: [23, 19],
@@ -43,7 +44,7 @@ const art = {
   review: <Folder kind="review" />,
 };
 
-const paths = {
+const lines = {
   laptop: "M211 120H450",
   phone: "M690 120H450",
   connect: "M211 120H450V260",
@@ -52,6 +53,66 @@ const paths = {
   debug: "M450 330V483",
   review: "M450 330V416H687Q711 416 711 440V483",
 };
+// The same lines as points for the signals, with one point cutting each rounded corner.
+const routes: Record<NodeId, readonly Point[]> = {
+  laptop: [
+    [211, 120],
+    [450, 120],
+  ],
+  phone: [
+    [690, 120],
+    [450, 120],
+  ],
+  connect: [
+    [211, 120],
+    [450, 120],
+    [450, 260],
+  ],
+  mini: [
+    [450, 120],
+    [450, 260],
+  ],
+  build: [
+    [450, 330],
+    [450, 416],
+    [213, 416],
+    [196, 423],
+    [189, 440],
+    [189, 483],
+  ],
+  debug: [
+    [450, 330],
+    [450, 483],
+  ],
+  review: [
+    [450, 330],
+    [450, 416],
+    [687, 416],
+    [704, 423],
+    [711, 440],
+    [711, 483],
+  ],
+};
+const period = 5200;
+
+/** Work reaches the Mac mini, then fans out. The walkthrough follows only the current line. */
+function Signals({ active }: { active: NodeId | null }) {
+  if (active)
+    return [0, 1].map((i) => (
+      <Pulse key={active + i} className="lead" route={routes[active]} period={3600} delay={i * 1800} />
+    ));
+  return (["connect", "build", "debug", "review"] as const).flatMap((id) =>
+    ["head", "tail", "tail end"].map((part, i) => (
+      <Pulse
+        key={id + part}
+        className={part}
+        route={routes[id]}
+        period={period}
+        delay={600 + (id === "connect" ? 0 : period * 0.38) + i * 55}
+      />
+    )),
+  );
+}
 
 function Connections({ active }: { active: NodeId | null }) {
   return (
@@ -65,20 +126,13 @@ function Connections({ active }: { active: NodeId | null }) {
         />
       </g>
       {[315, 585].map((x) => (
-        <g key={x} className="signal">
+        <g key={x}>
           <circle cx={x} cy="120" r="8" fill="var(--link)" opacity=".15" />
           <circle cx={x} cy="120" r="4.6" fill="var(--link)" stroke="var(--card)" strokeWidth="1.8" />
         </g>
       ))}
       <circle cx="450" cy="416" r="5" fill="var(--link)" stroke="var(--card)" strokeWidth="2" />
-      {active && (
-        <g key={active} className="packet">
-          <path d={paths[active]} fill="none" stroke="var(--link)" strokeWidth="2.5" />
-          <circle r="6" fill="var(--accent)" stroke="var(--text)" strokeWidth="2">
-            <animateMotion path={paths[active]} dur="1.8s" repeatCount="indefinite" />
-          </circle>
-        </g>
-      )}
+      {active && <path d={lines[active]} fill="none" stroke="var(--link)" strokeWidth="2.5" />}
     </svg>
   );
 }
@@ -110,7 +164,7 @@ function Diagram({
   }
   const expandText = expanded ? "Exit full screen" : "Full screen";
   return (
-    <div className={`diagram panel ${expanded ? "expanded" : ""}`}>
+    <div className={`diagram panel ${expanded ? "expanded" : ""} ${playing ? "touring" : ""}`}>
       <div
         className="stage"
         style={{ touchAction: zoom > 100 ? "none" : "pan-y" }}
@@ -140,6 +194,7 @@ function Diagram({
           }}
         >
           <Connections active={playing ? selected : null} />
+          <Signals active={playing ? selected : null} />
           {["Control", "Compute", "Worktrees"].map((name, i) => (
             <div className={`layer layer-${i}`} key={name}>
               <span>0{i + 1}</span>
@@ -163,6 +218,8 @@ function Diagram({
                   select(id);
                 }}
               >
+                <span className="spotlight" />
+                {selected === id && <span className="ripple" />}
                 {art[id] && (
                   <svg className="object" viewBox="-140 -100 280 200" aria-hidden="true">
                     {art[id]}
@@ -297,7 +354,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
               <ChevronRight />
             </button>
           </div>
-          <div className="detail" aria-live="polite" key={selected}>
+          <Swap view={selected} order={index} className="detail" live>
             <div className="identity">
               <div className="tile">
                 <info.icon />
@@ -308,11 +365,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
               </div>
             </div>
             <p>{tour ? info.tour : info.summary}</p>
-            {tour && (
-              <div className="progress">
-                <div style={{ width: ((index + 1) / nodeIds.length) * 100 + "%" }} />
-              </div>
-            )}
+            {tour && <Progress value={(index + 1) / nodeIds.length} from={index / nodeIds.length} />}
             <section>
               <h4>Configuration</h4>
               <dl>
@@ -340,7 +393,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
                 <ToolLinks context={selected === "review" ? "review" : "worktree"} open={openTool} />
               )}
             </section>
-          </div>
+          </Swap>
           {tour ? (
             <button
               className="outline"

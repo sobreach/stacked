@@ -8,7 +8,7 @@ Keep everything else calm: dark water, cool slate and one orange signal.
 
 ## Main rules
 
-1. Use the wordmark as drawn. Never redraw, re-space, stretch or animate it.
+1. Use the wordmark as drawn. Never redraw, re-space or stretch it. Its only motion is the settle described under [Motion](#motion).
 2. Orange marks the one thing to do or the place you are. Never use it for text.
 3. Two typefaces: Inter and IBM Plex Mono.
 4. Design light and dark together. Follow the device until someone chooses.
@@ -79,7 +79,30 @@ Keep everything else calm: dark water, cool slate and one orange signal.
 
 ## Waterline marker
 
-The current page marker crosses the header rule. It is cut there and the lower part shifts left. The gap is 2px and the shift is 3px, the same ratio as the wordmark's 4 to 6. It never moves and never replaces a text label.
+The current page marker crosses the header rule. It is cut there and the lower part shifts left. The gap is 2px and the shift is 3px, the same ratio as the wordmark's 4 to 6. It never replaces a text label. When the page changes it slides to the new tab, as described under [Motion](#motion).
+
+## Motion
+
+Motion shows what changed and where it went. If it does neither, leave it out.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--quick` | 120ms | Hover, press, colour, and anything leaving |
+| `--move` | 260ms | Anything arriving or changing place |
+| `--settle` | 520ms | The parts below the waterline, which arrive last |
+| `--ease` | `cubic-bezier(0.16, 1, 0.3, 1)` | Fast start, soft stop, no bounce |
+
+The tokens live at the top of [`style.css`](src/style.css). [`motion.tsx`](src/motion.tsx) reads them, so script and CSS keep the same pace.
+
+- **Move only `transform` and `opacity`.** Small controls may also fade colour. Never animate size, position, shadow, blur or filter.
+- **Below the waterline arrives last.** The lower half of the wordmark slides 6px into place on load and shifts 3px on hover. The lower half of the page marker trails the upper half. At rest both match the drawn artwork exactly.
+- **Content moves the way the visitor moved.** Going forward, new content slides in 12px from the right. Going back, from the left. Old content fades out faster than new content arrives.
+- **Items keep their identity.** When a list is filtered, the cards that stay glide to their new places.
+- **Signals stay on the lines.** Slate signals run from T3 Connect to the Mac mini and on to the worktrees. During the walkthrough one orange signal follows only the current line. These are the only loops, and the browser skips them while the map is off screen.
+- **Nothing waits for motion.** Every control works at once, and outgoing content cannot be clicked, focused or read aloud.
+- **Reduced motion means none.** Every change is instant, and the signals and ripple are hidden. No information depends on motion.
+
+`pnpm verify` checks the properties, the signal paths, the marker and reduced motion in Chrome.
 
 ## Voice
 

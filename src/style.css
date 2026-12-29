@@ -30,6 +30,10 @@
   --shadow: 0 1px 3px #050f1614;
 }
 :root {
+  --quick: 120ms;
+  --move: 260ms;
+  --settle: 520ms;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light dark;
   background: var(--bg);
   color: var(--text);
@@ -77,10 +81,52 @@ button {
   cursor: pointer;
   padding: 0;
   transition:
-    background 0.18s,
-    color 0.18s,
-    box-shadow 0.18s,
-    border-color 0.18s;
+    background-color var(--quick),
+    color var(--quick),
+    border-color var(--quick),
+    transform var(--move) var(--ease);
+}
+.primary:active,
+.outline:active,
+.icon:active:not(:disabled) {
+  transform: scale(0.96);
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.enter {
+  animation: enter var(--move) var(--ease);
+}
+/* Content on its way out keeps its last look. Only motion.tsx moves it. */
+[inert],
+[inert] * {
+  animation: none !important;
+  transition: none !important;
+}
+/* Fades of single controls would lag behind the page's own crossfade. */
+:root:active-view-transition * {
+  transition: none;
+}
+::view-transition-group(root),
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  animation: appear var(--move) ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 button:disabled {
   opacity: 0.4;
@@ -116,6 +162,8 @@ h4,
   margin: auto;
 }
 header {
+  position: relative;
+  z-index: 1;
   background: var(--card);
   border-bottom: 1px solid var(--border);
 }
@@ -136,12 +184,40 @@ nav,
   gap: 12px;
   white-space: nowrap;
 }
-/* At 131px wide the wordmark's cut is exactly one pixel tall. */
+/* At 131px wide the wordmark's cut is exactly one pixel tall, 19px down. Both layers draw
+   the whole mark and show one side of the cut, so the lower one can slide into place. */
 .wordmark {
+  position: relative;
   width: 131px;
   height: 26px;
+}
+.wordmark:before,
+.wordmark:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 -1px 7px);
   background: var(--text);
   mask: url("/brand/wordmark.svg") left top / 131px auto no-repeat;
+}
+.wordmark:after {
+  clip-path: inset(19px -1px 0);
+  animation: settle var(--settle) var(--ease);
+}
+.brand:hover .wordmark:after {
+  animation:
+    settle var(--settle) var(--ease),
+    nudge var(--settle) var(--ease);
+}
+@keyframes settle {
+  from {
+    transform: translateX(6px);
+  }
+}
+@keyframes nudge {
+  25% {
+    transform: translateX(3px);
+  }
 }
 .product {
   border-left: 1px solid var(--border);
@@ -153,12 +229,12 @@ nav,
   letter-spacing: -0.02em;
 }
 nav {
+  position: relative;
   height: 100%;
   gap: clamp(18px, 2.6vw, 45px);
 }
 nav button {
   height: 100%;
-  position: relative;
   color: var(--body);
   font-weight: 550;
   letter-spacing: -0.2px;
@@ -170,15 +246,27 @@ nav button:hover,
 .icon:hover:not(:disabled) {
   color: var(--link);
 }
-nav button[aria-current]:after {
-  content: "";
+/* The wordmark's waterline: a 2px gap around the header rule and a 3px shift.
+   motion.tsx stretches each 100px half to the current tab. */
+.marker {
   position: absolute;
   inset: auto 0 -4px -3px;
   height: 8px;
-  /* The wordmark's waterline: a 2px gap around the header rule and a 3px shift. */
-  background:
-    linear-gradient(var(--accent) 0 0) 3px 0 / 100% 4px no-repeat,
-    linear-gradient(var(--accent) 0 0) -3px 100% / 100% 2px no-repeat;
+  overflow: clip;
+  pointer-events: none;
+}
+.marker i {
+  position: absolute;
+  left: 3px;
+  width: 100px;
+  height: 4px;
+  background: var(--accent);
+  transform-origin: left;
+  forced-color-adjust: none;
+}
+.marker i:last-child {
+  bottom: 0;
+  height: 2px;
 }
 .utilities {
   gap: 16px;
@@ -232,8 +320,10 @@ kbd {
   height: 20px;
 }
 main {
-  position: relative;
   padding: clamp(32px, 4.8vh, 56px) 0 40px;
+}
+.view {
+  position: relative;
 }
 .heading {
   margin-bottom: 30px;
@@ -277,7 +367,7 @@ p {
 .tour {
   position: absolute;
   right: 0;
-  top: calc(clamp(32px, 4.8vh, 56px) + 18px);
+  top: 18px;
 }
 .tour svg {
   width: 15px;
@@ -301,6 +391,8 @@ p {
   background-image: radial-gradient(circle, var(--border) 1px, transparent 1.15px);
   background-size: 17px 17px;
   isolation: isolate;
+  /* Pauses the signals while the map is off screen. */
+  content-visibility: auto;
 }
 .stage {
   position: absolute;
@@ -374,16 +466,92 @@ p {
   height: calc(var(--unit) * 164);
   --offset: calc(var(--unit) * 103);
 }
+/* A pool of light and one ripple around the selected node. */
+.spotlight,
+.ripple:before,
+.ripple:after {
+  --w: calc(var(--unit) * 210);
+  --h: calc(var(--w) / 2);
+  --y: calc(var(--unit) * 26);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(50% - var(--w) / 2);
+  top: calc(50% + var(--y) - var(--h) / 2);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.laptop > *,
+.mini > * {
+  --reach: 1.35;
+}
+.spotlight {
+  opacity: 0;
+  background: radial-gradient(closest-side, var(--link), transparent);
+  transform: scale(0.7);
+  transition:
+    opacity var(--move) ease-out,
+    transform var(--settle) var(--ease);
+}
+.selected .spotlight {
+  opacity: 0.3;
+  transform: scale(var(--reach, 1));
+}
+.ripple:before,
+.ripple:after {
+  border: 1.5px solid var(--link);
+  opacity: 0;
+  animation: ripple 1.1s ease-out;
+}
+.ripple:after {
+  animation-delay: 160ms;
+}
+.touring .ripple:before,
+.touring .ripple:after {
+  animation-duration: 2.4s;
+  animation-iteration-count: infinite;
+}
+.touring .ripple:after {
+  animation-delay: 1.2s;
+}
+@keyframes ripple {
+  from {
+    opacity: 0.8;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 0;
+    transform: scale(calc(var(--reach, 1) * 1.15));
+  }
+}
+.connect .spotlight,
+.connect .ripple:before,
+.connect .ripple:after {
+  --w: calc(100% + 56px);
+  --h: calc(100% + 44px);
+  --y: 0px;
+  left: -28px;
+  top: -22px;
+  border-radius: 28px;
+}
 .object {
   width: calc(var(--unit) * 280);
   height: calc(var(--unit) * 200);
   overflow: visible;
   pointer-events: none;
-  transition: transform 0.25s cubic-bezier(0.2, 0.75, 0.3, 1);
+  transition: transform var(--move) var(--ease);
+}
+.node.selected .object {
+  transform: translateY(-3px);
 }
 .node:hover .object,
 .node:focus-visible .object {
-  transform: translateY(-4px);
+  transform: translateY(-7px);
+}
+.node:active .object {
+  transform: translateY(-1px) scale(0.985);
 }
 .node-label {
   position: absolute;
@@ -397,7 +565,9 @@ p {
   background: var(--panel);
   line-height: 1.25;
   box-shadow: 0 0 0 3px var(--panel);
-  transition: color 0.15s;
+  transition:
+    background-color var(--quick),
+    color var(--quick);
 }
 .node.connect {
   width: auto;
@@ -429,13 +599,28 @@ p {
   color: var(--bg);
   border-color: var(--link);
 }
-.signal {
-  animation: pulse 2.4s ease-in-out infinite;
+.pulse {
+  --size: 6px;
+  position: absolute;
+  left: calc(var(--size) / -2);
+  top: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--link);
+  opacity: 0;
+  pointer-events: none;
 }
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
+.pulse.tail {
+  --size: 4px;
+}
+.pulse.end {
+  --size: 3px;
+}
+.pulse.lead {
+  --size: 14px;
+  background: var(--accent);
+  border: 2px solid var(--text);
 }
 .floating {
   position: absolute;
@@ -532,17 +717,10 @@ body:has(dialog[open]) {
   margin-right: -7px;
 }
 .detail {
-  animation: reveal 0.25s ease-out;
   flex: 1;
   padding: clamp(22px, 3vh, 32px) 0;
   display: flex;
   flex-direction: column;
-}
-@keyframes reveal {
-  from {
-    opacity: 0.5;
-    transform: translateY(4px);
-  }
 }
 .identity {
   display: flex;
@@ -656,7 +834,25 @@ dd {
 .snippet svg {
   width: 16px;
 }
+.snippet .copy {
+  display: grid;
+}
+.copy svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--quick),
+    transform var(--move) var(--ease);
+}
+.copy[data-copied="true"] svg:first-child,
+.copy[data-copied="false"] svg:last-child {
+  opacity: 0;
+  transform: scale(0.5);
+}
+.copy svg:last-child {
+  color: var(--success);
+}
 .snippet span {
+  animation: enter var(--move) var(--ease);
   position: absolute;
   right: 8px;
   bottom: 90%;
@@ -676,12 +872,13 @@ dd {
   margin-top: 16px;
   border-radius: 10px;
   background: var(--hover);
+  overflow: hidden;
 }
 .progress div {
-  border-radius: 10px;
   height: 100%;
   background: var(--link);
-  transition: width 0.25s;
+  transform-origin: left;
+  transition: transform var(--settle) var(--ease);
 }
 
 /* Reference views */
@@ -707,6 +904,9 @@ dd {
 .steps button span {
   font: 13px Plex;
   color: var(--muted);
+}
+.steps span svg {
+  animation: pop var(--move) var(--ease);
 }
 .steps button > svg,
 .skill h4 svg:last-child {
@@ -740,8 +940,10 @@ dialog p {
   flex-direction: column;
   align-items: start;
 }
-.explanation .snippet {
+.explanation .enter {
   width: 100%;
+}
+.explanation .snippet {
   margin: 26px 0;
 }
 .explanation .primary {
@@ -879,6 +1081,7 @@ dialog p {
   font-size: 14px;
 }
 .skill:hover {
+  transform: translateY(-2px);
   border-color: var(--link);
 }
 dialog {
@@ -889,9 +1092,10 @@ dialog {
   padding: 0;
   color: var(--text);
   box-shadow: 0 20px 80px #050f1640;
-  animation: reveal 0.2s;
+  animation: enter var(--move) var(--ease);
 }
 dialog::backdrop {
+  animation: appear var(--move) ease-out;
   background: #050f1699;
   backdrop-filter: blur(4px);
 }
@@ -958,7 +1162,7 @@ dialog .snippet {
     margin-top: 6px;
   }
   .tour {
-    top: 39px;
+    top: 12px;
   }
   .detail {
     padding: 20px 0;
@@ -1108,7 +1312,7 @@ dialog .snippet {
     margin-bottom: 20px;
   }
   .tour {
-    top: 32px;
+    top: 8px;
     height: 40px;
     padding: 0 13px;
     font-size: 13px;
@@ -1323,7 +1527,13 @@ dialog .snippet {
 @media (max-width: 365px) {
   .wordmark {
     width: 26px;
+  }
+  .wordmark:before {
+    clip-path: none;
     mask: url("/brand/icon.svg") center / contain no-repeat;
+  }
+  .wordmark:after {
+    display: none;
   }
   nav button {
     font-size: 11px;
@@ -1340,17 +1550,16 @@ dialog .snippet {
   outline-offset: -3px;
   background: var(--tint);
 }
-.node.selected:not(.mini) .object {
-  filter: drop-shadow(0 5px 9px color-mix(in srgb, var(--link) 30%, transparent));
-}
 @media (forced-colors: active) {
-  .wordmark {
+  .wordmark:before,
+  .wordmark:after {
     background: CanvasText;
     forced-color-adjust: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .packet circle {
+  .pulse,
+  .ripple {
     display: none;
   }
   *,

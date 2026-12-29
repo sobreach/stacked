@@ -60,11 +60,11 @@ export function WorkflowGuide({
           </button>
         ))}
       </div>
-      <div hidden={active !== "Commands"}>
+      <div hidden={active !== "Commands"} className="enter">
         <Commands open={select} />
       </div>
       {tools.map(({ name, view: View }) => (
-        <section hidden={active !== name} key={name} className="panel tool">
+        <section hidden={active !== name} key={name} className="panel tool enter">
           <div className="tool-title">
             <FocusHeading as="h2" active={active === name}>
               {name}
@@ -94,21 +94,23 @@ function Commands({ open }: { open: OpenTool }) {
         ))}
       </div>
       <div className="panel explanation">
-        <h4>
-          {
-            [
-              "Align",
-              "Align",
-              "Build & prove",
-              "Review",
-              "Human gate",
-              "Weekly or after a repeat mistake",
-            ][step]
-          }
-        </h4>
-        <h2>{active[2]}</h2>
-        <p>{active[3]}</p>
-        <Snippet text={active[0]} />
+        <div key={step} className="enter">
+          <h4>
+            {
+              [
+                "Align",
+                "Align",
+                "Build & prove",
+                "Review",
+                "Human gate",
+                "Weekly or after a repeat mistake",
+              ][step]
+            }
+          </h4>
+          <h2>{active[2]}</h2>
+          <p>{active[3]}</p>
+          <Snippet text={active[0]} />
+        </div>
         <div className="actions">
           <button className="primary" onClick={() => setStep((step + 1) % 6)}>
             {step === 5 ? "Start over" : "Next step"}
@@ -123,7 +125,7 @@ function Commands({ open }: { open: OpenTool }) {
         </div>
       </div>
       <div className="panel pyramid">
-        <div>
+        <div key={layer} className="enter">
           <h4>
             <Layers />
             Five layers of prevention

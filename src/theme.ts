@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { crossfade } from "./motion";
 
 type Theme = "light" | "dark";
 
@@ -29,7 +30,7 @@ export function useTheme() {
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
     localStorage.setItem(key, next);
-    setChoice(next);
+    crossfade(() => setChoice(next));
   }
   return { dark: theme === "dark", toggle };
 }

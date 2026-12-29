@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+
+const moving = ["transform", "opacity"];
+const colours = ["color", "backgroundColor", "borderColor"];
+const sides = ["Top", "Right", "Bottom", "Left"].map((side) => `border${side}Color`);
+const allowed = [...moving, ...colours, ...sides];
+
+// Runs in the page. Names every property under animation, and the marker's distance from the current tab.
+function observe() {
+  const animations = document.getAnimations();
+  const properties = animations.flatMap((animation) =>
+    animation.effect
+      .getKeyframes()
+      .flatMap((frame) =>
+        Object.keys(frame).filter(
+          (key) => !["offset", "computedOffset", "easing", "composite"].includes(key),
+        ),
+      ),
+  );
+  const marker = document
+    .querySelector("nav > [aria-hidden]")
+    ?.firstElementChild?.getBoundingClientRect();
+  const tab = document.querySelector("nav [aria-current]").getBoundingClientRect();
+  return {
+    running: animations.length,
+    properties: [...new Set(properties)],
+    marker: marker
+      ? Math.max(Math.abs(marker.left - tab.left), Math.abs(marker.right - tab.right))
+      : Infinity,
+    leaving: document.querySelectorAll("[inert]").length,
+  };
+}
+
+// Runs in the page. Steps the signals through one trip and finds the furthest any strays from a line.
+function strays() {
+  const points = Array.from(document.querySelectorAll(".links path[d^=M]")).flatMap((path) => {
+    const matrix = path.getScreenCTM();
+    const length = path.getTotalLength();
+    return Array.from({ length: Math.ceil(length) }, (_, i) =>
+      path.getPointAtLength(i).matrixTransform(matrix),
+    );
+  });
+  let seen = 0;
+  let furthest = 0;
+  for (const signal of document.querySelectorAll(".pulse")) {
+    const trips = signal.getAnimations();
+    trips.forEach((trip) => trip.pause());
+    for (let progress = 0.02; progress < 0.36; progress += 0.04) {
+      for (const trip of trips) {
+        const { delay, duration } = trip.effect.getTiming();
+        trip.currentTime = delay + duration * progress;
+      }
+      const box = signal.getBoundingClientRect();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      furthest = Math.max(
+        furthest,
+        Math.min(...points.map((point) => Math.hypot(point.x - x, point.y - y))),
+      );
+      seen++;
+    }
+    trips.forEach((trip) => trip.play());
+  }
+  return { seen, furthest };
+}
+
+/** Drives every animated surface, with and without reduced motion. */
+export async function checkMotion(url, temp) {
+  const browser = await chromium.launch({
+    channel: "chrome",
+    env: { ...process.env, HOME: temp, TMPDIR: temp },
+  });
+  try {
+    for (const reducedMotion of /** @type {const} */ (["no-preference", "reduce"])) {
+      const page = await browser.newPage({ reducedMotion, colorScheme: "light" });
+      page.setDefaultTimeout(3000);
+      await page.goto(url);
+      const reduced = reducedMotion === "reduce";
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      const tab = (name) => page.locator("nav").getByRole("button", { name });
+      const used = new Set();
+      const act = async (name, action) => {
+        await action();
+        const now = await page.evaluate(observe);
+        now.properties.forEach((property) => used.add(property));
+        const layout = now.properties.filter((property) => !allowed.includes(property));
+        assert.deepEqual(layout, [], `${name} animates layout or paint`);
+        if (reduced) {
+          assert.equal(now.running, 0, `${name} still animates with reduced motion`);
+          assert.equal(now.leaving, 0, `${name} leaves old content with reduced motion`);
+          assert.ok(now.marker <= 1, `${name} leaves the marker ${now.marker}px from its tab`);
+        }
+        return now;
+      };
+      await tab("Architecture").waitFor();
+      await act("Load", () => page.waitForTimeout(100));
+
+      const checkSignals = async (name) => {
+        if (reduced) return;
+        const { seen, furthest } = await page.evaluate(strays);
+        assert.ok(seen, `${name} sends no signals`);
+        assert.ok(furthest <= 3, `${name} sends signals ${furthest}px off their lines`);
+      };
+      await checkSignals("The map");
+
+      const slide = await act("Page change", () => tab("Setup guide").click());
+      if (!reduced) assert.ok(slide.marker > 1, "The marker snaps to its tab");
+      await page.waitForFunction(() => !document.querySelector("[inert]"));
+      await page.waitForTimeout(reduced ? 0 : 600);
+      const rest = await page.evaluate(observe);
+      assert.ok(rest.marker <= 1, `The marker rests ${rest.marker}px from its tab`);
+      assert.equal(
+        await page.getByRole("heading", { level: 1 }).count(),
+        1,
+        "One page stays after a change",
+      );
+
+      await act("Checkbox", () => page.getByRole("checkbox").first().check());
+      await act("Phase", () => button("Next phase").click());
+      await act("Skill library", () => tab("Skill library").click());
+      await act("Filter", () => button("Support").click());
+      await act("Filter text", () => page.getByRole("searchbox").fill("grill"));
+      await act("Workflow", () => tab("Workflow").click());
+      await act("Command", () => button("Next step").click());
+      await act("Copy", () => button("Copy to clipboard").first().click());
+      await act("Push tester", () => button("Push tester").click());
+      await act("Verdict", () => button("Feature").click());
+      await act("Worktree ports", () => button("Worktree ports").click());
+      await act("Port", () => page.getByLabel("Build path").fill("/work/atlas/demo-85"));
+      await act("Add path", () => button("Add path").click());
+      await act("Remove path", () => button("Remove Worktree 4").click());
+      await act("Architecture", () => tab("Architecture").click());
+      await act("Node", () => button("Next node").click());
+      await act("Walkthrough", () => button("Play walkthrough").click());
+      await checkSignals("The walkthrough");
+      await act("Theme", () => button("Dark mode").click());
+      await button("Light mode").waitFor();
+      if (!reduced)
+        for (const property of moving) assert.ok(used.has(property), `Nothing animates ${property}`);
+      await page.close();
+      console.log(
+        reduced
+          ? "Reduced motion ran no animations across every page."
+          : "The marker slides and every animation moves only transform, opacity or colour.",
+      );
+    }
+  } finally {
+    await browser.close();
+  }
+}
