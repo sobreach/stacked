@@ -864,7 +864,7 @@ dd {
 .outline {
   width: 100%;
 }
-.outline svg:last-child {
+.outline svg + svg {
   margin-left: auto;
 }
 .progress {
