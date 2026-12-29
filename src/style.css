@@ -130,16 +130,11 @@ button {
   animation: none !important;
   transition: none !important;
 }
-/* Fades of single controls would lag behind the page's own crossfade. */
-:root:active-view-transition * {
-  transition: none;
-}
-::view-transition-group(root),
-::view-transition-old(root) {
-  animation: none;
-}
-::view-transition-new(root) {
-  animation: appear var(--move) ease-out;
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
 }
 @keyframes appear {
   from {

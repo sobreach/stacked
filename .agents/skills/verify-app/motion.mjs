@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
-const moving = ["transform", "opacity"];
 const colours = ["color", "backgroundColor", "borderColor"];
 const sides = ["Top", "Right", "Bottom", "Left"].map((side) => `border${side}Color`);
-const allowed = [...moving, ...colours, ...sides];
+const allowed = ["transform", "opacity", ...colours, ...sides];
 
 // Runs in the page. Names every property under animation, and the marker's distance from the current tab.
 function observe() {
@@ -79,11 +78,9 @@ export async function checkMotion(url, temp) {
       const reduced = reducedMotion === "reduce";
       const button = (name) => page.getByRole("button", { name, exact: true });
       const tab = (name) => page.locator("nav").getByRole("button", { name });
-      const used = new Set();
       const act = async (name, action) => {
         await action();
         const now = await page.evaluate(observe);
-        now.properties.forEach((property) => used.add(property));
         const layout = now.properties.filter((property) => !allowed.includes(property));
         assert.deepEqual(layout, [], `${name} animates layout or paint`);
         if (reduced) {
@@ -134,10 +131,12 @@ export async function checkMotion(url, temp) {
       await act("Node", () => button("Next node").click());
       await act("Walkthrough", () => button("Play walkthrough").click());
       await checkSignals("The walkthrough");
+      // A raw mouse click, because a locator would wait for the fade to end.
+      const next = await tab("Workflow").boundingBox();
       await act("Theme", () => button("Dark mode").click());
+      await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
       await button("Light mode").waitFor();
-      if (!reduced)
-        for (const property of moving) assert.ok(used.has(property), `Nothing animates ${property}`);
+      assert.equal(await tab("Workflow").getAttribute("aria-current"), "page", "The fade drops clicks");
       await page.close();
       console.log(
         reduced

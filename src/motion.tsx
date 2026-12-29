@@ -1,5 +1,4 @@
 import { Component, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 
 // Timing lives in style.css so CSS and script always move at the same pace.
 type Pace = "--quick" | "--move" | "--settle";
@@ -42,6 +41,8 @@ function leave(node: HTMLElement, parent: Element, box: DOMRect, transform: stri
     height: box.height + "px",
   });
   parent.append(node);
+  // While its page still slides, fixed content is placed from that page instead of the window.
+  if (Math.abs(node.getBoundingClientRect().top - box.top) > 1) return node.remove();
   const fade = node.animate([{}, { opacity: 0, transform }], {
     duration: duration("--quick"),
     easing: easing(),
@@ -220,8 +221,15 @@ export function Pulse({
   return <i ref={ref} className={`pulse ${className}`} />;
 }
 
-/** Fades the whole page from its old look to its new one. */
+/** Fades the old background away over the new look. A view transition would swallow clicks meanwhile. */
 export function crossfade(update: () => void) {
-  if (still() || !("startViewTransition" in document)) update();
-  else document.startViewTransition(() => flushSync(update));
+  if (!still()) {
+    const veil = document.createElement("div");
+    veil.className = "veil";
+    veil.style.background = getComputedStyle(document.documentElement).backgroundColor;
+    document.body.append(veil);
+    const fade = veil.animate({ opacity: [0.8, 0] }, { duration: duration("--move"), easing: easing() });
+    fade.onfinish = () => veil.remove();
+  }
+  update();
 }
