@@ -58,27 +58,34 @@ function lowContrast({ ring }) {
   return failures;
 }
 
-async function checkIcons(page) {
+async function checkIcons(page, base) {
   const icons = await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"]').evaluateAll((links) =>
     Promise.all(
       links.map(async (link) => {
-        const type = (await fetch(link.href)).headers.get("content-type");
+        const response = await fetch(link.href);
+        const type = response.headers.get("content-type");
         const image = new Image();
         image.src = link.href;
         await image.decode();
-        return `${new URL(link.href).pathname} ${type} ${image.naturalWidth}`;
+        return `${response.status} ${new URL(link.href).pathname} ${type} ${image.naturalWidth}`;
       }),
     ),
   );
-  assert.deepEqual(icons.map((icon) => icon.replace(/^(\/favicon.svg image\/svg\+xml).*/, "$1")), [
-    "/favicon.svg image/svg+xml",
-    "/favicon-32.png image/png 32",
-    "/apple-touch-icon.png image/png 180",
-  ]);
+  const svgPrefix = `200 ${base}favicon.svg image/svg+xml`;
+  assert.deepEqual(
+    icons.map((icon) => (icon.startsWith(svgPrefix) ? svgPrefix : icon)),
+    [
+      svgPrefix,
+      `200 ${base}favicon-32.png image/png 32`,
+      `200 ${base}apple-touch-icon.png image/png 180`,
+    ],
+  );
   console.log("Favicon, PNG fallback and home screen icon loaded.");
 }
 
 export async function checkBrand(url, temp) {
+  const rawBase = new URL(url).pathname;
+  const base = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
   const browser = await chromium.launch({
     channel: "chrome",
     env: { ...process.env, HOME: temp, TMPDIR: temp },
@@ -87,10 +94,17 @@ export async function checkBrand(url, temp) {
     for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
       const page = await browser.newPage({ colorScheme, reducedMotion: "reduce" });
       page.setDefaultTimeout(3000);
+      const broken = [];
+      page.on("response", (response) => {
+        if (response.status() >= 400) broken.push(`${response.status()} ${response.url()}`);
+      });
+      page.on("requestfailed", (request) => {
+        broken.push(`FAILED ${request.url()} (${request.failure()?.errorText ?? "unknown"})`);
+      });
       await page.goto(url);
       const button = (name) => page.getByRole("button", { name, exact: true });
       await button(colorScheme === "dark" ? "Light mode" : "Dark mode").waitFor();
-      if (colorScheme === "light") await checkIcons(page);
+      if (colorScheme === "light") await checkIcons(page, base);
       const inspect = async (name) => {
         const failures = await page.evaluate(lowContrast, { ring: false });
         const controls = await page.locator("button:enabled, input, textarea").count();
@@ -120,6 +134,7 @@ export async function checkBrand(url, temp) {
       await page.keyboard.press("Enter");
       await page.getByRole("heading", { name: "Prove runtime behavior" }).waitFor();
       await inspect("Skill window");
+      assert.deepEqual(broken, [], `Broken network requests in ${colorScheme}`);
       await page.close();
       console.log(`Text contrast, every focus ring and four widths passed in ${colorScheme}.`);
     }
