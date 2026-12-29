@@ -3,8 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="See how isolated work moves from a development environment to human review."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Before the first paint, so a saved theme never flashes the other one. theme.ts takes over.
+      const saved = localStorage.getItem("atlas-theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    </script>
     <link rel="stylesheet" href="/src/style.css" />
-    <title>Stack Atlas · AI engineering blueprint</title>
+    <title>Stacked · SoBreach</title>
   </head>
   <body>
     <div id="root"></div>

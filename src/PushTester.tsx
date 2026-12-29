@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ShieldCheck, ShieldX, Terminal } from "lucide-react";
+import { Steady } from "./Common";
 import { pushGuardMatch } from "./pushGuard.mjs";
 
 const presets = {
@@ -78,6 +79,18 @@ function ruleset({ destination, force, deletion }: Push) {
   };
 }
 
+function hook(match: Push["match"]) {
+  return match
+    ? `The local pre-git-guard.sh hook matches “${match}” in the push arguments.`
+    : "The command contains no branch or force pattern blocked by pre-git-guard.sh.";
+}
+
+const samples = Object.values(presets)
+  .map(parsePush)
+  .filter((push) => typeof push !== "string");
+const hookReasons = samples.map((push) => hook(push.match));
+const rulesetReasons = samples.map((push) => ruleset(push).reason);
+
 export function PushTester() {
   const [command, setCommand] = useState(presets.Main);
   const result = parsePush(command);
@@ -106,7 +119,7 @@ export function PushTester() {
       </label>
       <div aria-live="polite" className="verdicts">
         {!push || !policy ? (
-          <div className="unknown">
+          <div className="unknown enter">
             <h3>Cannot determine verdicts</h3>
             <p>{typeof result === "string" && result}</p>
           </div>
@@ -114,24 +127,30 @@ export function PushTester() {
           <>
             <section aria-label="Claude Code hook">
               <h4>Claude Code hook</h4>
-              <h3 className={match ? "blocked" : "passed"}>
+              <h3 key={match ? "block" : "pass"} className={`verdict ${match ? "blocked" : "passed"}`}>
                 {match ? <ShieldX /> : <ShieldCheck />}
                 <span>{match ? "Block · exit 2" : "Pass · exit 0"}</span>
               </h3>
               <p>
-                {match
-                  ? `The local pre-git-guard.sh hook matches “${match}” in the push arguments.`
-                  : "The command contains no branch or force pattern blocked by pre-git-guard.sh."}
+                <Steady text={hook(match)} among={hookReasons} />
               </p>
               <small>Local · Configured Claude Code only</small>
             </section>
             <section aria-label="GitHub Ruleset">
-              <h4>GitHub Ruleset {match && <span>Hypothetical</span>}</h4>
-              <h3 className={push.destination === "main" ? "blocked" : ""}>
+              <h4>
+                GitHub Ruleset{" "}
+                <span style={{ visibility: match ? "visible" : "hidden" }}>Hypothetical</span>
+              </h4>
+              <h3
+                key={policy.title}
+                className={`verdict ${push.destination === "main" ? "blocked" : ""}`}
+              >
                 {push.destination === "main" && <ShieldX />}
                 <span>{policy.title}</span>
               </h3>
-              <p>{policy.reason}</p>
+              <p>
+                <Steady text={policy.reason} among={rulesetReasons} />
+              </p>
               <small>Simulated · All providers · Free on public repos; Pro/Team on private repos</small>
             </section>
           </>

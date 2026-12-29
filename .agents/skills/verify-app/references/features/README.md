@@ -1,4 +1,4 @@
-# Stack Atlas verification map
+# Stacked verification map
 
 Start with the [launch and doctor](../../SKILL.md). Use the isolated URL and a fresh Incognito tab. No sample accounts or background services are required. Example paths and pull requests are fictional. Never run the example commands.
 
@@ -12,7 +12,7 @@ Start with the [launch and doctor](../../SKILL.md). Use the isolated URL and a f
 
 ## Driving and proof
 
-- Start each card from Architecture. The Stack Atlas brand returns there. Leaving Workflow resets its in-memory exercises. Setup and theme persist per origin.
+- Start each card from Architecture. The SoBreach Stacked logo returns there. Leaving Workflow resets its in-memory exercises. Setup and theme persist per origin.
 - Use the exact accessible names below and fresh snapshot refs. For numbered buttons match the named text after the number. Read only visible content in the current view.
 - For each ID record the route taken, action and observed result. Capture the accessibility tree and screenshot alongside the transcript. Check runtime diagnostics and side effects as described in the skill.
 - For layout changes repeat at desktop and phone widths with preview_resize. Compare both themes. Check that controls remain reachable and long values wrap.

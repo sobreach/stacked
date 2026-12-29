@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
 import { nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
 import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
 import { Modal } from "./Common";
+import { Marker, Swap } from "./motion";
+import { useTheme } from "./theme";
 
 const pageIds = Object.keys(pages) as Page[];
 type Skill = (typeof skills)[number];
@@ -15,7 +18,7 @@ export function App() {
   const [selected, select] = useState<NodeId>("mini");
   const [view, setView] = useState<WorkflowView>("Commands");
   const [phase, choose] = useState(0);
-  const [dark, setDark] = useState(() => localStorage.getItem("atlas-theme") === "dark");
+  const { dark, toggle } = useTheme();
   const [searching, search] = useState(false);
   const [query, setQuery] = useState("");
   const [skill, open] = useState<Skill | null>(null);
@@ -38,8 +41,11 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   function navigate(next: Page) {
-    if (next !== "workflow") setView("Commands");
-    setPage(next);
+    // Commit before scrolling so the old page can leave from where it was.
+    flushSync(() => {
+      if (next !== "workflow") setView("Commands");
+      setPage(next);
+    });
     window.scrollTo(0, 0);
   }
   const openTool: OpenTool = (tool) => {
@@ -60,16 +66,16 @@ export function App() {
     ...skills.map((item) => ({ name: item[0], type: item[2], go: () => open(item) })),
   ].filter(({ name, type }) => (name + " " + type).toLowerCase().includes(query.toLowerCase().trim()));
   return (
-    <div className={dark ? "app dark" : "app"}>
+    <div className="app">
       <header>
         <div className="shell bar">
-          <button className="brand" onClick={() => navigate("architecture")}>
-            <svg viewBox="0 0 36 38" fill="currentColor" aria-hidden="true">
-              <path d="m18 1 18 9-18 9L0 10Z" />
-              <path d="m0 15 18 9 18-9v6l-18 9L0 21Z" transform="translate(0 -2)" />
-              <path d="m0 22 18 9 18-9v6l-18 9L0 28Z" />
-            </svg>
-            Stack Atlas
+          <button
+            className="brand"
+            aria-label="SoBreach Stacked"
+            onClick={() => navigate("architecture")}
+          >
+            <span className="wordmark" />
+            <span className="product">Stacked</span>
           </button>
           <nav>
             {pageIds.map((id) => {
@@ -85,6 +91,7 @@ export function App() {
                 </button>
               );
             })}
+            <Marker index={pageIds.indexOf(page)} />
           </nav>
           <div className="utilities">
             <button className="search" aria-label="Search" onClick={showSearch}>
@@ -96,10 +103,7 @@ export function App() {
               className="icon theme"
               title={dark ? "Light mode" : "Dark mode"}
               aria-label={dark ? "Light mode" : "Dark mode"}
-              onClick={() => {
-                localStorage.setItem("atlas-theme", dark ? "light" : "dark");
-                setDark(!dark);
-              }}
+              onClick={toggle}
             >
               {dark ? <Sun /> : <Moon />}
             </button>
@@ -107,28 +111,30 @@ export function App() {
         </div>
       </header>
       <main className="shell">
-        <div className="heading">
-          <h1>{pages[page].title}</h1>
-          <p>{pages[page].intro}</p>
-        </div>
-        {page === "architecture" && (
-          <Architecture
-            key={mapSession}
-            openTool={openTool}
-            selected={selected}
-            select={select}
-            openGuide={(i) => {
-              choose(i);
-              navigate("setup");
-            }}
-          />
-        )}
-        {page === "workflow" && <WorkflowGuide active={view} select={setView} />}
-        {page === "skills" && <Library open={open} />}
-        {page === "setup" && <Setup openTool={openTool} phase={phase} choose={choose} />}
+        <Swap view={page} order={pageIds.indexOf(page)} className="view">
+          <div className="heading">
+            <h1>{pages[page].title}</h1>
+            <p>{pages[page].intro}</p>
+          </div>
+          {page === "architecture" && (
+            <Architecture
+              key={mapSession}
+              openTool={openTool}
+              selected={selected}
+              select={select}
+              openGuide={(i) => {
+                choose(i);
+                navigate("setup");
+              }}
+            />
+          )}
+          {page === "workflow" && <WorkflowGuide active={view} select={setView} />}
+          {page === "skills" && <Library open={open} />}
+          {page === "setup" && <Setup openTool={openTool} phase={phase} choose={choose} />}
+        </Swap>
       </main>
       {searching && (
-        <Modal title="Search Stack Atlas" close={() => search(false)}>
+        <Modal title="Search Stacked" close={() => search(false)}>
           <form
             className="query"
             onSubmit={(event) => {

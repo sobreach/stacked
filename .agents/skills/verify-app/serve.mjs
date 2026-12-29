@@ -17,7 +17,7 @@ function record(message) {
   if (evidence) appendFileSync(join(evidence, "server.log"), message + "\n");
 }
 
-const temp = mkdtempSync("node_modules/.atlas-");
+const temp = mkdtempSync("node_modules/.stacked-");
 const outDir = join(temp, "site");
 // Vite can call process.exit() on SIGTERM before an async finally runs.
 process.once("exit", () => {
@@ -33,7 +33,7 @@ try {
   await build({ build: { outDir }, logLevel: "warn" });
   server = await preview({
     build: { outDir },
-    preview: { host: "127.0.0.1", port: 0, strictPort: true, headers: { "X-Atlas-Run": run } },
+    preview: { host: "127.0.0.1", port: 0, strictPort: true, headers: { "X-Stacked-Run": run } },
   });
   const { port } = server.httpServer.address();
   const url = `http://127.0.0.1:${port}/`;
@@ -42,11 +42,11 @@ try {
   // Check the run marker and actual build bytes before giving the browser a URL.
   const index = readFileSync(join(outDir, "index.html"), "utf8");
   const script = index.match(/<script[^>]*src="([^"]+)"/)?.[1];
-  assert.ok(index.includes("Stack Atlas") && script);
+  assert.ok(index.includes("<title>Stacked · SoBreach</title>") && script);
   for (const file of ["/index.html", script]) {
     const response = await fetch(new URL(file, url), { redirect: "error" });
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get("x-atlas-run"), run);
+    assert.equal(response.headers.get("x-stacked-run"), run);
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(readFileSync(join(outDir, file))));
   }
   const ready = `Doctor passed · ${url} · ${script}`;
@@ -55,6 +55,12 @@ try {
     process.env.TMPDIR = resolve(temp);
     const { checkKeyboard } = await import("./keyboard.mjs");
     await checkKeyboard(url, process.env.TMPDIR);
+    const { checkBrand } = await import("./brand.mjs");
+    await checkBrand(url, process.env.TMPDIR);
+    const { checkMotion } = await import("./motion.mjs");
+    await checkMotion(url, process.env.TMPDIR);
+    const { checkSteady } = await import("./steady.mjs");
+    await checkSteady(url, process.env.TMPDIR);
   } else {
     const stopped = new Promise((stop) => process.once("SIGINT", stop));
     record(`${ready}\nStop with Ctrl-C after closing your preview tab.`);

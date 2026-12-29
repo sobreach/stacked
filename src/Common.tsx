@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, X } from "lucide-react";
+import { animate } from "./motion";
 
 export function FocusHeading({
   as: Heading,
@@ -21,6 +22,31 @@ export function FocusHeading({
   );
 }
 
+/** Keeps room for the longest text this spot can show, so a change of words never moves the page. */
+export function Steady({ text, among }: { text: string; among: readonly string[] }) {
+  return (
+    <span className="steady">
+      <span>{text}</span>
+      {[...new Set(among)].map((other) => (
+        <i key={other} data-text={other} />
+      ))}
+    </span>
+  );
+}
+
+/** Fills to value. With from, it also fills when it first appears. */
+export function Progress({ value, from }: { value: number; from?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (from !== undefined) animate(ref.current!, { transform: `scaleX(${from})` }, "--settle");
+  }, [from]);
+  return (
+    <div className="progress">
+      <div ref={ref} style={{ transform: `scaleX(${value})` }} />
+    </div>
+  );
+}
+
 export function Snippet({ text }: { text: string }) {
   const [status, setStatus] = useState("");
   useEffect(() => {
@@ -39,8 +65,15 @@ export function Snippet({ text }: { text: string }) {
   return (
     <div className="snippet">
       <code>{text}</code>
-      <button className="icon" aria-label="Copy to clipboard" title="Copy to clipboard" onClick={copy}>
-        {status === "Copied" ? <Check /> : <Copy />}
+      <button
+        className="icon copy"
+        data-copied={status === "Copied"}
+        aria-label="Copy to clipboard"
+        title="Copy to clipboard"
+        onClick={copy}
+      >
+        <Copy />
+        <Check />
       </button>
       {status && <span role="status">{status}</span>}
     </div>
