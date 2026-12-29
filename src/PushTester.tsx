@@ -132,7 +132,7 @@ export function PushTester() {
                 <span>{policy.title}</span>
               </h3>
               <p>{policy.reason}</p>
-              <small>Simulated · All providers</small>
+              <small>Simulated · All providers · Free on public repos; Pro/Team on private repos</small>
             </section>
           </>
         )}

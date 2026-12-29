@@ -100,6 +100,11 @@ it("compares observed hook exits with independent main ruleset verdicts for all 
     expect(
       within(screen.getByRole("region", { name: "GitHub Ruleset" })).getByText(policy),
     ).toBeTruthy();
+    expect(
+      within(screen.getByRole("region", { name: "GitHub Ruleset" })).getByText(
+        /Free on public repos; Pro\/Team on private repos/,
+      ),
+    ).toBeTruthy();
     expect(Boolean(screen.queryByText("Hypothetical"))).toBe(hook === "Block · exit 2");
   }
 });
