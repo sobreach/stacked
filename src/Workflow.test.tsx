@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { execFileSync } from "node:child_process";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { App } from "./App";
@@ -36,6 +37,32 @@ it("matches native POSIX checksums for the examples, UTF-8 input and both port b
     const row = within(screen.getByRole("group", { name }));
     expect(row.getByText(checksum)).toBeTruthy();
     expect(row.getByText(port)).toBeTruthy();
+  }
+});
+
+it("agrees with the host cksum for the current worktree and byte-sensitive paths", () => {
+  visit("Worktree ports");
+  const row = within(screen.getByRole("group", { name: "Build" }));
+  const root = process.cwd();
+  const paths = [
+    root,
+    "/work/atlas/build",
+    "/work/atlas/debug",
+    "/work/atlas/review",
+    root + "/fix branch",
+    root + "/équipe/東京",
+    root + "/e\u0301quipe/東京",
+    root + "/feature-🚀 ",
+    "/work/" + "a".repeat(249),
+    "/work/" + "a".repeat(250),
+    "/work/" + "a".repeat(251),
+  ];
+  for (const path of paths) {
+    const output = execFileSync("/usr/bin/cksum", { input: path, encoding: "utf8" });
+    const checksum = Number(output.split(/\s+/)[0]);
+    edit("Build path", path);
+    expect(row.getByText(String(checksum))).toBeTruthy();
+    expect(row.getByText(String(3100 + (checksum % 800)))).toBeTruthy();
   }
 });
 
@@ -78,6 +105,19 @@ it("compares observed hook exits with independent main ruleset verdicts for all 
     ).toBeTruthy();
     expect(Boolean(screen.queryByText("Hypothetical"))).toBe(hook === "Block · exit 2");
   }
+});
+
+it("distinguishes quoted push arguments from push examples inside commit messages", () => {
+  visit("Push tester");
+  edit("Push command", 'git commit -m "Document git push origin main"');
+  expect(screen.getByText("Cannot determine verdicts")).toBeTruthy();
+  expect(screen.queryByText("Block · exit 2")).toBeNull();
+  edit("Push command", 'git push origin "main"');
+  expect(screen.getByText("Block · exit 2")).toBeTruthy();
+  expect(screen.getByText("Direct push blocked")).toBeTruthy();
+  edit("Push command", "git push origin 'feature'");
+  expect(screen.getByText("Pass · exit 0")).toBeTruthy();
+  expect(screen.getByText("Outside this ruleset")).toBeTruthy();
 });
 
 it("reads the explicit destination and clears both verdicts for unrecognized input", () => {

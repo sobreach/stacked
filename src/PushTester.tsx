@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ShieldCheck, ShieldX, Terminal } from "lucide-react";
+import { pushGuardMatch } from "./pushGuard.mjs";
 
 const presets = {
   Feature: "git push origin feature",
@@ -10,7 +11,7 @@ const presets = {
   "Delete main": "git push origin --delete main",
 };
 
-type Push = { destination: string; force: boolean; deletion: boolean };
+type Push = { destination: string; force: boolean; deletion: boolean; match: string | undefined };
 
 function branchName(ref: string) {
   if (ref.startsWith("refs/") && !ref.startsWith("refs/heads/")) return;
@@ -24,7 +25,11 @@ function parsePush(command: string): Push | string {
   const usage =
     "Enter one git push with a named remote and one explicit branch, such as git push origin feature.";
   if (/[\n\r]/.test(command)) return usage;
-  const [git, push, ...parts] = command.trim().split(/\s+/);
+  // Allow simple quoted tokens only. The simulator accepts one literal push.
+  const [git, push, ...parts] = command
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.replace(/^(['"])([^'"]*)\1$/, "$2"));
   const flags = parts.filter((part) => part.startsWith("-"));
   const args = parts.filter((part) => !part.startsWith("-"));
   const [remote, ref] = args;
@@ -46,7 +51,12 @@ function parsePush(command: string): Push | string {
   const destination = branchName(target ?? source);
   if (!destination || destination === "HEAD")
     return "Specify a single destination branch, for example HEAD:main.";
-  return { destination, force: flags.includes("--force") || flags.includes("-f"), deletion };
+  return {
+    destination,
+    force: flags.includes("--force") || flags.includes("-f"),
+    deletion,
+    match: pushGuardMatch(parts),
+  };
 }
 
 function ruleset({ destination, force, deletion }: Push) {
@@ -72,9 +82,7 @@ export function PushTester() {
   const [command, setCommand] = useState(presets.Main);
   const result = parsePush(command);
   const push = typeof result === "string" ? null : result;
-  // The local hook matches the command text. The ruleset considers the destination.
-  const match =
-    push && /\bgit\b.*\bpush\b.*?(\bmain\b|\bmaster\b|--force(?=\s|$)|-f(?=\s|$))/.exec(command)?.[1];
+  const match = push?.match;
   const policy = push && ruleset(push);
   return (
     <>
@@ -112,7 +120,7 @@ export function PushTester() {
               </h3>
               <p>
                 {match
-                  ? `The local pre-git-guard.sh hook matches “${match}” in the command text.`
+                  ? `The local pre-git-guard.sh hook matches “${match}” in the push arguments.`
                   : "The command contains no branch or force pattern blocked by pre-git-guard.sh."}
               </p>
               <small>Local · Configured Claude Code only</small>
