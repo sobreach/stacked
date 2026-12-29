@@ -1,0 +1,142 @@
+import { useState } from "react";
+import { ShieldCheck, ShieldX, Terminal } from "lucide-react";
+import { pushGuardMatch } from "./pushGuard.mjs";
+
+const presets = {
+  Feature: "git push origin feature",
+  Main: "git push origin main",
+  Master: "git push origin master",
+  "Force feature": "git push --force origin feature",
+  "Force main": "git push -f origin main",
+  "Delete main": "git push origin --delete main",
+};
+
+type Push = { destination: string; force: boolean; deletion: boolean; match: string | undefined };
+
+function branchName(ref: string) {
+  if (ref.startsWith("refs/") && !ref.startsWith("refs/heads/")) return;
+  const name = ref.replace(/^refs\/heads\//, "");
+  if (!/^[\w][\w./-]*$/.test(name) || name.includes("..") || name.endsWith(".")) return;
+  if (name.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) return;
+  return name;
+}
+
+function parsePush(command: string): Push | string {
+  const usage =
+    "Enter one git push with a named remote and one explicit branch, such as git push origin feature.";
+  if (/[\n\r]/.test(command)) return usage;
+  // Allow simple quoted tokens only. The simulator accepts one literal push.
+  const [git, push, ...parts] = command
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.replace(/^(['"])([^'"]*)\1$/, "$2"));
+  const flags = parts.filter((part) => part.startsWith("-"));
+  const args = parts.filter((part) => !part.startsWith("-"));
+  const [remote, ref] = args;
+  if (
+    git !== "git" ||
+    push !== "push" ||
+    args.length !== 2 ||
+    !remote ||
+    !ref ||
+    !/^\w[\w.-]*$/.test(remote)
+  )
+    return usage;
+  if (flags.length > 1 || flags.some((flag) => !["--delete", "-d", "--force", "-f"].includes(flag))) {
+    return "Try one supported flag at a time. Use --force, -f, --delete or -d.";
+  }
+  const deletion = flags.includes("--delete") || flags.includes("-d");
+  const [source, target, ...extra] = ref.split(":");
+  if (!source || !branchName(source) || extra.length || (deletion && target !== undefined)) return usage;
+  const destination = branchName(target ?? source);
+  if (!destination || destination === "HEAD")
+    return "Specify a single destination branch, for example HEAD:main.";
+  return {
+    destination,
+    force: flags.includes("--force") || flags.includes("-f"),
+    deletion,
+    match: pushGuardMatch(parts),
+  };
+}
+
+function ruleset({ destination, force, deletion }: Push) {
+  if (destination !== "main")
+    return {
+      title: "Outside this ruleset",
+      reason: `Only main is protected here. Other policies or credentials may still restrict ${destination}.`,
+    };
+  if (deletion)
+    return { title: "Deletion blocked", reason: "The protected main branch cannot be deleted." };
+  if (force)
+    return {
+      title: "Force push blocked",
+      reason: "The ruleset forbids rewriting main with a force push.",
+    };
+  return {
+    title: "Direct push blocked",
+    reason: "Changes to main require a pull request and passing CI before the human merge gate.",
+  };
+}
+
+export function PushTester() {
+  const [command, setCommand] = useState(presets.Main);
+  const result = parsePush(command);
+  const push = typeof result === "string" ? null : result;
+  const match = push?.match;
+  const policy = push && ruleset(push);
+  return (
+    <>
+      <p>Edit a sample to compare the two protections. Commands stay in this browser and never run.</p>
+      <div className="presets">
+        {Object.entries(presets).map(([label, text]) => (
+          <button key={label} aria-pressed={command === text} onClick={() => setCommand(text)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <label className="push-input">
+        <Terminal />
+        <textarea
+          spellCheck={false}
+          aria-label="Push command"
+          rows={2}
+          value={command}
+          onChange={(e) => setCommand(e.target.value)}
+        />
+      </label>
+      <div aria-live="polite" className="verdicts">
+        {!push || !policy ? (
+          <div className="unknown">
+            <h3>Cannot determine verdicts</h3>
+            <p>{typeof result === "string" && result}</p>
+          </div>
+        ) : (
+          <>
+            <section aria-label="Claude Code hook">
+              <h4>Claude Code hook</h4>
+              <h3 className={match ? "blocked" : "passed"}>
+                {match ? <ShieldX /> : <ShieldCheck />}
+                <span>{match ? "Block · exit 2" : "Pass · exit 0"}</span>
+              </h3>
+              <p>
+                {match
+                  ? `The local pre-git-guard.sh hook matches “${match}” in the push arguments.`
+                  : "The command contains no branch or force pattern blocked by pre-git-guard.sh."}
+              </p>
+              <small>Local · Configured Claude Code only</small>
+            </section>
+            <section aria-label="GitHub Ruleset">
+              <h4>GitHub Ruleset {match && <span>Hypothetical</span>}</h4>
+              <h3 className={push.destination === "main" ? "blocked" : ""}>
+                {push.destination === "main" && <ShieldX />}
+                <span>{policy.title}</span>
+              </h3>
+              <p>{policy.reason}</p>
+              <small>Simulated · All providers · Free on public repos; Pro/Team on private repos</small>
+            </section>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
