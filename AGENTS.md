@@ -1,7 +1,7 @@
 # Project Brief (Sandbox)
 
 ## Commands
-- Fast verify: `pnpm verify` (typecheck + oxlint + knip + unit tests)
+- Fast verify (local & CI): `pnpm verify` (typecheck + oxlint + knip + unit tests + Chrome checks at `/stacked/`)
 - Live runtime proof: run `/verify-app` (`.agents/skills/verify-app/SKILL.md`)
 
 ## Hard Rules (Everything Else Lives in Code, Lint, or Skills)
@@ -11,3 +11,19 @@
 4. **5-Layer Inverted Pyramid:** Fix repeat mistakes in (1) Codebase & Types → (2) Static Analysis (`oxlint`, `knip`, CI) → (3) Verification (`/verify-app`) → (4) Prose & Skills → (5) Human Review. Run `/correct` and delete replaced prose.
 5. **Prove it works:** "Compiles" is not done. Exercise the real feature path and show observed output before opening a PR.
 6. **Cross-provider review:** Run `sol loop` (opposite model maker, 3-round cap) before `full stop` (`full-stop` has no built-in review step).
+
+## Enforced Rules
+| Rule | Enforced by |
+| --- | --- |
+| `AGENTS.md` stays <= 4,000 bytes | `.github/workflows/ci.yml` |
+| No direct `main`/`master` or force pushes (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `src/Guard.test.ts` |
+| Strict types, zero warnings, no unused exports/types | `tsc --noEmit`, `oxlint --deny-warnings`, `knip` |
+| Search Enter opens one result; Escape closes it | Native form `onSubmit`, `.oxlintrc.json`, `keyboard.mjs` |
+| Tab reaches next review action across states | `FocusHeading`, `keyboard.mjs` |
+| GitHub Pages `/stacked/` base & assets load with zero 4xx/5xx | `vite.config.ts`, `serve.mjs --keyboard`, `brand.mjs` |
+| First paint honors dark default or saved theme; amber tracks active node | `index.html`, `src/theme.ts`, `App.test.tsx`, `brand.mjs` |
+| Text >= 4.5:1 and focus rings >= 3:1 over painted pixels in both themes (incl. 820px & 1024px intros on all 4 pages) | `brand.mjs` |
+| No sideways overflow at 320, 390, 768, 1440px | `brand.mjs` |
+| Clicks never shift/resize steady UI across 6 widths (Linux 15px scrollbar) | `Steady` (`src/Common.tsx`), `steady.mjs` |
+| Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, keeps signals on paths | `src/motion.tsx`, `motion.mjs` |
+| Verification launcher removes its temp build and preserves Git refs | Synchronous exit cleanup in `serve.mjs` |
