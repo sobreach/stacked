@@ -222,9 +222,11 @@ export async function checkBrand(url, temp) {
         await surface?.dispose();
         assert.deepEqual([...new Set(failures)], [], `${name} in ${colorScheme}`);
         for (const width of widths) {
-          await page.setViewportSize({ width, height: 900 });
+          // Leave room for a 15px scrollbar, which Chrome hides here.
+          const room = width - 15;
+          await page.setViewportSize({ width: room, height: 900 });
           const content = await page.evaluate(() => document.documentElement.scrollWidth);
-          assert.ok(content <= width, `${name} is ${content}px wide at ${width}px`);
+          assert.ok(content <= room, `${name} is ${content}px wide with ${room}px of a ${width}px window`);
         }
       };
       await page.setViewportSize({ width: 1440, height: 960 });

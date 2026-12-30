@@ -19,7 +19,6 @@ import { nodes, nodeIds, type NodeId } from "./blueprint";
 import { Radio, Scan, BookOpen, Machine, Service, Power } from "./Icons";
 import { Worktree, Laptop, Materials, Mini, Phone } from "./Hardware";
 import { Progress, Snippet, Steady } from "./Common";
-import { Film } from "./Film";
 import { Pulse, Swap, type Point } from "./motion";
 
 const positions = {
@@ -291,10 +290,10 @@ type Props = {
   selected: NodeId;
   select: (id: NodeId) => void;
   openGuide: (phase: number) => void;
+  watch: () => void;
 };
-export function Architecture({ selected, select, openGuide, openTool }: Props) {
+export function Architecture({ selected, select, openGuide, openTool, watch }: Props) {
   const [tour, setTour] = useState(false);
-  const [watching, watch] = useState(false);
   const [playing, setPlaying] = useState(false);
   const index = nodeIds.indexOf(selected);
   const last = index === nodeIds.length - 1;
@@ -329,7 +328,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
   return (
     <>
       <div className="tour">
-        <button className="outline" onClick={() => watch(true)}>
+        <button className="outline" onClick={watch}>
           <Clapperboard />
           Watch the film
         </button>
@@ -341,7 +340,6 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
           />
         </button>
       </div>
-      {watching && <Film close={() => watch(false)} />}
       <div className="workspace">
         <Diagram
           key={String(playing)}
