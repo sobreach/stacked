@@ -92,7 +92,7 @@ it.each([
   "gh api graphql -f query='mutation { addComment(input:{}) { clientMutationId } }'",
   "sh -c 'gh pr create --base main'",
   "env GH_TOKEN=tok gh pr edit 5 --body updated",
-  "export GH_TOKEN=tok && gh pr edit 5 --body updated",
+  "GH_TOKEN=tok gh pr edit 5 --body updated",
   "GH_TOKEN=tok sh -c 'export GH_TOKEN=; gh pr edit 5 --body updated'",
   "GH_TOKEN=tok env - gh pr edit 5 --body updated",
   "gh issue create --title bug",

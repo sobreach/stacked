@@ -29,7 +29,13 @@
     },
     {
       "files": ["src/Common.tsx"],
-      "rules": { "react/forbid-elements": "off" }
+      "rules": {
+        "react/forbid-elements": ["error", {
+          "forbid": [
+            { "element": "Modal", "message": "Add the window to Shown in src/App.tsx, so only one is ever open." }
+          ]
+        }]
+      }
     },
     {
       "files": ["src/App.tsx"],
