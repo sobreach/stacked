@@ -16,7 +16,7 @@
 ## Enforced Rules
 | Rule | Enforced by |
 | --- | --- |
-| `AGENTS.md` stays <= 4,000 bytes | `.github/workflows/ci.yml` |
+| `AGENTS.md` stays <= 4,000 bytes | `pnpm agents-size` |
 | No direct `main`/`master`, force pushes, PR merges, or GitHub writes outside the wrapper, even with a token (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts` |
 | Strict types, zero warnings, no unused exports/types | `tsc --noEmit`, `oxlint --deny-warnings`, `knip` |
 | Search Enter opens one result; Escape closes it; visible matches outrank hidden aliases in Search & Skills | Native form `onSubmit`, `rankSearch` (`src/blueprint.ts`), `.oxlintrc.json`, `App.test.tsx`, `keyboard.mjs` |
