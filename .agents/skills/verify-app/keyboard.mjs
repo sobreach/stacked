@@ -13,15 +13,17 @@ export async function checkKeyboard(url, temp) {
     const focused = (target) => target.and(page.locator(":focus")).waitFor();
     await page.goto(url);
     await button("Search").waitFor();
-    await press("Control+k");
-    await focused(page.getByRole("textbox"));
-    await page.keyboard.type("verify-app");
-    await press("Enter");
-    const dialog = page.getByRole("dialog", { name: "/verify-app", exact: true });
-    await focused(dialog.getByRole("button", { name: "Close" }));
-    await press("Escape");
-    await dialog.waitFor({ state: "hidden" });
-    console.log("Enter opened /verify-app, Close stayed focused until Escape.");
+    for (const [query, command] of [["verify-app", "/verify-app"], ["test", "/tdd"]]) {
+      await press("Control+k");
+      await focused(page.getByRole("textbox"));
+      await page.keyboard.type(query);
+      await press("Enter");
+      const dialog = page.getByRole("dialog", { name: command, exact: true });
+      await focused(dialog.getByRole("button", { name: "Close" }));
+      await press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      console.log(`Enter on "${query}" opened ${command}, Close stayed focused until Escape.`);
+    }
 
     await button("Workflow").click();
     await button("Review feedback").click();

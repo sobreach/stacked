@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
-import { matchesSearch, nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
+import { searchRank, nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
 import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
@@ -65,7 +65,10 @@ export function App() {
       },
     })),
     ...skills.map((item) => ({ id: item[0], name: item[0], type: item[2], go: () => open(item) })),
-  ].filter(({ id, name, type }) => matchesSearch(query, id, name + " " + type));
+  ]
+    .map((item) => ({ ...item, rank: searchRank(query, item.id, item.name + " " + item.type) }))
+    .filter((item) => item.rank > 0)
+    .sort((a, b) => b.rank - a.rank);
   return (
     <div className="app" data-theme={dark ? "dark" : "light"}>
       <header>

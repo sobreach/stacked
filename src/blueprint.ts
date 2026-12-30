@@ -363,8 +363,10 @@ const searchAliases: Partial<Record<SearchId, string>> = {
   "/verify-app": "Prove runtime behavior, readiness, feature cards, entry points, gotchas",
 };
 
-export function matchesSearch(query: string, id: SearchId, text: string) {
-  return [text, searchAliases[id]].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+export function searchRank(query: string, id: SearchId, text: string) {
+  const term = query.trim().toLowerCase();
+  if (text.toLowerCase().includes(term)) return 2;
+  return searchAliases[id]?.toLowerCase().includes(term) ? 1 : 0;
 }
 
 export const layers = [
