@@ -26,4 +26,4 @@
 | No sideways overflow at 320, 390, 768, 1440px | `brand.mjs` |
 | Clicks never shift/resize steady UI across 6 widths (Linux 15px scrollbar) | `Steady` (`src/Common.tsx`), `steady.mjs` |
 | Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab, keeps signals on paths | `src/motion.tsx`, `motion.mjs` |
-| Verification launcher removes its temp build and preserves Git refs | Synchronous exit cleanup in `serve.mjs` |
+| Verification launcher removes its temp build and preserves Git refs (excluding T3 checkpoints) | Synchronous exit cleanup in `serve.mjs` |

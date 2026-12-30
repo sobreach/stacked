@@ -33,7 +33,7 @@ Check persistence through a reload. For simulations compare the page's resource 
 
 ## Cleanup
 
-On success or failure close only the tab you opened with `t3_preview_close`. Stop the launcher with Ctrl-C in its terminal. It closes its listener and removes only its temporary build. Require `Removed temporary build.` and `Git refs unchanged.` in server.log. Confirm the port no longer serves this run, the printed build directory is gone and the evidence files are nonempty. Never remove the evidence as part of teardown.
+On success or failure close only the tab you opened with `t3_preview_close`. Stop the launcher with Ctrl-C in its terminal. It closes its listener and removes only its temporary build. Require `Removed temporary build.` and `Git refs unchanged (excluding T3 checkpoints).` in server.log. Confirm the port no longer serves this run, the printed build directory is gone and the evidence files are nonempty. Never remove the evidence as part of teardown.
 
 ## Automated checks
 

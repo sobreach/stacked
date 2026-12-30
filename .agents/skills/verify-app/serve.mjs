@@ -10,7 +10,7 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const refs = () =>
   git("show-ref", "--head")
     .split("\n")
-    .filter((line) => !line.includes(" refs/t3/"))
+    .filter((line) => !line.includes(" refs/t3/orchestration-v2/checkpoints/"))
     .join("\n");
 const baseline = refs();
 const run = new Date().toISOString().replaceAll(":", "-") + "-" + process.pid;
@@ -31,7 +31,7 @@ process.once("exit", () => {
   rmSync(temp, { recursive: true, force: true });
   record("Removed temporary build.");
   assert.ok(refs() === baseline, "Git refs changed during verification. Investigate before reporting.");
-  record("Git refs unchanged.");
+  record("Git refs unchanged (excluding T3 checkpoints).");
 });
 record(`Run ${run} at ${git("rev-parse", "HEAD")} · PID ${process.pid}\nBuild ${outDir}`);
 if (evidence) record(`Evidence ${evidence}`);
