@@ -21,10 +21,9 @@ const READ_GROUPS = new Set(["browse", "help", "search", "status", "version"]);
 
 /** @param {string} doc */
 function stripGraphqlLiterals(doc) {
-  return doc
-    .replace(/"""[\s\S]*?"""/g, '""')
-    .replace(/"(?:\\.|[^"\\])*"/g, '""')
-    .replace(/#[^\n]*/g, "");
+  return doc.replace(/#[^\n]*|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"/g, (match) =>
+    match.startsWith("#") ? "" : '""',
+  );
 }
 
 /** @param {readonly string[]} args @returns {"merge" | "opaque-graphql" | "write" | null} */

@@ -10,8 +10,7 @@ const maybeGitPush = command.includes("git") && command.includes("push");
 const maybeGh = /\bgh\b/.test(command);
 if (!maybeGitPush && !maybeGh) process.exit(0);
 
-const TOKEN_ASSIGN = /^(GH_TOKEN|GITHUB_TOKEN)=.+/;
-const TOKEN_UNSET = /^(GH_TOKEN|GITHUB_TOKEN)=$/;
+const TOKEN_NAME = /^(GH_TOKEN|GITHUB_TOKEN)=/;
 
 /** @param {string} message */
 function block(message) {
@@ -49,10 +48,10 @@ function resolveEnvToken(prefixWords, inherited) {
     } else if (word === "-u" || word === "--unset") {
       const name = prefixWords[++i] ?? "";
       if (name === "GH_TOKEN" || name === "GITHUB_TOKEN") hasToken = false;
-    } else if (word === "--unset=GH_TOKEN" || word === "--unset=GITHUB_TOKEN" || TOKEN_UNSET.test(word)) {
+    } else if (word === "--unset=GH_TOKEN" || word === "--unset=GITHUB_TOKEN") {
       hasToken = false;
-    } else if (TOKEN_ASSIGN.test(word)) {
-      hasToken = true;
+    } else if (TOKEN_NAME.test(word)) {
+      hasToken = word.slice(word.indexOf("=") + 1).length > 0;
     }
   }
   return hasToken;
@@ -110,10 +109,53 @@ function checkCommand(words, hasToken) {
 /** @type {typeof import("unbash")} */
 let parser;
 
+/** @param {import("unbash").SyntaxNode} node */
+function hasDynamicExpansion(node) {
+  let dynamic = false;
+  /** @param {import("unbash").SyntaxNode} cur */
+  const scan = (cur) => {
+    if (cur.type.includes("Expansion") || cur.type.includes("Substitution")) {
+      dynamic = true;
+      return;
+    }
+    parser.forEachChild(cur, scan);
+  };
+  scan(node);
+  return dynamic;
+}
+
+/** @param {import("unbash").Assignment} part */
+function assignmentTokenValue(part) {
+  const text = part.text ?? "";
+  if (!TOKEN_NAME.test(text)) return null;
+  if (hasDynamicExpansion(part)) return "dynamic";
+  return part.value?.type === "Word" ? part.value.value : "";
+}
+
+/** @param {import("unbash").Word} part */
+function wordArgValue(part) {
+  const value = part.value ?? "";
+  if (hasDynamicExpansion(part)) {
+    if (value.startsWith("query=")) return "query=@shell-expansion";
+    if (/^(-[fF]|--(raw-field|field)=)query=/.test(value)) {
+      return value.slice(0, value.indexOf("query=") + "query=".length) + "@shell-expansion";
+    }
+  }
+  return value;
+}
+
 /** @param {import("unbash").SyntaxNode} node @param {{ hasToken: boolean }} state */
 function visit(node, state) {
-  if (node.type === "Command" && node.name) {
-    const args = node.suffix.filter((part) => part.type === "Word").map((part) => part.value);
+  if (node.type === "Command") {
+    if (!node.name) {
+      for (const part of node.prefix ?? []) {
+        if (part.type !== "Assignment") continue;
+        const val = assignmentTokenValue(part);
+        if (val === "") state.hasToken = false;
+      }
+      return;
+    }
+    const args = node.suffix.filter((part) => part.type === "Word").map(wordArgValue);
     if (
       node.name.value === "unset" &&
       args.some((arg) => arg === "GH_TOKEN" || arg === "GITHUB_TOKEN")
@@ -124,9 +166,8 @@ function visit(node, state) {
     let cmdHasToken = state.hasToken;
     for (const part of node.prefix ?? []) {
       if (part.type !== "Assignment") continue;
-      const text = part.text ?? "";
-      if (TOKEN_UNSET.test(text)) cmdHasToken = false;
-      else if (TOKEN_ASSIGN.test(text)) cmdHasToken = true;
+      const val = assignmentTokenValue(part);
+      if (val !== null) cmdHasToken = val.length > 0;
     }
     checkCommand([node.name.value, ...args], cmdHasToken);
   }

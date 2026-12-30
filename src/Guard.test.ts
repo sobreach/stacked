@@ -93,6 +93,11 @@ it.each([
   "(export GH_TOKEN=tok); gh pr edit 5 --body updated",
   "export GH_TOKEN=tok && unset GH_TOKEN && gh pr edit 5 --body updated",
   "GH_TOKEN=tok sh -c 'unset GH_TOKEN; gh pr edit 5 --body updated'",
+  "GH_TOKEN=tok sh -c 'GH_TOKEN=; gh pr edit 5 --body updated'",
+  "GH_TOKEN=tok sh -c 'GH_TOKEN=\"\"; gh pr edit 5 --body updated'",
+  'GH_TOKEN="" gh pr edit 5 --body updated',
+  "GH_TOKEN='' gh pr edit 5 --body updated",
+  'env GH_TOKEN="" gh pr edit 5 --body updated',
   "GH_TOKEN=tok env -u GH_TOKEN gh pr edit 5 --body updated",
   "gh issue create --title bug",
 ])("blocks bare mutating gh commands and points to scripts/gh-sobreach.sh: %s", (command) => {
@@ -107,6 +112,7 @@ it.each([
   "gh api -X PUT repos/sobreach/stacked/pulls/5/merge",
   "GH_TOKEN=tok gh api -X PUT repos/sobreach/stacked/pulls/5/merge",
   "GH_TOKEN=tok gh api graphql -f query='mutation { mergePullRequest(input:{}) { clientMutationId } }'",
+  "GH_TOKEN=tok gh api graphql -f query='# comment with \" unmatched quote\nmutation { mergePullRequest(input:{id:\"1\"}) { clientMutationId } }'",
   "./scripts/gh-sobreach.sh pr merge 5",
   "./scripts/gh-sobreach.sh -R sobreach/stacked pr merge 5",
   "sh scripts/gh-sobreach.sh pr merge 5",
@@ -122,6 +128,8 @@ it.each([
   "gh api graphql --input payload.json",
   "GH_TOKEN=tok gh api graphql --input payload.json",
   "gh api graphql -F query=@query.graphql",
+  'gh api graphql -f query="$QUERY"',
+  'GH_TOKEN=tok gh api graphql -f query="$QUERY"',
   "./scripts/gh-sobreach.sh api graphql --input payload.json",
 ])("blocks opaque GraphQL payloads that cannot be checked against the merge gate: %s", (command) => {
   const result = guard(command);
@@ -140,6 +148,7 @@ it.each([
   "./scripts/gh-sobreach.sh pr create --base main",
   "./scripts/gh-sobreach.sh api repos/sobreach/stacked/issues/5/comments -f body='Do not call mergePullRequest'",
   "./scripts/gh-sobreach.sh api graphql -f query='mutation { addComment(input:{body:\"mergePullRequest\"}) { clientMutationId } }'",
+  "./scripts/gh-sobreach.sh api graphql -f query='mutation($b: String!) { addComment(input:{body: $b}) { clientMutationId } }'",
   "pnpm gh pr edit 5 --body updated",
   "pnpm gh -- pr edit 5 --body updated",
   'GH_TOKEN="$(cat .git/sobreach-token)" gh pr create --base main',
