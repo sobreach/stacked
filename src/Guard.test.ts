@@ -84,12 +84,16 @@ it.each([
   "gh pr ready 5",
   "gh pr update-branch 5",
   "gh pr lock 5",
+  "gh label create bug",
+  "gh workflow run ci.yml",
   "gh api --method POST repos/sobreach/stacked/issues",
   "gh api repos/sobreach/stacked/issues -f title=hi",
   "gh api graphql -f query='mutation { addComment(input:{}) { clientMutationId } }'",
   "sh -c 'gh pr create --base main'",
   "(export GH_TOKEN=tok); gh pr edit 5 --body updated",
   "export GH_TOKEN=tok && unset GH_TOKEN && gh pr edit 5 --body updated",
+  "GH_TOKEN=tok sh -c 'unset GH_TOKEN; gh pr edit 5 --body updated'",
+  "GH_TOKEN=tok env -u GH_TOKEN gh pr edit 5 --body updated",
   "gh issue create --title bug",
 ])("blocks bare mutating gh commands and points to scripts/gh-sobreach.sh: %s", (command) => {
   const result = guard(command);
@@ -115,13 +119,27 @@ it.each([
 });
 
 it.each([
+  "gh api graphql --input payload.json",
+  "GH_TOKEN=tok gh api graphql --input payload.json",
+  "gh api graphql -F query=@query.graphql",
+  "./scripts/gh-sobreach.sh api graphql --input payload.json",
+])("blocks opaque GraphQL payloads that cannot be checked against the merge gate: %s", (command) => {
+  const result = guard(command);
+  expect(result.status, result.stderr).toBe(2);
+  expect(result.stderr).toContain("opaque GraphQL");
+});
+
+it.each([
   "gh pr view 5 --json state",
   "gh pr list",
   "gh auth status",
   "gh api user --jq .login",
+  "gh api repos/sobreach/stacked/pulls/5/merge",
   "gh api graphql -f query='{ viewer { login } }'",
   "gh pr create --help",
   "./scripts/gh-sobreach.sh pr create --base main",
+  "./scripts/gh-sobreach.sh api repos/sobreach/stacked/issues/5/comments -f body='Do not call mergePullRequest'",
+  "./scripts/gh-sobreach.sh api graphql -f query='mutation { addComment(input:{body:\"mergePullRequest\"}) { clientMutationId } }'",
   "pnpm gh pr edit 5 --body updated",
   "pnpm gh -- pr edit 5 --body updated",
   'GH_TOKEN="$(cat .git/sobreach-token)" gh pr create --base main',
@@ -173,6 +191,14 @@ it("runs gh with the repo-local sobreach-token from root and linked worktrees", 
     expect(stripped.status, stripped.stderr).toBe(0);
     expect(stripped.stdout.trim()).toBe("token=test-sobreach-tok args=pr view 5");
 
+    for (const allowedArgs of [
+      ["api", "repos/sobreach/stacked/pulls/5/merge"],
+      ["api", "repos/sobreach/stacked/issues/5/comments", "-f", "body=Do not call mergePullRequest"],
+    ]) {
+      const ok = spawnSync(script, allowedArgs, { cwd: worktree, env, encoding: "utf8" });
+      expect(ok.status, ok.stderr).toBe(0);
+    }
+
     for (const mergeArgs of [
       ["pr", "merge", "5"],
       ["-R", "sobreach/stacked", "pr", "merge", "5"],
@@ -183,6 +209,14 @@ it("runs gh with the repo-local sobreach-token from root and linked worktrees", 
       expect(blocked.status, blocked.stderr).toBe(2);
       expect(blocked.stderr).toContain("never merge");
     }
+
+    const opaque = spawnSync(script, ["api", "graphql", "--input", "payload.json"], {
+      cwd: worktree,
+      env,
+      encoding: "utf8",
+    });
+    expect(opaque.status, opaque.stderr).toBe(2);
+    expect(opaque.stderr).toContain("opaque GraphQL");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
