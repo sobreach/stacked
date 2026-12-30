@@ -5,30 +5,86 @@ const input = JSON.parse(readFileSync(0, "utf8"));
 const command = input?.tool_input?.command ?? "";
 
 // Keep bootstrap commands usable before the worktree's dependencies are installed.
-if (!command.includes("push") || !command.includes("git")) process.exit(0);
+const maybeGitPush = command.includes("git") && command.includes("push");
+const maybeGh = /\bgh\b/.test(command);
+if (!maybeGitPush && !maybeGh) process.exit(0);
 
-function block() {
-  console.error(
-    "BLOCKED: never push directly to main or force-push. Push your feature branch and open a PR.",
-  );
+/** @type {Record<string, Set<string>>} */
+const GH_WRITES = {
+  pr: new Set(["create", "edit", "comment", "ready", "close", "reopen", "review", "merge"]),
+  issue: new Set(["create", "edit", "comment", "close", "reopen"]),
+  release: new Set(["create", "edit", "delete"]),
+};
+const TOKEN_ASSIGN = /^(GH_TOKEN|GITHUB_TOKEN)=/;
+
+/** @param {string} message */
+function block(message) {
+  console.error(message);
   process.exit(2);
 }
 
-/** @param {string[]} words */
-function checkCommand(words) {
+const blockPush = () =>
+  block("BLOCKED: never push directly to main or force-push. Push your feature branch and open a PR.");
+const blockMerge = () => block("BLOCKED: never merge PRs. Stop at the human merge gate.");
+const blockGh = () =>
+  block(
+    "BLOCKED: global gh is not a collaborator on sobreach/stacked. Use ./scripts/gh-sobreach.sh (repo-local .git/sobreach-token) instead of bare gh.",
+  );
+
+/** @param {string[]} args @param {boolean} hasToken */
+function checkGh(args, hasToken) {
+  if (args.includes("-h") || args.includes("--help")) return;
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--") continue;
+    if (arg === "-R" || arg === "--repo") {
+      i++;
+      continue;
+    }
+    if (arg?.startsWith("-")) continue;
+    positional.push(arg);
+  }
+  const [group, action] = positional;
+  if (group === "pr" && action === "merge") blockMerge();
+  if (!hasToken && group && action && GH_WRITES[group]?.has(action)) blockGh();
+}
+
+/** @param {string[]} words @param {boolean} hasToken */
+function checkCommand(words, hasToken) {
   // Resolve the executable before interpreting any script arguments.
   const shell = /(^|\/)(sh|bash|zsh|dash|ksh)$/;
   const wrapped = /(^|\/)(env|sudo|timeout|command|exec)$/.test(words[0] ?? "");
+  /** @param {string} word */
+  const isGh = (word) => /(^|\/)gh$/.test(word);
+  /** @param {string} word */
+  const isGhWrapper = (word) => /(^|\/)gh-sobreach\.sh$/.test(word);
+  if (/(^|\/)pnpm$/.test(words[0] ?? "") && (words[1] === "gh" || (words[1] === "run" && words[2] === "gh"))) {
+    const rest = words[1] === "gh" ? words.slice(2) : words.slice(3);
+    checkGh(rest, true);
+    return;
+  }
   const start = words.findIndex(
-    (word, i) => /(^|\/)git$/.test(word) || ((i === 0 || wrapped) && (word === "eval" || shell.test(word))),
+    (word, i) =>
+      /(^|\/)git$/.test(word) ||
+      ((i === 0 || wrapped) && (isGh(word) || word === "eval" || shell.test(word))) ||
+      ((i === 0 || wrapped || shell.test(words[0] ?? "")) && isGhWrapper(word)),
   );
   const executable = words[start];
   if (!executable) return;
-  if (executable === "eval") return checkScript(words.slice(start + 1).join(" "));
+  const envHasToken =
+    hasToken || words.slice(0, start).some((word) => TOKEN_ASSIGN.test(word));
+  if (executable === "eval") return checkScript(words.slice(start + 1).join(" "), envHasToken);
   if (shell.test(executable)) {
     const flag = words.findIndex((word, i) => i > start && /^-[a-z]*c[a-z]*$/i.test(word));
     const script = words[flag + 1];
-    if (flag >= 0 && script) checkScript(script);
+    const next = words[start + 1];
+    if (flag >= 0 && script) checkScript(script, envHasToken);
+    else if (next && isGhWrapper(next)) checkGh(words.slice(start + 2), true);
+    return;
+  }
+  if (isGh(executable) || isGhWrapper(executable)) {
+    checkGh(words.slice(start + 1), envHasToken || isGhWrapper(executable));
     return;
   }
 
@@ -39,7 +95,7 @@ function checkCommand(words) {
     i++;
     if (["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"].includes(option)) i++;
   }
-  if (words[i] === "push" && pushGuardMatch(words.slice(i + 1))) block();
+  if (words[i] === "push" && pushGuardMatch(words.slice(i + 1))) blockPush();
 }
 
 // Parse without running input. Each command in a pipeline, list or substitution
@@ -47,21 +103,34 @@ function checkCommand(words) {
 /** @type {typeof import("unbash")} */
 let parser;
 
-/** @param {import("unbash").SyntaxNode} node */
-function visit(node) {
+/** @param {import("unbash").SyntaxNode} node @param {{ hasToken: boolean }} state */
+function visit(node, state) {
   if (node.type === "Command" && node.name) {
+    const prefixHasToken =
+      node.prefix?.some((part) => part.type === "Assignment" && TOKEN_ASSIGN.test(part.text ?? "")) ??
+      false;
+    if (
+      node.name.value === "export" &&
+      node.suffix?.some((part) => part.type === "Assignment" && TOKEN_ASSIGN.test(part.text ?? ""))
+    ) {
+      state.hasToken = true;
+    }
     const args = node.suffix.filter((part) => part.type === "Word").map((part) => part.value);
-    checkCommand([node.name.value, ...args]);
+    checkCommand([node.name.value, ...args], state.hasToken || prefixHasToken);
   }
-  parser.forEachChild(node, visit);
+  parser.forEachChild(node, (child) => visit(child, state));
 }
 
-/** @param {string} text */
-function checkScript(text) {
+/** @param {string} text @param {boolean} [hasToken] */
+function checkScript(text, hasToken = false) {
   const script = parser.parse(text);
-  if (script.errors?.length && /\bgit\b.*\bpush\b.*(\bmain\b|\bmaster\b|--force\b|-f\b)/s.test(text))
-    block();
-  visit(script);
+  if (script.errors?.length) {
+    if (/\bgit\b.*\bpush\b.*(\bmain\b|\bmaster\b|--force\b|-f\b)/s.test(text)) blockPush();
+    if (/\bgh\b.*\bpr\b.*\bmerge\b/s.test(text)) blockMerge();
+    if (!hasToken && /\bgh\s+(pr|issue|release)\s+(create|edit|comment|ready|close|reopen|review|delete)\b/.test(text))
+      blockGh();
+  }
+  visit(script, { hasToken });
 }
 
 try {

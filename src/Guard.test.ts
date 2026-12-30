@@ -1,3 +1,6 @@
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { expect, it } from "vitest";
 
@@ -72,4 +75,85 @@ it.each([
   const result = guard(command);
   expect(result.status).toBe(2);
   expect(result.stderr).toContain("BLOCKED");
+});
+
+it.each([
+  "gh pr create --base main --head feat --title t --body b",
+  "gh pr edit 5 --body updated",
+  "gh pr comment 5 --body note",
+  "gh pr ready 5",
+  "sh -c 'gh pr create --base main'",
+  "gh issue create --title bug",
+])("blocks bare mutating gh commands and points to scripts/gh-sobreach.sh: %s", (command) => {
+  const result = guard(command);
+  expect(result.status, result.stderr).toBe(2);
+  expect(result.stderr).toContain("scripts/gh-sobreach.sh");
+});
+
+it.each([
+  "gh pr merge 5 --squash",
+  "GH_TOKEN=tok gh pr merge 5",
+  "./scripts/gh-sobreach.sh pr merge 5",
+  "sh scripts/gh-sobreach.sh pr merge 5",
+  "pnpm gh -- pr merge 5",
+])("always blocks PR merges even with a token or wrapper: %s", (command) => {
+  const result = guard(command);
+  expect(result.status, result.stderr).toBe(2);
+  expect(result.stderr).toContain("never merge");
+});
+
+it.each([
+  "gh pr view 5 --json state",
+  "gh pr list",
+  "gh auth status",
+  "gh pr create --help",
+  "./scripts/gh-sobreach.sh pr create --base main",
+  "pnpm gh -- pr edit 5 --body updated",
+  'GH_TOKEN="$(cat .git/sobreach-token)" gh pr create --base main',
+  "env GH_TOKEN=tok gh pr edit 5 --body updated",
+  'git commit -m "gh pr create"',
+])("allows read-only gh, wrapper, explicit GH_TOKEN, and quoted gh text: %s", (command) => {
+  const result = guard(command);
+  expect(result.status, result.stderr).toBe(0);
+});
+
+it("runs gh with the repo-local sobreach-token from root and linked worktrees", () => {
+  const script = resolve("scripts/gh-sobreach.sh");
+  const root = mkdtempSync(join(tmpdir(), "stacked-gh-"));
+  try {
+    const repo = join(root, "repo");
+    const worktree = join(root, "wt");
+    const bin = join(root, "bin");
+    mkdirSync(repo);
+    mkdirSync(bin);
+    const stubGh = join(bin, "gh");
+    writeFileSync(stubGh, '#!/bin/sh\nprintf "token=%s args=%s\\n" "$GH_TOKEN" "$*"\n');
+    chmodSync(stubGh, 0o755);
+
+    const git = (cwd: string, args: string[]) => {
+      const res = spawnSync("git", args, { cwd, encoding: "utf8" });
+      expect(res.status, res.stderr).toBe(0);
+    };
+    git(repo, ["init", "-q"]);
+    git(repo, ["config", "user.name", "Test"]);
+    git(repo, ["config", "user.email", "test@example.com"]);
+    writeFileSync(join(repo, "README.md"), "hi\n");
+    git(repo, ["add", "README.md"]);
+    git(repo, ["commit", "-q", "-m", "init"]);
+    git(repo, ["worktree", "add", "-q", "-b", "feat", worktree]);
+
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}` };
+    const missing = spawnSync(script, ["pr", "list"], { cwd: worktree, env, encoding: "utf8" });
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("sobreach-token");
+
+    writeFileSync(join(repo, ".git", "sobreach-token"), "test-sobreach-tok\n");
+    for (const cwd of [repo, worktree]) {
+      const ok = spawnSync(script, ["pr", "create", "--base", "main"], { cwd, env, encoding: "utf8" });
+      expect(ok.status, ok.stderr).toBe(0);
+      expect(ok.stdout.trim()).toBe("token=test-sobreach-tok args=pr create --base main");
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

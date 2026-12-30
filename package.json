@@ -13,6 +13,7 @@
     "test:unit": "vitest run",
     "test:keyboard": "node .agents/skills/verify-app/serve.mjs --keyboard",
     "test:all": "pnpm verify",
+    "gh": "sh scripts/gh-sobreach.sh",
     "verify": "pnpm typecheck && pnpm lint && pnpm dead-code && pnpm test:unit && pnpm test:keyboard"
   },
   "dependencies": {
