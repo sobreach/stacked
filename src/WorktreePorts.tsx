@@ -40,7 +40,10 @@ export function WorktreePorts() {
   return (
     <>
       <div className="tool-summary">
-        <p>Enter each worktree’s full path, including spaces. Different paths can give you the same port. This tool can’t tell if it’s free.</p>
+        <p>
+          Enter each worktree’s full path, including spaces. Different paths can share a port.
+          This tool doesn’t reserve ports or check if they’re free.
+        </p>
         <code>3100 + (POSIX cksum % 800)</code>
       </div>
       <div className="range" aria-hidden="true">

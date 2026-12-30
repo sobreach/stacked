@@ -53,8 +53,9 @@ export function App() {
     navigate("workflow");
   };
   const items = [
-    ...pageIds.map((id) => ({ name: pages[id].label, type: "Page", go: () => navigate(id) })),
+    ...pageIds.map((id) => ({ id, name: pages[id].label, type: "Page", go: () => navigate(id) })),
     ...nodeIds.map((id) => ({
+      id,
       name: nodes[id].name,
       type: nodes[id].role,
       go: () => {
@@ -63,8 +64,8 @@ export function App() {
         navigate("architecture");
       },
     })),
-    ...skills.map((item) => ({ name: item[0], type: item[2], go: () => open(item) })),
-  ].filter(({ name, type }) => matchesSearch(query, [name, type]));
+    ...skills.map((item) => ({ id: item[0], name: item[0], type: item[2], go: () => open(item) })),
+  ].filter(({ id, name, type }) => matchesSearch(query, id, name + " " + type));
   return (
     <div className="app" data-theme={dark ? "dark" : "light"}>
       <header>

@@ -20,7 +20,7 @@ const phases = {
   },
   draft: {
     label: "WIP draft",
-    help: "WIP means work in progress. Even a question about the code can send a pull request back to draft. Old checks no longer count. Submit a fix to clear the prefix.",
+    help: "WIP means work in progress. Even a question about the code can send it back to draft. Old checks no longer count. Submit a fix to clear the prefix.",
     ci: "CI paused",
     step: 1,
   },

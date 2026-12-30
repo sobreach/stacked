@@ -133,12 +133,24 @@ describe("Stacked", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("finds a renamed skill by its earlier technical title", () => {
+  it.each([
+    ["cross-provider review", "sol loop"],
+    ["vocabulary", "/domain-modeling"],
+    ["interview", "/grilling"],
+    ["vertical slice", "/implement"],
+    ["acceptance criteria", "/to-spec"],
+    ["refactor", "/tdd"],
+  ])("keeps %s searchable in both search boxes", (query, command) => {
     render(<App />);
+    click("Search");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: query } });
+    const match = { name: new RegExp(command) };
+    const results = within(screen.getByRole("dialog"));
+    expect(results.getByRole("button", match)).toBeTruthy();
+    click("Close");
     click("Skills");
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "cross-provider review" } });
-    click(/sol loop/);
-    expect(screen.getByRole("dialog", { name: "sol loop" })).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: query } });
+    expect(screen.getByRole("button", match)).toBeTruthy();
   });
 
   it("walks through commands and explains a selected prevention layer", () => {

@@ -123,6 +123,12 @@ it("distinguishes quoted push arguments from push examples inside commit message
   expect(screen.getByText("Outside this ruleset")).toBeTruthy();
 });
 
+it("explains supported flags and shows a complete push when a flag is unsupported", () => {
+  visit("Push tester");
+  edit("Push command", "git push --tags origin feature");
+  expect(screen.getByText(/--force.*--delete.*git push origin feature/)).toBeTruthy();
+});
+
 it("reads the explicit destination and clears both verdicts for unrecognized input", () => {
   visit("Push tester");
   edit("Push command", "git push upstream main:feature");

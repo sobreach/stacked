@@ -24,7 +24,8 @@ export function Library({ open }: { open: (item: Skill) => void }) {
   const [filter, setFilter] = useState(-1);
   const [query, setQuery] = useState("");
   const matches = skills.filter(
-    (skill) => (filter === -1 || skill[1] === filter) && matchesSearch(query, skill),
+    (skill) =>
+      (filter === -1 || skill[1] === filter) && matchesSearch(query, skill[0], skill.join(" ")),
   );
   return (
     <>

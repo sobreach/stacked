@@ -23,8 +23,7 @@ function branchName(ref: string) {
 }
 
 function parsePush(command: string): Push | string {
-  const usage =
-    "Name a remote and one branch. Try git push origin feature.";
+  const usage = "Name a remote and one branch. Try git push origin feature.";
   if (/[\n\r]/.test(command)) return usage;
   // Allow simple quoted tokens only. The simulator accepts one literal push.
   const [git, push, ...parts] = command
@@ -44,7 +43,7 @@ function parsePush(command: string): Push | string {
   )
     return usage;
   if (flags.length > 1 || flags.some((flag) => !["--delete", "-d", "--force", "-f"].includes(flag))) {
-    return "Use one flag at a time. Try --force, -f, --delete or -d.";
+    return "Only --force, -f, --delete and -d are supported. Use at most one. Try git push origin feature.";
   }
   const deletion = flags.includes("--delete") || flags.includes("-d");
   const [source, target, ...extra] = ref.split(":");

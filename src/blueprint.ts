@@ -12,19 +12,6 @@ import {
   SetupIcon,
 } from "./Icons";
 
-const searchAliases: Record<string, string> = {
-  Phone: "iPhone",
-  Desktop: "Mac mini",
-  Skills: "Skill library",
-  "sol loop": "Cross-provider review",
-  "/verify-app": "Prove runtime behavior",
-};
-
-export function matchesSearch(query: string, terms: readonly [string, ...(string | number)[]]) {
-  const text = [...terms, searchAliases[terms[0]]].join(" ");
-  return text.toLowerCase().includes(query.trim().toLowerCase());
-}
-
 export const pages = {
   architecture: {
     label: "Architecture",
@@ -166,7 +153,7 @@ export const nodes = {
     ],
     action: "Request review",
     snippet: "sol loop",
-    tour: "Once sol loop finds no issues, full stop opens the pull request and watches the checks. I decide whether to merge.",
+    tour: "A second model reviews the change. Once the checks pass, I decide whether to merge.",
   },
 } as const;
 export type NodeId = keyof typeof nodes;
@@ -353,6 +340,32 @@ export const skills = [
     "Project · Lauren Tan’s pstack",
   ],
 ] as const;
+
+type SearchId = Page | NodeId | (typeof skills)[number][0];
+
+const searchAliases: Partial<Record<SearchId, string>> = {
+  phone: "iPhone",
+  mini: "Mac mini",
+  skills: "Skill library",
+  "/grill-with-docs": "Clarify the idea, assumptions, architectural decisions",
+  "/to-spec": "Acceptance criteria, testable slices",
+  "/implement": "Build and prove, vertical slice, public interface, refactor",
+  "sol loop": "Cross-provider review, model provider",
+  "full stop": "Ship to the human gate, PR, CI, WIP draft",
+  "/correct": "Verification, recurring error",
+  "/tdd": "Refactor, behavior test",
+  "/diagnosing-bugs": "Reproduce a failure, red test, hypothesis",
+  "/code-review": "Acceptance criteria",
+  "/babysit-pr": "CI, human gate",
+  "/grilling": "Interview for clarity",
+  "/domain-modeling": "Agree on vocabulary",
+  "/leaving-pr-comments": "Write useful feedback",
+  "/verify-app": "Prove runtime behavior, readiness, feature cards, entry points, gotchas",
+};
+
+export function matchesSearch(query: string, id: SearchId, text: string) {
+  return [text, searchAliases[id]].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+}
 
 export const layers = [
   [
