@@ -26,7 +26,11 @@ export function Library({ open }: { open: (item: Skill) => void }) {
   const matches = rankSearch(
     skills.filter((skill) => filter === -1 || skill[1] === filter),
     query,
-    (skill) => [skill[0], skill[0] + " " + skill[2], skill[3] + " " + skill[4]],
+    (skill) => [
+      skill[0],
+      `${skillGroups[skill[1]]} ${skill[0]} ${skill[2]}`,
+      `${skill[3]} ${skill[4]}`,
+    ],
   );
   return (
     <>

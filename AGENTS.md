@@ -3,7 +3,7 @@
 ## Commands
 - Fast verify (local & CI): `pnpm verify` (typecheck + oxlint + knip + unit tests + Chrome checks at `/stacked/`)
 - Live runtime proof: run `/verify-app` (`.agents/skills/verify-app/SKILL.md`)
-- GitHub PR writes (`sobreach/stacked`): `./scripts/gh-sobreach.sh` or `pnpm gh --` (uses repo-local `.git/sobreach-token`; never use bare `gh` writes or T3 `pull_request_create`, then call `link_pull_request`)
+- GitHub PR writes (`sobreach/stacked`): `./scripts/gh-sobreach.sh` or `pnpm gh` (uses repo-local `.git/sobreach-token`; never use bare `gh` writes or T3 `pull_request_create`, then call `link_pull_request`)
 
 ## Hard Rules (Everything Else Lives in Code, Lint, or Skills)
 1. **Sandbox isolation:** Stay strictly inside this repository. Never touch `~/squareV` or global user configs (`~/.claude`, `~/.codex`, `~/.agents`, `~/.t3`).

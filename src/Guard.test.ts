@@ -82,7 +82,14 @@ it.each([
   "gh pr edit 5 --body updated",
   "gh pr comment 5 --body note",
   "gh pr ready 5",
+  "gh pr update-branch 5",
+  "gh pr lock 5",
+  "gh api --method POST repos/sobreach/stacked/issues",
+  "gh api repos/sobreach/stacked/issues -f title=hi",
+  "gh api graphql -f query='mutation { addComment(input:{}) { clientMutationId } }'",
   "sh -c 'gh pr create --base main'",
+  "(export GH_TOKEN=tok); gh pr edit 5 --body updated",
+  "export GH_TOKEN=tok && unset GH_TOKEN && gh pr edit 5 --body updated",
   "gh issue create --title bug",
 ])("blocks bare mutating gh commands and points to scripts/gh-sobreach.sh: %s", (command) => {
   const result = guard(command);
@@ -93,8 +100,13 @@ it.each([
 it.each([
   "gh pr merge 5 --squash",
   "GH_TOKEN=tok gh pr merge 5",
+  "gh api -X PUT repos/sobreach/stacked/pulls/5/merge",
+  "GH_TOKEN=tok gh api -X PUT repos/sobreach/stacked/pulls/5/merge",
+  "GH_TOKEN=tok gh api graphql -f query='mutation { mergePullRequest(input:{}) { clientMutationId } }'",
   "./scripts/gh-sobreach.sh pr merge 5",
+  "./scripts/gh-sobreach.sh -R sobreach/stacked pr merge 5",
   "sh scripts/gh-sobreach.sh pr merge 5",
+  "pnpm gh pr merge 5",
   "pnpm gh -- pr merge 5",
 ])("always blocks PR merges even with a token or wrapper: %s", (command) => {
   const result = guard(command);
@@ -106,8 +118,11 @@ it.each([
   "gh pr view 5 --json state",
   "gh pr list",
   "gh auth status",
+  "gh api user --jq .login",
+  "gh api graphql -f query='{ viewer { login } }'",
   "gh pr create --help",
   "./scripts/gh-sobreach.sh pr create --base main",
+  "pnpm gh pr edit 5 --body updated",
   "pnpm gh -- pr edit 5 --body updated",
   'GH_TOKEN="$(cat .git/sobreach-token)" gh pr create --base main',
   "env GH_TOKEN=tok gh pr edit 5 --body updated",
@@ -152,6 +167,21 @@ it("runs gh with the repo-local sobreach-token from root and linked worktrees", 
       const ok = spawnSync(script, ["pr", "create", "--base", "main"], { cwd, env, encoding: "utf8" });
       expect(ok.status, ok.stderr).toBe(0);
       expect(ok.stdout.trim()).toBe("token=test-sobreach-tok args=pr create --base main");
+    }
+
+    const stripped = spawnSync(script, ["--", "pr", "view", "5"], { cwd: worktree, env, encoding: "utf8" });
+    expect(stripped.status, stripped.stderr).toBe(0);
+    expect(stripped.stdout.trim()).toBe("token=test-sobreach-tok args=pr view 5");
+
+    for (const mergeArgs of [
+      ["pr", "merge", "5"],
+      ["-R", "sobreach/stacked", "pr", "merge", "5"],
+      ["--repo=sobreach/stacked", "pr", "merge", "5"],
+      ["api", "-X", "PUT", "repos/sobreach/stacked/pulls/5/merge"],
+    ]) {
+      const blocked = spawnSync(script, mergeArgs, { cwd: worktree, env, encoding: "utf8" });
+      expect(blocked.status, blocked.stderr).toBe(2);
+      expect(blocked.stderr).toContain("never merge");
     }
   } finally {
     rmSync(root, { recursive: true, force: true });

@@ -164,10 +164,11 @@ describe("Stacked", () => {
     click("Close");
     click("Skills");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "test" } });
-    const skillButtons = screen
-      .getAllByRole("button")
-      .filter((btn) => btn.classList.contains("skill"));
-    expect(skillButtons[0]?.textContent).toContain("/tdd");
+    const skillButtons = () =>
+      screen.getAllByRole("button").filter((btn) => btn.classList.contains("skill"));
+    expect(skillButtons()[0]?.textContent).toContain("/tdd");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "project" } });
+    expect(skillButtons()[0]?.textContent).toContain("/verify-app");
   });
 
   it("walks through commands and explains a selected prevention layer", () => {
