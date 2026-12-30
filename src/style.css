@@ -21,6 +21,7 @@
   --tint: light-dark(#dce4e9, #1c262e);
   --border: light-dark(#bdc8cf, #8eaac33b);
   --text: light-dark(#101921, #f4f4f1);
+  --wordmark: light-dark(#050f16, #edf3f5);
   --body: light-dark(#364a59, #c6d2dc);
   --muted: light-dark(#485e6f, #a0b4c1);
   --link: light-dark(#2b4559, #cedeea);
@@ -255,7 +256,7 @@ nav,
   position: absolute;
   inset: 0;
   clip-path: inset(0 -1px 7px);
-  background: var(--text);
+  background: var(--wordmark);
   mask: url("/brand/wordmark.svg") left top / 131px auto no-repeat;
 }
 .wordmark:after {
@@ -571,6 +572,7 @@ p {
 }
 .node {
   position: absolute;
+  gap: 0;
   transform: translate(-50%, -50%);
   width: calc(var(--unit) * 152);
   height: calc(var(--unit) * 115);
@@ -778,6 +780,18 @@ p {
   border-color: transparent;
   text-shadow: none;
   box-shadow: 0 0 0 1px #e39a55a6, 0 1px 10px #0008;
+}
+/* A dark surround separates keyboard focus from even the brightest ripple. */
+.node:focus-visible {
+  outline: none;
+}
+.node:focus-visible .node-label {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #080c10;
+}
+.node:focus-visible:not(.selected) .node-label {
+  background: #0b1219;
 }
 .pulse {
   --size: 6px;
@@ -1617,6 +1631,9 @@ dialog .snippet {
   }
   .layer:after {
     display: none;
+  }
+  .node.connect {
+    --reflection: 33;
   }
   .node.mini {
     --offset: calc(var(--unit) * 86);

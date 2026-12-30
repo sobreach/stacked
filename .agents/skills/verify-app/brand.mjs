@@ -50,7 +50,7 @@ function lowContrast({ ring, surface }) {
     const focused = document.activeElement;
     if (!focused || focused === document.body) return [];
     const name = focused.getAttribute("aria-label") ?? focused.textContent;
-    const target = ancestors(focused).find((node) => {
+    const target = [focused.querySelector(".node-label"), ...ancestors(focused)].filter(Boolean).find((node) => {
       const { outlineStyle, outlineWidth } = getComputedStyle(node);
       return outlineStyle !== "none" && parseFloat(outlineWidth) >= 2;
     });
@@ -65,6 +65,17 @@ function lowContrast({ ring, surface }) {
       const gap = parseFloat(outlineOffset) + 1;
       const y = top + height / 2;
       value = Math.min(ratio(color, sample(left - gap, y)), ratio(color, sample(right + gap, y)));
+    }
+    if (surface && focused.matches(".node[aria-pressed=true]")) {
+      const { left, right, top, bottom } = target.getBoundingClientRect();
+      const gap = parseFloat(outlineOffset) + 1;
+      const radius = parseFloat(getComputedStyle(target).borderRadius);
+      for (let x = left + radius; x < right - radius; x++) {
+        value = Math.min(value, ratio(color, sample(x, top - gap)), ratio(color, sample(x, bottom + gap)));
+      }
+      for (let y = top + radius; y < bottom - radius; y++) {
+        value = Math.min(value, ratio(color, sample(left - gap, y)), ratio(color, sample(right + gap, y)));
+      }
     }
     return value < 3 ? [`${name} focus ring ${value.toFixed(2)}`] : [];
   }
@@ -189,16 +200,6 @@ export async function checkBrand(url, temp) {
       }
       await button(colorScheme === "dark" ? "Light mode" : "Dark mode").waitFor();
       if (colorScheme === "light") await checkIcons(page, base);
-      await page.setViewportSize({ width: 1440, height: 960 });
-      await checkSelection(page, "Mac mini");
-      for (const name of ["Build", "Review"]) {
-        await button(name).click();
-        await checkSelection(page, name);
-      }
-      await button("Search").click();
-      await page.getByRole("textbox").fill("iphone");
-      await page.keyboard.press("Enter");
-      await checkSelection(page, "iPhone");
       const inspect = async (name) => {
         // Dialogs scroll independently, so page pixels only line up on the underlying views.
         const surface = (await page.getByRole("dialog").count()) ? null : await paintedSurface(page, true);
@@ -206,7 +207,11 @@ export async function checkBrand(url, temp) {
         const controls = await page.locator("button:enabled, input, textarea").count();
         for (let i = 0; i <= controls; i++) {
           await page.keyboard.press("Tab");
-          failures.push(...(await page.evaluate(lowContrast, { ring: true, surface })));
+          // A selected node can add a backing behind its ring to separate it from the reflection.
+          const selected = await page.locator(".node[aria-pressed=true]:focus-visible").count();
+          const painted = selected ? await paintedSurface(page, true) : surface;
+          failures.push(...(await page.evaluate(lowContrast, { ring: true, surface: painted })));
+          if (selected) await painted.dispose();
         }
         await surface?.dispose();
         assert.deepEqual([...new Set(failures)], [], `${name} in ${colorScheme}`);
@@ -216,6 +221,18 @@ export async function checkBrand(url, temp) {
           assert.ok(content <= width, `${name} is ${content}px wide at ${width}px`);
         }
       };
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await checkSelection(page, "Mac mini");
+      await inspect("Architecture with Mac mini");
+      await page.setViewportSize({ width: 1440, height: 960 });
+      for (const name of ["Build", "Review"]) {
+        await button(name).click();
+        await checkSelection(page, name);
+      }
+      await button("Search").click();
+      await page.getByRole("textbox").fill("iphone");
+      await page.keyboard.press("Enter");
+      await checkSelection(page, "iPhone");
       for (const view of views) {
         await page.locator("nav").getByRole("button", { name: view }).click();
         await inspect(view);

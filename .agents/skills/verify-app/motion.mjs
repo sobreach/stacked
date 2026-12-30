@@ -144,7 +144,13 @@ export async function checkMotion(url, temp) {
       await act("Add path", () => button("Add path").click());
       await act("Remove path", () => button("Remove Worktree 4").click());
       await act("Architecture", () => tab("Architecture").click());
-      await act("Node", () => button("Next node").click());
+      await page.waitForFunction(() => !document.querySelector("[inert]"));
+      const connect = button("T3 Connect");
+      const label = connect.getByText("T3 Connect", { exact: true });
+      const labelOffset = async () => (await label.boundingBox()).x - (await connect.boundingBox()).x;
+      const idle = await labelOffset();
+      await act("Node", () => connect.click());
+      assert.ok(Math.abs(await labelOffset() - idle) < 0.5, "A ripple moved the label");
       await act("Walkthrough", () => button("Play walkthrough").click());
       await checkSignals("The walkthrough");
       // A raw mouse click, because a locator would wait for the fade to end.
