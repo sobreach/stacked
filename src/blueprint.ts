@@ -363,10 +363,22 @@ const searchAliases: Partial<Record<SearchId, string>> = {
   "/verify-app": "Prove runtime behavior, readiness, feature cards, entry points, gotchas",
 };
 
-export function searchRank(query: string, id: SearchId, text: string) {
+function searchRank(query: string, id: SearchId, visible: string, extra = "") {
   const term = query.trim().toLowerCase();
-  if (text.toLowerCase().includes(term)) return 2;
-  return searchAliases[id]?.toLowerCase().includes(term) ? 1 : 0;
+  if (visible.toLowerCase().includes(term)) return 2;
+  return [extra, searchAliases[id]].join(" ").toLowerCase().includes(term) ? 1 : 0;
+}
+
+export function rankSearch<T>(
+  items: readonly T[],
+  query: string,
+  describe: (item: T) => [id: SearchId, visible: string, extra?: string],
+) {
+  return items
+    .map((item) => ({ item, rank: searchRank(query, ...describe(item)) }))
+    .filter(({ rank }) => rank > 0)
+    .sort((a, b) => b.rank - a.rank)
+    .map(({ item }) => item);
 }
 
 export const layers = [

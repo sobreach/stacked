@@ -153,6 +153,23 @@ describe("Stacked", () => {
     expect(screen.getByRole("button", match)).toBeTruthy();
   });
 
+  it("ranks visible matches ahead of hidden aliases in both search boxes", () => {
+    render(<App />);
+    click("Search");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "test" } });
+    const searchButtons = within(screen.getByRole("dialog"))
+      .getAllByRole("button")
+      .filter((btn) => btn.getAttribute("aria-label") !== "Close");
+    expect(searchButtons[0]?.textContent).toContain("/tdd");
+    click("Close");
+    click("Skills");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "test" } });
+    const skillButtons = screen
+      .getAllByRole("button")
+      .filter((btn) => btn.classList.contains("skill"));
+    expect(skillButtons[0]?.textContent).toContain("/tdd");
+  });
+
   it("walks through commands and explains a selected prevention layer", () => {
     render(<App />);
     click("Workflow");
