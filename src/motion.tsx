@@ -231,7 +231,6 @@ export function Pulse({
 export function crossfade(update: () => void) {
   const app = document.querySelector<HTMLElement>(".app")!;
   const old = app.cloneNode(true) as HTMLElement;
-  old.dataset.theme = document.documentElement.dataset.theme;
   leave(old, document.body, app.getBoundingClientRect(), "none", "--move");
   update();
 }

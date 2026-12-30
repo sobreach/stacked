@@ -13,10 +13,6 @@
   padding: 4px;
   width: fit-content;
   margin-bottom: 22px;
-  border-radius: 10px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
 }
 .tool-picker button {
   font-size: 13px;
