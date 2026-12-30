@@ -59,7 +59,7 @@ export function Snippet({ text }: { text: string }) {
       await navigator.clipboard.writeText(text);
       setStatus("Copied");
     } catch {
-      setStatus("Select text to copy");
+      setStatus("Select and copy the text");
     }
   }
   return (

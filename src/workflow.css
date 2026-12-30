@@ -526,8 +526,11 @@
     padding-left: 6px;
   }
 }
-/* The longest state, Human merge gate, stays on one line with its badge. */
 @media (max-width: 360px) {
+  .inspector .tool-links button:not(:only-child) {
+    padding-inline: 4px;
+    gap: 2px;
+  }
   .tool .pr-state h3 {
     font-size: 14px;
   }

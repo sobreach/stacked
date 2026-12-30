@@ -24,7 +24,7 @@ function branchName(ref: string) {
 
 function parsePush(command: string): Push | string {
   const usage =
-    "Enter one git push with a named remote and one explicit branch, such as git push origin feature.";
+    "Name a remote and one branch. Try git push origin feature.";
   if (/[\n\r]/.test(command)) return usage;
   // Allow simple quoted tokens only. The simulator accepts one literal push.
   const [git, push, ...parts] = command
@@ -44,14 +44,14 @@ function parsePush(command: string): Push | string {
   )
     return usage;
   if (flags.length > 1 || flags.some((flag) => !["--delete", "-d", "--force", "-f"].includes(flag))) {
-    return "Try one supported flag at a time. Use --force, -f, --delete or -d.";
+    return "Use one flag at a time. Try --force, -f, --delete or -d.";
   }
   const deletion = flags.includes("--delete") || flags.includes("-d");
   const [source, target, ...extra] = ref.split(":");
   if (!source || !branchName(source) || extra.length || (deletion && target !== undefined)) return usage;
   const destination = branchName(target ?? source);
   if (!destination || destination === "HEAD")
-    return "Specify a single destination branch, for example HEAD:main.";
+    return "Name the branch you’re pushing to. Try git push origin HEAD:feature.";
   return {
     destination,
     force: flags.includes("--force") || flags.includes("-f"),
@@ -64,25 +64,25 @@ function ruleset({ destination, force, deletion }: Push) {
   if (destination !== "main")
     return {
       title: "Outside this ruleset",
-      reason: `Only main is protected here. Other policies or credentials may still restrict ${destination}.`,
+      reason: `This rule only covers main. Other rules or permissions may still block a push to ${destination}.`,
     };
   if (deletion)
-    return { title: "Deletion blocked", reason: "The protected main branch cannot be deleted." };
+    return { title: "Deletion blocked", reason: "This rule blocks deletion of main." };
   if (force)
     return {
       title: "Force push blocked",
-      reason: "The ruleset forbids rewriting main with a force push.",
+      reason: "A force push could rewrite the history of main. This rule blocks it.",
     };
   return {
     title: "Direct push blocked",
-    reason: "Changes to main require a pull request and passing CI before the human merge gate.",
+    reason: "Open a pull request to change main. Automated checks must pass before a person decides whether to merge.",
   };
 }
 
 function hook(match: Push["match"]) {
   return match
-    ? `The local pre-git-guard.sh hook matches “${match}” in the push arguments.`
-    : "The command contains no branch or force pattern blocked by pre-git-guard.sh.";
+    ? `The local hook (pre-git-guard.sh) blocks this push because it found “${match}”.`
+    : "The local hook (pre-git-guard.sh) found no blocked branch or force flag.";
 }
 
 const samples = Object.values(presets)
@@ -99,7 +99,7 @@ export function PushTester() {
   const policy = push && ruleset(push);
   return (
     <>
-      <p>Edit a sample to compare the two protections. Commands stay in this browser and never run.</p>
+      <p>Edit a sample to compare the local check with GitHub’s rules. The command stays in this browser and never runs.</p>
       <div className="presets">
         {Object.entries(presets).map(([label, text]) => (
           <button key={label} aria-pressed={command === text} onClick={() => setCommand(text)}>
@@ -120,7 +120,7 @@ export function PushTester() {
       <div aria-live="polite" className="verdicts">
         {!push || !policy ? (
           <div className="unknown enter">
-            <h3>Cannot determine verdicts</h3>
+            <h3>Can’t check this command</h3>
             <p>{typeof result === "string" && result}</p>
           </div>
         ) : (
@@ -134,7 +134,7 @@ export function PushTester() {
               <p>
                 <Steady text={hook(match)} among={hookReasons} />
               </p>
-              <small>Local · Configured Claude Code only</small>
+              <small>Local · Only where Claude Code has this hook</small>
             </section>
             <section aria-label="GitHub Ruleset">
               <h4>

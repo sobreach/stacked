@@ -45,7 +45,7 @@ describe("Stacked", () => {
 
   it("uses only the Stacked name on every page", () => {
     render(<App />);
-    for (const page of ["Architecture", "Workflow", "Skill library", "Setup guide"]) {
+    for (const page of ["Architecture", "Workflow", "Skills", "Setup guide"]) {
       click(page);
       expect(document.body.innerHTML).not.toMatch(/stack atlas/i);
     }
@@ -84,43 +84,61 @@ describe("Stacked", () => {
     render(<App />);
     click("Play walkthrough");
     act(() => vi.advanceTimersByTime(7500));
-    expect(screen.getByRole("heading", { name: "iPhone" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Phone" })).toBeTruthy();
     click("Pause walkthrough");
     act(() => vi.advanceTimersByTime(15000));
     expect(screen.getByText("Step 2 of 7")).toBeTruthy();
     click("Resume walkthrough");
     for (let i = 0; i < 5; i++) act(() => vi.advanceTimersByTime(7500));
-    expect(screen.getByText(/A human makes the merge decision/)).toBeTruthy();
+    expect(screen.getByText(/I decide whether to merge/)).toBeTruthy();
     click("Finish walkthrough");
-    expect(screen.getByText("Node details")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Details" })).toBeTruthy();
   });
 
-  it("finds a node from the search shortcut, even from a different page", () => {
+  it.each([
+    ["iphone", "Phone"],
+    ["Phone", "Phone"],
+    ["mac mini", "Desktop"],
+    ["Desktop", "Desktop"],
+    ["skill library", "Skills"],
+  ])("finds %s from another page and opens %s", (query, label) => {
     render(<App />);
     click("Workflow");
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = screen.getByRole("textbox");
     expect(document.activeElement).toBe(input);
-    fireEvent.change(input, { target: { value: "iphone" } });
+    fireEvent.change(input, { target: { value: query } });
     fireEvent.keyDown(input, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /iPhone/ }));
-    click(/iPhone/);
+    const result = within(screen.getByRole("dialog")).getByRole("button", {
+      name: new RegExp("^" + label),
+    });
+    expect(document.activeElement).toBe(result);
+    fireEvent.click(result);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("heading", { name: "iPhone" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: label })).toBeTruthy();
   });
 
   it("combines group and text filters and opens the relevant skill", () => {
     render(<App />);
-    click("Skill library");
+    click("Skills");
     click("Support");
     const filter = screen.getByRole("searchbox");
     fireEvent.change(filter, { target: { value: "verify-app" } });
     expect(screen.getByText(/No matching skills/)).toBeTruthy();
     click("All skills");
     click(/verify-app/);
-    expect(within(screen.getByRole("dialog")).getByText(/capture the result/)).toBeTruthy();
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("heading", { name: "Test the running app" })).toBeTruthy();
     click("Close");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("finds a renamed skill by its earlier technical title", () => {
+    render(<App />);
+    click("Skills");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "cross-provider review" } });
+    click(/sol loop/);
+    expect(screen.getByRole("dialog", { name: "sol loop" })).toBeTruthy();
   });
 
   it("walks through commands and explains a selected prevention layer", () => {

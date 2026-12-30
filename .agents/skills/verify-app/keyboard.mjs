@@ -24,8 +24,8 @@ export async function checkKeyboard(url, temp) {
     console.log("Enter opened /verify-app, Close stayed focused until Escape.");
 
     await button("Workflow").click();
-    await button("PR pushback").click();
-    await focused(page.getByRole("heading", { name: "PR pushback" }));
+    await button("Review feedback").click();
+    await focused(page.getByRole("heading", { name: "Review feedback" }));
     await press("Tab");
     await focused(button("Reset"));
     for (const [action, status] of [
@@ -35,7 +35,7 @@ export async function checkKeyboard(url, temp) {
       ["Fail checks", "CI failed"],
       ["Submit another fix", "Fix submitted"],
       ["Start checks", "CI running"],
-      ["Pass checks", "Human merge gate"],
+      ["Pass checks", "Merge decision"],
     ]) {
       await press("Tab");
       if (action === "Fail checks") {

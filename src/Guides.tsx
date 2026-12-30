@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, ChevronRight, Search } from "lucide-react";
 import { Terminal } from "./Icons";
-import { phases, skillGroups, skills } from "./blueprint";
+import { matchesSearch, phases, skillGroups, skills } from "./blueprint";
 import { ToolLinks, type OpenTool } from "./Workflow";
 import { Modal, Progress, Snippet } from "./Common";
 import { animate, Flow } from "./motion";
@@ -24,9 +24,7 @@ export function Library({ open }: { open: (item: Skill) => void }) {
   const [filter, setFilter] = useState(-1);
   const [query, setQuery] = useState("");
   const matches = skills.filter(
-    (skill) =>
-      (filter === -1 || skill[1] === filter) &&
-      skill.join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+    (skill) => (filter === -1 || skill[1] === filter) && matchesSearch(query, skill),
   );
   return (
     <>
@@ -60,7 +58,7 @@ export function Library({ open }: { open: (item: Skill) => void }) {
           </button>
         ))}
       </Flow>
-      {!matches.length && <p className="enter">No matching skills. Try a different name or group.</p>}
+      {!matches.length && <p className="enter">No matching skills. Try a different search or group.</p>}
     </>
   );
 }

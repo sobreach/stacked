@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
-const views = ["Architecture", "Workflow", "Skill library", "Setup guide"];
-const tools = ["Worktree ports", "Push tester", "PR pushback"];
+const views = ["Architecture", "Workflow", "Skills", "Setup guide"];
+const tools = ["Worktree ports", "Push tester", "Review feedback"];
 const widths = [320, 390, 768, 1440];
 
 // Keep layout, layers and backgrounds intact while exposing the pixels behind the text.
@@ -120,7 +120,7 @@ async function checkSelection(page, selected) {
   assert.equal(await current.count(), 1);
   assert.equal(await current.getAttribute("aria-label"), selected);
   await page.getByRole("heading", { name: selected, exact: true }).waitFor();
-  const nodes = ["Mac mini", "Build", "Review", "iPhone"];
+  const nodes = ["Desktop", "Build", "Review", "Phone"];
   const regions = await Promise.all(nodes.map((name) =>
     page.getByRole("button", { name, exact: true }).boundingBox(),
   ));
@@ -226,8 +226,8 @@ export async function checkBrand(url, temp) {
         }
       };
       await page.setViewportSize({ width: 1440, height: 960 });
-      await checkSelection(page, "Mac mini");
-      await inspect("Architecture with Mac mini");
+      await checkSelection(page, "Desktop");
+      await inspect("Architecture with Desktop");
       await page.setViewportSize({ width: 1440, height: 960 });
       for (const name of ["Build", "Review"]) {
         await button(name).click();
@@ -236,7 +236,7 @@ export async function checkBrand(url, temp) {
       await button("Search").click();
       await page.getByRole("textbox").fill("iphone");
       await page.keyboard.press("Enter");
-      await checkSelection(page, "iPhone");
+      await checkSelection(page, "Phone");
       for (const view of views) {
         await page.locator("nav").getByRole("button", { name: view }).click();
         await inspect(view);
@@ -259,7 +259,7 @@ export async function checkBrand(url, temp) {
       await inspect("Search window");
       await page.getByRole("textbox").fill("verify-app");
       await page.keyboard.press("Enter");
-      await page.getByRole("heading", { name: "Prove runtime behavior" }).waitFor();
+      await page.getByRole("heading", { name: "Test the running app" }).waitFor();
       await inspect("Skill window");
       assert.deepEqual(broken, [], `Broken network requests in ${colorScheme}`);
       await page.close();

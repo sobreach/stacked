@@ -346,7 +346,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
         <aside ref={inspector} className="panel inspector">
           <div className="inspector-head">
             <Scan />
-            <h2>{tour ? `Step ${index + 1} of ${nodeIds.length}` : "Node details"}</h2>
+            <h2>{tour ? `Step ${index + 1} of ${nodeIds.length}` : "Details"}</h2>
             <button
               className="icon"
               aria-label="Previous node"

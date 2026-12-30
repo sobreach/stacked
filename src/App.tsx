@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
-import { nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
+import { matchesSearch, nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
 import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
@@ -64,7 +64,7 @@ export function App() {
       },
     })),
     ...skills.map((item) => ({ name: item[0], type: item[2], go: () => open(item) })),
-  ].filter(({ name, type }) => (name + " " + type).toLowerCase().includes(query.toLowerCase().trim()));
+  ].filter(({ name, type }) => matchesSearch(query, [name, type]));
   return (
     <div className="app" data-theme={dark ? "dark" : "light"}>
       <header>
@@ -151,8 +151,8 @@ export function App() {
             <Search />
             <input
               ref={searchInput}
-              placeholder="Search pages, nodes, and skills"
-              aria-label="Search pages, nodes, and skills"
+              placeholder="Search pages, map and skills"
+              aria-label="Search pages, map and skills"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />

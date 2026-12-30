@@ -17,7 +17,7 @@ In T3, call `preview_status` first. Use `preview_open` with the printed port as 
 
 Wait for `Doctor passed`. The launcher checks the run header and byte-compares the served HTML and JavaScript with this build. To recheck identity, run `curl -fsSI "$URL"` with URL set to the printed loopback URL. Require HTTP 200 and a matching X-Stacked-Run value.
 
-Take a fresh `preview_snapshot`. Require the `Stacked · SoBreach` title, System architecture heading, Mac mini details with `t3 up`, and working Workflow navigation. Check for load and runtime errors. A listener alone is insufficient. If identity or readiness fails, capture the failure and clean up before retrying.
+Take a fresh `preview_snapshot`. Require the `Stacked · SoBreach` title, System architecture heading, Desktop selected with a Mac mini description and `t3 up`, and working Workflow navigation. Check for load and runtime errors. A listener alone is insufficient. If identity or readiness fails, capture the failure and clean up before retrying.
 
 ## Drive
 

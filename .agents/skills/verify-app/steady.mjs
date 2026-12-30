@@ -52,14 +52,14 @@ export async function checkSteady(url, temp) {
     };
     const open = (name) => page.locator("nav").getByRole("button", { name }).click();
 
-    await all("Laptop", "iPhone", "T3 Connect", "Mac mini", "Build", "Debug", "Review");
+    await all("Laptop", "Phone", "T3 Connect", "Desktop", "Build", "Debug", "Review");
     await all("Play walkthrough", ...Array(6).fill("Next node"), "Finish walkthrough");
     await open("Workflow");
     await all(...Array(5).fill("Next step"), "Start over");
     for (const layer of await page.locator(".pyramid button").allInnerTexts()) await press(layer);
     await press("Push tester");
     await all("Feature", "Main", "Master", "Force feature", "Force main", "Delete main");
-    await press("PR pushback");
+    await press("Review feedback");
     await all("Request changes", "Submit fix", "Start checks", "Fail checks", "Submit another fix");
     await all("Start checks", "Pass checks", "Request changes", "Request changes again", "Reset");
     await page.close();

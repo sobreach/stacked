@@ -7,7 +7,7 @@ Start with the [launch and doctor](../../SKILL.md). Use the isolated URL and a f
 1. [Architecture](architecture.md) covers the map, controls, walkthrough and node selection.
 2. [Worktree ports](ports.md) checks native reference results, collisions and duplicates.
 3. [Push tester](push.md) compares two protections and rejects unsupported input.
-4. [Workflow and PR pushback](review.md) follows the commands, prevention layers and review lifecycle.
+4. [Workflow and Review feedback](review.md) follows the commands, prevention layers and review lifecycle.
 5. [Library, search and setup](reference.md) checks both search surfaces, preferences and saved setup progress.
 
 ## Driving and proof

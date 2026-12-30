@@ -14,37 +14,37 @@ import {
 const phases = {
   ready: {
     label: "Ready for review",
-    help: "A reviewer wants a higher contrast theme. Request changes to put the pull request on hold.",
+    help: "A reviewer asks for more contrast. Request changes to put the pull request back in draft and pause the automated checks (CI).",
     ci: "CI pending",
     step: 0,
   },
   draft: {
     label: "WIP draft",
-    help: "The draft keeps its WIP prefix until you submit the fix. Any earlier check results are cleared.",
+    help: "WIP means work in progress. Even a question about the code can send a pull request back to draft. Old checks no longer count. Submit a fix to clear the prefix.",
     ci: "CI paused",
     step: 1,
   },
   fixed: {
     label: "Fix submitted",
-    help: "The title is restored. Start a fresh check run for the updated revision.",
+    help: "The original title is back. Run the checks again on the new code.",
     ci: "CI pending",
     step: 2,
   },
   running: {
     label: "CI running",
-    help: "Choose the outcome of the simulated checks. New feedback will cancel this run.",
+    help: "Choose how the checks turn out. Requesting changes now cancels this run.",
     ci: "In progress",
     step: 3,
   },
   failed: {
     label: "CI failed",
-    help: "The contrast test failed. Submit another fix before you can run checks again.",
+    help: "The text still fails the contrast test. Submit another fix, then run the checks again.",
     ci: "Failed",
     step: 3,
   },
   gate: {
-    label: "Human merge gate",
-    help: "The current revision passed. The pull request stays open for a human decision. New feedback returns it to draft.",
+    label: "Merge decision",
+    help: "Checks passed. The pull request stays open until a person decides whether to merge it. New feedback sends it back to draft.",
     ci: "CI passed",
     step: 4,
   },
@@ -71,7 +71,7 @@ const steps = [
   ["Draft", MessageSquare],
   ["Fix", GitCommitHorizontal],
   ["Checks", FlaskConical],
-  ["Human gate", UserCheck],
+  ["Decision", UserCheck],
 ] as const;
 
 export function Pushback() {
