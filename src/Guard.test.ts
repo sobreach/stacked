@@ -71,6 +71,7 @@ it.each([
   "git push --force origin feature",
   "git push -f origin feature",
   "git push origin --delete main",
+  'OUT="$(git push origin main)"',
 ])("still rejects protected pushes: %s", (command) => {
   const result = guard(command);
   expect(result.status).toBe(2);
@@ -118,6 +119,7 @@ it.each([
   "sh scripts/gh-sobreach.sh pr merge 5",
   "pnpm gh pr merge 5",
   "pnpm gh -- pr merge 5",
+  'OUT="$(gh pr merge 5)"',
 ])("always blocks PR merges even with a token or wrapper: %s", (command) => {
   const result = guard(command);
   expect(result.status, result.stderr).toBe(2);

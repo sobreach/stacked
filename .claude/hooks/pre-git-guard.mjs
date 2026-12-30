@@ -153,23 +153,23 @@ function visit(node, state) {
         const val = assignmentTokenValue(part);
         if (val === "") state.hasToken = false;
       }
-      return;
+    } else {
+      const args = node.suffix.filter((part) => part.type === "Word").map(wordArgValue);
+      if (
+        node.name.value === "unset" &&
+        args.some((arg) => arg === "GH_TOKEN" || arg === "GITHUB_TOKEN")
+      ) {
+        state.hasToken = false;
+      } else {
+        let cmdHasToken = state.hasToken;
+        for (const part of node.prefix ?? []) {
+          if (part.type !== "Assignment") continue;
+          const val = assignmentTokenValue(part);
+          if (val !== null) cmdHasToken = val.length > 0;
+        }
+        checkCommand([node.name.value, ...args], cmdHasToken);
+      }
     }
-    const args = node.suffix.filter((part) => part.type === "Word").map(wordArgValue);
-    if (
-      node.name.value === "unset" &&
-      args.some((arg) => arg === "GH_TOKEN" || arg === "GITHUB_TOKEN")
-    ) {
-      state.hasToken = false;
-      return;
-    }
-    let cmdHasToken = state.hasToken;
-    for (const part of node.prefix ?? []) {
-      if (part.type !== "Assignment") continue;
-      const val = assignmentTokenValue(part);
-      if (val !== null) cmdHasToken = val.length > 0;
-    }
-    checkCommand([node.name.value, ...args], cmdHasToken);
   }
   parser.forEachChild(node, (child) => visit(child, state));
 }
