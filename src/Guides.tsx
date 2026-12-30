@@ -3,20 +3,20 @@ import { ArrowUpRight, Check, ChevronRight, Search } from "lucide-react";
 import { Terminal } from "./Icons";
 import { rankSearch, phases, skillGroups, skills } from "./blueprint";
 import { ToolLinks, type OpenTool } from "./Workflow";
-import { Modal, Progress, Snippet } from "./Common";
+import { Progress, Snippet } from "./Common";
 import { animate, Flow } from "./motion";
 
 type Skill = (typeof skills)[number];
 
-export function SkillDetails({ skill, close }: { skill: Skill; close: () => void }) {
+export function SkillDetails({ skill }: { skill: Skill }) {
   return (
-    <Modal title={skill[0]} close={close}>
+    <>
       <h4>{skillGroups[skill[1]]}</h4>
       <h2>{skill[2]}</h2>
       <p>{skill[3]}</p>
       <Snippet text={skill[0]} />
       <div className="source">Source · {skill[4]}</div>
-    </Modal>
+    </>
   );
 }
 

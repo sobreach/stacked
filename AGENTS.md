@@ -20,6 +20,7 @@
 | No direct `main`/`master`, force pushes, PR merges, or GitHub writes outside the wrapper, even with a token (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts` |
 | Strict types, zero warnings, no unused exports/types | `tsc --noEmit`, `oxlint --deny-warnings`, `knip` |
 | Search Enter opens one result; Escape closes it; visible matches outrank hidden aliases in Search & Skills | Native form `onSubmit`, `rankSearch` (`src/blueprint.ts`), `.oxlintrc.json`, `App.test.tsx`, `keyboard.mjs` |
+| Only one window is open at a time | `Shown` (`src/App.tsx`), `react/forbid-elements`, `App.test.tsx` |
 | Tab reaches next review action across states | `FocusHeading`, `keyboard.mjs` |
 | GitHub Pages `/stacked/` base & assets load with zero 4xx/5xx | `vite.config.ts`, `serve.mjs --keyboard`, `brand.mjs` |
 | First paint honors dark default or saved theme; amber tracks active node | `index.html`, `src/theme.ts`, `App.test.tsx`, `brand.mjs` |
