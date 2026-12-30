@@ -63,6 +63,38 @@ function strays() {
   return { seen, furthest };
 }
 
+// Chrome can report the right signal coordinates while painting the dots at the top edge.
+// Sample the first trip before pausing or seeking any animations.
+async function checkSignalPaint(page) {
+  await page.reload();
+  await page.waitForFunction(() => {
+    const head = document.querySelector(".pulse.head");
+    return head && Number(getComputedStyle(head).opacity) === 1;
+  });
+  const stage = await page.locator(".stage").boundingBox();
+  const clip = {
+    x: Math.floor(stage.x + stage.width * 0.25),
+    y: Math.floor(stage.y) - 1,
+    width: Math.ceil(stage.width * 0.3),
+    height: 8,
+  };
+  const capture = await page.screenshot({ clip, scale: "css" });
+  const brightest = await page.evaluate(async (encoded) => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + encoded;
+    await image.decode();
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, image.width, image.height);
+    let peak = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      peak = Math.max(peak, Math.min(data[i], data[i + 1], data[i + 2]));
+    }
+    return peak;
+  }, capture.toString("base64"));
+  assert.ok(brightest < 128, `White signal above T3 Connect on reload (brightness ${brightest})`);
+}
+
 /** Drives every animated surface, with and without reduced motion. */
 export async function checkMotion(url, open) {
   for (const reducedMotion of /** @type {const} */ (["no-preference", "reduce"])) {
@@ -88,10 +120,12 @@ export async function checkMotion(url, open) {
 
     const checkSignals = async (name) => {
       if (reduced) return;
+      await page.waitForFunction(() => document.querySelector(".pulse")?.getAnimations().length);
       const { seen, furthest } = await page.evaluate(strays);
       assert.ok(seen, `${name} sends no signals`);
       assert.ok(furthest <= 3, `${name} sends signals ${furthest}px off their lines`);
     };
+    if (!reduced) await checkSignalPaint(page);
     await checkSignals("The map");
     if (!reduced) {
       await page.setViewportSize({ width: 390, height: 575 });
@@ -105,7 +139,6 @@ export async function checkMotion(url, open) {
         ),
       );
       await map.scrollIntoViewIfNeeded();
-      await page.waitForFunction(() => document.querySelector(".pulse")?.getAnimations().length);
       await page.setViewportSize({ width: 1440, height: 960 });
       await checkSignals("The returning map");
     }
