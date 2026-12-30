@@ -25,6 +25,18 @@ export async function checkKeyboard(url, temp) {
       console.log(`Enter on "${query}" opened ${command}, Close stayed focused until Escape.`);
     }
 
+    await button("Watch the film").focus();
+    await press("Enter");
+    const film = page.getByRole("dialog", { name: "Below the waterline", exact: true });
+    await page.waitForFunction(() => document.querySelector("video")?.currentTime > 0.5);
+    await focused(film.getByRole("button", { name: "Close" }));
+    const video = await page.locator("video").elementHandle();
+    await press("Escape");
+    await film.waitFor({ state: "hidden" });
+    await page.waitForFunction((element) => element.paused, video);
+    await focused(button("Watch the film"));
+    console.log("Enter on Watch the film played it. Escape stopped it and returned to the button.");
+
     await button("Workflow").click();
     await button("Review feedback").click();
     await focused(page.getByRole("heading", { name: "Review feedback" }));

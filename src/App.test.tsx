@@ -51,6 +51,15 @@ describe("Stacked", () => {
     }
   });
 
+  it("stops the film when search opens over it", () => {
+    render(<App />);
+    click("Watch the film");
+    expect(document.querySelector("video")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Search Stacked" })).toBeTruthy();
+    expect(document.querySelector("video")).toBeNull();
+  });
+
   it("opens search as Search Stacked", () => {
     render(<App />);
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });

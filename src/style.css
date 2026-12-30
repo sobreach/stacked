@@ -154,7 +154,8 @@ button:disabled {
   opacity: 1;
 }
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+video:focus-visible {
   outline: 3px solid var(--link);
   outline-offset: 3px;
 }
@@ -470,6 +471,8 @@ p {
   position: absolute;
   right: 0;
   top: 18px;
+  display: flex;
+  gap: 10px;
 }
 .tour svg {
   width: 15px;
@@ -1350,6 +1353,28 @@ dialog::backdrop {
   background: #050f1699;
   backdrop-filter: blur(4px);
 }
+dialog:has(video) {
+  /* Leaves room for the title and note above and below the picture. */
+  width: min(1120px, 94vw, (100vh - 200px) * 16 / 9);
+}
+.dialog-content:has(video) {
+  padding: 16px 20px 20px;
+}
+.dialog-content:has(video) h2 {
+  margin: 0 50px 16px 0;
+  font-size: 22px;
+}
+dialog video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #050f16;
+  border-radius: 6px;
+}
+dialog video + p {
+  margin-top: 14px;
+  font-size: 14px;
+}
 dialog .close {
   position: absolute;
   right: 15px;
@@ -1506,6 +1531,10 @@ dialog .snippet {
   .heading p {
     max-width: 60vw;
   }
+  /* Two buttons share this row. */
+  .heading:has(+ .tour) p {
+    max-width: calc(100% - 360px);
+  }
   .workspace {
     grid-template-columns: 1fr;
   }
@@ -1577,6 +1606,8 @@ dialog .snippet {
   }
   .tour {
     top: 8px;
+  }
+  .tour button {
     height: 40px;
     padding: 0 13px;
     font-size: 13px;
@@ -1657,6 +1688,7 @@ dialog .snippet {
     gap: 4px;
     flex-direction: column;
   }
+  .heading:has(+ .tour) p,
   .heading p {
     max-width: none;
     font-size: 14px;
@@ -1811,6 +1843,12 @@ dialog .snippet {
   }
 }
 @media (max-width: 365px) {
+  .tour {
+    gap: 8px;
+  }
+  .tour button {
+    padding: 0 7px;
+  }
   .wordmark {
     width: 26px;
   }

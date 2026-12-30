@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDot,
+  Clapperboard,
   Expand,
   Focus,
   Minimize,
@@ -289,8 +290,9 @@ type Props = {
   selected: NodeId;
   select: (id: NodeId) => void;
   openGuide: (phase: number) => void;
+  watch: () => void;
 };
-export function Architecture({ selected, select, openGuide, openTool }: Props) {
+export function Architecture({ selected, select, openGuide, openTool, watch }: Props) {
   const [tour, setTour] = useState(false);
   const [playing, setPlaying] = useState(false);
   const index = nodeIds.indexOf(selected);
@@ -325,13 +327,19 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
   const icons = [Machine, Service, selected === "mini" ? Power : CircleDot];
   return (
     <>
-      <button className="primary tour" onClick={toggleTour}>
-        {tour ? <X /> : <Play fill="currentColor" />}
-        <Steady
-          text={tour ? "End walkthrough" : "Play walkthrough"}
-          among={["End walkthrough", "Play walkthrough"]}
-        />
-      </button>
+      <div className="tour">
+        <button className="outline" onClick={watch}>
+          <Clapperboard />
+          Watch the film
+        </button>
+        <button className="primary" onClick={toggleTour}>
+          {tour ? <X /> : <Play fill="currentColor" />}
+          <Steady
+            text={tour ? "End walkthrough" : "Play walkthrough"}
+            among={["End walkthrough", "Play walkthrough"]}
+          />
+        </button>
+      </div>
       <div className="workspace">
         <Diagram
           key={String(playing)}

@@ -5,6 +5,7 @@ import { rankSearch, nodes, nodeIds, pages, skills, type NodeId, type Page } fro
 import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
+import { Film } from "./Film";
 import { Modal } from "./Common";
 import { Marker, Swap } from "./motion";
 import { useTheme } from "./theme";
@@ -22,6 +23,7 @@ export function App() {
   const [searching, search] = useState(false);
   const [query, setQuery] = useState("");
   const [skill, open] = useState<Skill | null>(null);
+  const [watching, watch] = useState(false);
   const firstResult = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   function showSearch() {
@@ -33,6 +35,7 @@ export function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         open(null);
+        watch(false);
         setQuery("");
         search(true);
       }
@@ -127,6 +130,7 @@ export function App() {
               openTool={openTool}
               selected={selected}
               select={select}
+              watch={() => watch(true)}
               openGuide={(i) => {
                 choose(i);
                 navigate("setup");
@@ -193,6 +197,7 @@ export function App() {
           </div>
         </Modal>
       )}
+      {watching && <Film close={() => watch(false)} />}
       {skill && <SkillDetails skill={skill} close={() => open(null)} />}
     </div>
   );

@@ -49,6 +49,8 @@ function lowContrast({ ring, surface, introOnly }) {
   if (ring) {
     const focused = document.activeElement;
     if (!focused || focused === document.body) return [];
+    // The browser draws its own ring on each control inside the player.
+    if (focused.matches("video:not(:focus)")) return [];
     const name = focused.getAttribute("aria-label") ?? focused.textContent;
     const target = [focused.querySelector(".node-label"), ...ancestors(focused)].filter(Boolean).find((node) => {
       const { outlineStyle, outlineWidth } = getComputedStyle(node);
@@ -220,9 +222,11 @@ export async function checkBrand(url, temp) {
         await surface?.dispose();
         assert.deepEqual([...new Set(failures)], [], `${name} in ${colorScheme}`);
         for (const width of widths) {
-          await page.setViewportSize({ width, height: 900 });
+          // Leave room for a 15px scrollbar, which Chrome hides here.
+          const room = width - 15;
+          await page.setViewportSize({ width: room, height: 900 });
           const content = await page.evaluate(() => document.documentElement.scrollWidth);
-          assert.ok(content <= width, `${name} is ${content}px wide at ${width}px`);
+          assert.ok(content <= room, `${name} is ${content}px wide with ${room}px of a ${width}px window`);
         }
       };
       await page.setViewportSize({ width: 1440, height: 960 });
@@ -255,6 +259,10 @@ export async function checkBrand(url, temp) {
           await inspect(tool);
         }
       }
+      await page.locator("nav").getByRole("button", { name: "Architecture" }).click();
+      await button("Watch the film").click();
+      await inspect("Film window");
+      await button("Close").click();
       await button("Search").click();
       await inspect("Search window");
       await page.getByRole("textbox").fill("verify-app");
