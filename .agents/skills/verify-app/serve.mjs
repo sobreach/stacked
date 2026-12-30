@@ -68,14 +68,14 @@ try {
   if (keyboard) {
     record(ready);
     process.env.TMPDIR = resolve(temp);
+    const { withChrome } = await import("./browser.mjs");
     const { checkKeyboard } = await import("./keyboard.mjs");
-    await checkKeyboard(url, process.env.TMPDIR);
     const { checkBrand } = await import("./brand.mjs");
-    await checkBrand(url, process.env.TMPDIR);
     const { checkMotion } = await import("./motion.mjs");
-    await checkMotion(url, process.env.TMPDIR);
     const { checkSteady } = await import("./steady.mjs");
-    await checkSteady(url, process.env.TMPDIR);
+    await withChrome(process.env.TMPDIR, async (open) => {
+      for (const check of [checkKeyboard, checkBrand, checkMotion, checkSteady]) await check(url, open);
+    });
   } else {
     const stopped = new Promise((stop) => process.once("SIGINT", stop));
     record(`${ready}\nStop with Ctrl-C after closing your preview tab.`);

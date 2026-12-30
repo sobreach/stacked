@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
 
 const colours = ["color", "backgroundColor", "borderColor"];
 const sides = ["Top", "Right", "Bottom", "Left"].map((side) => `border${side}Color`);
@@ -65,108 +64,99 @@ function strays() {
 }
 
 /** Drives every animated surface, with and without reduced motion. */
-export async function checkMotion(url, temp) {
-  const browser = await chromium.launch({
-    channel: "chrome",
-    env: { ...process.env, HOME: temp, TMPDIR: temp },
-  });
-  try {
-    for (const reducedMotion of /** @type {const} */ (["no-preference", "reduce"])) {
-      const page = await browser.newPage({ reducedMotion, colorScheme: "light" });
-      page.setDefaultTimeout(3000);
-      await page.goto(url);
-      const reduced = reducedMotion === "reduce";
-      const button = (name) => page.getByRole("button", { name, exact: true });
-      const tab = (name) => page.locator("nav").getByRole("button", { name });
-      const act = async (name, action) => {
-        await action();
-        const now = await page.evaluate(observe);
-        const layout = now.properties.filter((property) => !allowed.includes(property));
-        assert.deepEqual(layout, [], `${name} animates layout or paint`);
-        if (reduced) {
-          assert.equal(now.running, 0, `${name} still animates with reduced motion`);
-          assert.equal(now.leaving, 0, `${name} leaves old content with reduced motion`);
-          assert.ok(now.marker <= 1, `${name} leaves the marker ${now.marker}px from its tab`);
-        }
-        return now;
-      };
-      await tab("Architecture").waitFor();
-      await act("Load", () => page.waitForTimeout(100));
-
-      const checkSignals = async (name) => {
-        if (reduced) return;
-        const { seen, furthest } = await page.evaluate(strays);
-        assert.ok(seen, `${name} sends no signals`);
-        assert.ok(furthest <= 3, `${name} sends signals ${furthest}px off their lines`);
-      };
-      await checkSignals("The map");
-      if (!reduced) {
-        await page.setViewportSize({ width: 390, height: 575 });
-        await page.mouse.move(100, 350);
-        await page.mouse.wheel(0, 1600);
-        const map = page.locator(".diagram");
-        await page.waitForFunction(() => document.querySelector(".diagram").getBoundingClientRect().bottom < 0);
-        await page.waitForFunction(() =>
-          !document.querySelector(".diagram").getAnimations({ subtree: true }).some(
-            (animation) => animation.playState === "running" && animation.effect.getTiming().iterations === Infinity,
-          ),
-        );
-        await map.scrollIntoViewIfNeeded();
-        await page.waitForFunction(() => document.querySelector(".pulse")?.getAnimations().length);
-        await page.setViewportSize({ width: 1440, height: 960 });
-        await checkSignals("The returning map");
+export async function checkMotion(url, open) {
+  for (const reducedMotion of /** @type {const} */ (["no-preference", "reduce"])) {
+    const page = await open({ reducedMotion, colorScheme: "light" });
+    await page.goto(url);
+    const reduced = reducedMotion === "reduce";
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const tab = (name) => page.locator("nav").getByRole("button", { name });
+    const act = async (name, action) => {
+      await action();
+      const now = await page.evaluate(observe);
+      const layout = now.properties.filter((property) => !allowed.includes(property));
+      assert.deepEqual(layout, [], `${name} animates layout or paint`);
+      if (reduced) {
+        assert.equal(now.running, 0, `${name} still animates with reduced motion`);
+        assert.equal(now.leaving, 0, `${name} leaves old content with reduced motion`);
+        assert.ok(now.marker <= 1, `${name} leaves the marker ${now.marker}px from its tab`);
       }
+      return now;
+    };
+    await tab("Architecture").waitFor();
+    await act("Load", () => page.waitForTimeout(100));
 
-      const slide = await act("Page change", () => tab("Setup guide").click());
-      if (!reduced) assert.ok(slide.marker > 1, "The marker snaps to its tab");
-      await page.waitForFunction(() => !document.querySelector("[inert]"));
-      await page.waitForTimeout(reduced ? 0 : 600);
-      const rest = await page.evaluate(observe);
-      assert.ok(rest.marker <= 1, `The marker rests ${rest.marker}px from its tab`);
-      assert.equal(
-        await page.getByRole("heading", { level: 1 }).count(),
-        1,
-        "One page stays after a change",
+    const checkSignals = async (name) => {
+      if (reduced) return;
+      const { seen, furthest } = await page.evaluate(strays);
+      assert.ok(seen, `${name} sends no signals`);
+      assert.ok(furthest <= 3, `${name} sends signals ${furthest}px off their lines`);
+    };
+    await checkSignals("The map");
+    if (!reduced) {
+      await page.setViewportSize({ width: 390, height: 575 });
+      await page.mouse.move(100, 350);
+      await page.mouse.wheel(0, 1600);
+      const map = page.locator(".diagram");
+      await page.waitForFunction(() => document.querySelector(".diagram").getBoundingClientRect().bottom < 0);
+      await page.waitForFunction(() =>
+        !document.querySelector(".diagram").getAnimations({ subtree: true }).some(
+          (animation) => animation.playState === "running" && animation.effect.getTiming().iterations === Infinity,
+        ),
       );
-
-      await act("Checkbox", () => page.getByRole("checkbox").first().check());
-      await act("Phase", () => button("Next phase").click());
-      await act("Skills", () => tab("Skills").click());
-      await act("Filter", () => button("Support").click());
-      await act("Filter text", () => page.getByRole("searchbox").fill("grill"));
-      await act("Workflow", () => tab("Workflow").click());
-      await act("Command", () => button("Next step").click());
-      await act("Copy", () => button("Copy to clipboard").first().click());
-      await act("Push tester", () => button("Push tester").click());
-      await act("Verdict", () => button("Feature").click());
-      await act("Worktree ports", () => button("Worktree ports").click());
-      await act("Port", () => page.getByLabel("Build path").fill("/work/atlas/demo-85"));
-      await act("Add path", () => button("Add path").click());
-      await act("Remove path", () => button("Remove Worktree 4").click());
-      await act("Architecture", () => tab("Architecture").click());
-      await page.waitForFunction(() => !document.querySelector("[inert]"));
-      const connect = button("T3 Connect");
-      const label = connect.getByText("T3 Connect", { exact: true });
-      const labelOffset = async () => (await label.boundingBox()).x - (await connect.boundingBox()).x;
-      const idle = await labelOffset();
-      await act("Node", () => connect.click());
-      assert.ok(Math.abs(await labelOffset() - idle) < 0.5, "A ripple moved the label");
-      await act("Walkthrough", () => button("Play walkthrough").click());
-      await checkSignals("The walkthrough");
-      // A raw mouse click, because a locator would wait for the fade to end.
-      const next = await tab("Workflow").boundingBox();
-      await act("Theme", () => button("Light mode").click());
-      await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
-      await button("Dark mode").waitFor();
-      assert.equal(await tab("Workflow").getAttribute("aria-current"), "page", "The fade drops clicks");
-      await page.close();
-      console.log(
-        reduced
-          ? "Reduced motion ran no animations across every page."
-          : "The marker slides and every animation moves only transform, opacity or colour.",
-      );
+      await map.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => document.querySelector(".pulse")?.getAnimations().length);
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await checkSignals("The returning map");
     }
-  } finally {
-    await browser.close();
+
+    const slide = await act("Page change", () => tab("Setup guide").click());
+    if (!reduced) assert.ok(slide.marker > 1, "The marker snaps to its tab");
+    await page.waitForFunction(() => !document.querySelector("[inert]"));
+    await page.waitForTimeout(reduced ? 0 : 600);
+    const rest = await page.evaluate(observe);
+    assert.ok(rest.marker <= 1, `The marker rests ${rest.marker}px from its tab`);
+    assert.equal(
+      await page.getByRole("heading", { level: 1 }).count(),
+      1,
+      "One page stays after a change",
+    );
+
+    await act("Checkbox", () => page.getByRole("checkbox").first().check());
+    await act("Phase", () => button("Next phase").click());
+    await act("Skills", () => tab("Skills").click());
+    await act("Filter", () => button("Support").click());
+    await act("Filter text", () => page.getByRole("searchbox").fill("grill"));
+    await act("Workflow", () => tab("Workflow").click());
+    await act("Command", () => button("Next step").click());
+    await act("Copy", () => button("Copy to clipboard").first().click());
+    await act("Push tester", () => button("Push tester").click());
+    await act("Verdict", () => button("Feature").click());
+    await act("Worktree ports", () => button("Worktree ports").click());
+    await act("Port", () => page.getByLabel("Build path").fill("/work/atlas/demo-85"));
+    await act("Add path", () => button("Add path").click());
+    await act("Remove path", () => button("Remove Worktree 4").click());
+    await act("Architecture", () => tab("Architecture").click());
+    await page.waitForFunction(() => !document.querySelector("[inert]"));
+    const connect = button("T3 Connect");
+    const label = connect.getByText("T3 Connect", { exact: true });
+    const labelOffset = async () => (await label.boundingBox()).x - (await connect.boundingBox()).x;
+    const idle = await labelOffset();
+    await act("Node", () => connect.click());
+    assert.ok(Math.abs(await labelOffset() - idle) < 0.5, "A ripple moved the label");
+    await act("Walkthrough", () => button("Play walkthrough").click());
+    await checkSignals("The walkthrough");
+    // A raw mouse click, because a locator would wait for the fade to end.
+    const next = await tab("Workflow").boundingBox();
+    await act("Theme", () => button("Light mode").click());
+    await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
+    await button("Dark mode").waitFor();
+    assert.equal(await tab("Workflow").getAttribute("aria-current"), "page", "The fade drops clicks");
+    await page.close();
+    console.log(
+      reduced
+        ? "Reduced motion ran no animations across every page."
+        : "The marker slides and every animation moves only transform, opacity or colour.",
+    );
   }
 }

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
 
 // Runs in the page. Names every control, card and label that moved or resized since the last call.
 function moved() {
@@ -25,20 +24,10 @@ function moved() {
 }
 
 /** Clicks through every control that swaps content in place. Nothing that stays may move. */
-export async function checkSteady(url, temp) {
-  const browser = await chromium.launch({
-    channel: "chrome",
-    env: { ...process.env, HOME: temp, TMPDIR: temp },
-  });
+export async function checkSteady(url, openPage) {
   const failures = [];
   async function check(width) {
-    // A scrollbar takes 15px of the page on Linux and nothing on macOS. Take it here so both see the same wraps.
-    const room = process.platform === "darwin" ? width - 15 : width;
-    const page = await browser.newPage({
-      viewport: { width: room, height: 900 },
-      reducedMotion: "reduce",
-    });
-    page.setDefaultTimeout(3000);
+    const page = await openPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     await page.goto(url);
     await page.evaluate(() => document.fonts.ready);
     const press = async (name) => {
@@ -64,11 +53,7 @@ export async function checkSteady(url, temp) {
     await all("Start checks", "Pass checks", "Request changes", "Request changes again", "Reset");
     await page.close();
   }
-  try {
-    await Promise.all([320, 390, 440, 768, 1280, 1440].map(check));
-  } finally {
-    await browser.close();
-  }
+  await Promise.all([320, 390, 440, 768, 1280, 1440].map(check));
   assert.deepEqual(failures, [], "A click moved something that should stay still");
   console.log("Nothing that stays on screen moved or resized across six widths.");
 }

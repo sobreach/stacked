@@ -8,9 +8,19 @@
   "rules": {
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
-    "react/react-in-jsx-scope": "off"
+    "react/react-in-jsx-scope": "off",
+    "no-restricted-imports": ["error", {
+      "paths": [{
+        "name": "playwright-core",
+        "message": "Take open() from withChrome in .agents/skills/verify-app/browser.mjs. Its pages have the 15px scrollbar Linux and Windows show."
+      }]
+    }]
   },
   "overrides": [
+    {
+      "files": ["**/skills/verify-app/browser.mjs"],
+      "rules": { "no-restricted-imports": "off" }
+    },
     {
       "files": ["src/App.tsx"],
       "rules": {
