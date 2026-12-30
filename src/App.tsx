@@ -66,7 +66,7 @@ export function App() {
     ...skills.map((item) => ({ name: item[0], type: item[2], go: () => open(item) })),
   ].filter(({ name, type }) => (name + " " + type).toLowerCase().includes(query.toLowerCase().trim()));
   return (
-    <div className="app">
+    <div className="app" data-theme={dark ? "dark" : "light"}>
       <header>
         <div className="shell bar">
           <button

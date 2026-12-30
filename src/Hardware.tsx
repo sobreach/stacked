@@ -1,292 +1,174 @@
-import { Bug, CodeXml, Eye } from "lucide-react";
+import { nodes } from "./blueprint";
+
+function Metal({
+  id,
+  colors,
+  direction = "diagonal",
+}: {
+  id: string;
+  colors: string;
+  direction?: "diagonal" | "horizontal" | "vertical";
+}) {
+  return (
+    <linearGradient
+      id={id}
+      x1={direction === "diagonal" ? 0.14 : 0}
+      x2={direction === "diagonal" ? 0.8 : direction === "horizontal" ? 1 : 0}
+      y2={direction === "horizontal" ? 0 : 1}
+    >
+      {colors.split(" ").map((color, i, stops) => (
+        <stop key={i} offset={i / (stops.length - 1)} stopColor={color} />
+      ))}
+    </linearGradient>
+  );
+}
 
 export function Materials() {
   return (
     <defs>
-      <linearGradient id="silver" x2=".84" y2="1">
-        <stop stopColor="#e2e6ed" />
-        <stop offset=".3" stopColor="#fafbfc" />
-        <stop offset=".75" stopColor="#d6dae0" />
-        <stop offset="1" stopColor="#acb4c2" />
+      <Metal id="keyboard" colors="#18252f #2c3e4a #10171f" />
+      <Metal id="screen" colors="#2b3e4b #0e1923 #080e14 #172028" />
+      <Metal id="bezel" colors="#415360 #92a6b3 #24323d #0a1119 #748797" direction="horizontal" />
+      <Metal id="case" colors="#72818d #ccd9db #23303c #445461 #8596a3 #161e26 #afbec8" direction="vertical" />
+      <Metal id="glass" colors="#324856 #0b1720 #070f17 #162431" />
+      <Metal id="lid" colors="#25313c #52606c #435361 #293640 #202931" />
+      <Metal id="trim" colors="#778b9c #f6fafb #91a8b9 #778899 #38414a #93a6b3" direction="horizontal" />
+      <Metal id="base" colors="#19212b #46545c #253340" direction="horizontal" />
+      <Metal id="lit-base" colors="#833506 #fca440 #ffebc2 #f88d32 #78340e" direction="horizontal" />
+      <Metal id="heat" colors="#242b3300 #432c1600 #98482433 #fd8c304d" direction="vertical" />
+      <linearGradient id="hull">
+        <stop stopColor="#43515d" />
+        <stop offset=".012" stopColor="#636f7d" />
+        <stop offset=".06" stopColor="#1d2328" />
+        <stop offset=".56" stopColor="#1d2328" />
+        <stop offset=".63" stopColor="#29323b" />
+        <stop offset=".656" stopColor="#515d68" />
+        <stop offset=".68" stopColor="#101519" />
+        <stop offset=".96" stopColor="#0e1012" />
+        <stop offset="1" stopColor="#29343d" />
       </linearGradient>
-      <linearGradient id="edge">
-        <stop stopColor="#8c96a7" />
-        <stop offset=".04" stopColor="#b7becb" />
-        <stop offset=".39" stopColor="#e1e5eb" />
-        <stop offset=".49" stopColor="#f9fbff" />
-        <stop offset=".55" stopColor="#afb6c0" />
-        <stop offset=".62" stopColor="#858e9b" />
-        <stop offset=".93" stopColor="#737c8c" />
-        <stop offset="1" stopColor="#4a5361" />
-      </linearGradient>
-      <linearGradient id="glass" x2=".4" y2="1">
-        <stop stopColor="#12303d" />
-        <stop offset="1" stopColor="#050f16" />
-      </linearGradient>
-      <linearGradient id="rim">
-        <stop stopColor="#0e4a5d" />
-        <stop offset=".44" stopColor="#4f8ea1" />
-        <stop offset=".5" stopColor="#cfe5ec" />
-        <stop offset=".57" stopColor="#2f7086" />
-        <stop offset="1" stopColor="#0b3d4e" />
-      </linearGradient>
-      <linearGradient id="band" x2=".95" y2=".7">
-        <stop stopColor="#0e4a5d" />
-        <stop offset=".55" stopColor="#2f7086" />
-        <stop offset="1" stopColor="#7db6c7" />
-      </linearGradient>
-      <filter id="shadow" x="-50%" y="-100%" width="200%" height="300%">
-        <feGaussianBlur stdDeviation="7" />
-      </filter>
-      <filter id="contact" x="-60%" y="-100%" width="220%" height="300%">
-        <feGaussianBlur stdDeviation="2.5" />
-      </filter>
-      <filter id="glow" x="-60%" y="-100%" width="220%" height="300%">
-        <feGaussianBlur stdDeviation="12" />
-      </filter>
+      <Metal id="rim" colors="#16202b #9baeba #344551 #151e26 #43515b #b3bfc7 #10171f" />
+      <Metal id="well" colors="#3f515f #101c25 #070e15 #16232c" />
+      <Metal id="lit-well" colors="#9b562b #2a1c16 #402517" />
     </defs>
   );
 }
 
-const snippets = [
-  [0, 18, 23, 15],
-  [0, 12, 27],
-  [],
-  [0, 11, 25, 21, 9],
-  [6, 16, 11, 20],
-  [12, 28, 8, 14],
-  [12, 11, 17],
-  [6, 6],
-  [],
-  [0, 14, 13, 21],
-  [6, 18, 23],
-  [0, 6],
-];
-const syntax = ["#7db6c7", "#a6b9c2", "#4f8ea1", "#d0dbe0", "#8299a4"];
-
 export function Laptop() {
   return (
-    <g transform="translate(-106 -92)">
-      <path d="M12 148 133 94 218 134 95 190Z" fill="#0a1f2a" opacity=".29" filter="url(#shadow)" />
-      <path d="M16 142 133 93 213 131 93 184Z" opacity=".55" fill="#12303d" filter="url(#contact)" />
-      <g transform="matrix(1 -.417 .14 1 4 51)">
-        <rect x="-2.6" y="-2" width="122" height="95" rx="6" fill="url(#edge)" stroke="#768295" />
-        <rect width="121" height="93" rx="5" fill="#070912" stroke="#222638" />
-        <rect x="4" y="4" width="113" height="84" rx="2" fill="url(#glass)" />
-        <path d="M51 3h19v2q0 2-2 2H53q-2 0-2-2Z" fill="#090a0f" />
-        {["#a6b9c2", "#8299a4", "#465b65"].map((color, i) => (
-          <circle key={color} cx={9 + i * 4} cy="9" r="1.1" fill={color} />
+    <>
+      <g transform="matrix(.916 -.164 -.09 .98 -2 -6)">
+        <rect x="-79" y="-60" width="156" height="101" rx="5" fill="#222e36" stroke="url(#bezel)" strokeWidth="1.8" />
+        <rect x="-77" y="-60" width="155" height="101" rx="5" fill="#070b0e" stroke="#97a7b2" strokeWidth=".8" />
+        <rect x="-73" y="-55" width="147" height="91" rx="2" fill="url(#screen)" />
+        <rect x="-73" y="-55" width="147" height="8" rx="2" fill="#25333d" />
+        {["#dbc9b4", "#79919f", "#617886"].map((color, i) => (
+          <circle key={color} cx={-68 + i * 4} cy="-51" r="1.15" fill={color} />
         ))}
-        <path d="M4 14H117M30 14V86" stroke="#1c323f" strokeWidth=".8" />
-        {Array.from({ length: 9 }, (_, i) => (
-          <g key={i} transform={`translate(9 ${20 + i * 5})`}>
-            <rect width="2.5" height="2.5" rx=".6" fill={i % 3 === 0 ? "#7db6c7" : "#8299a4"} />
-            <rect x="5" width={i % 2 ? 9 : 13} height="2" rx="1" fill="#8299a4" opacity=".66" />
+        <rect x="-73" y="-47" width="31" height="83" fill="#14202c" />
+        {Array.from({ length: 10 }, (_, i) => (
+          <rect key={i} x={-69 + (i % 3) * 3} y={-42 + i * 5} width={10 + ((i * 7) % 9)} height="1" fill="#5e6d76" />
+        ))}
+        {[0, 10, 10, 14, 14, 22, 15, 10, 8, 8, 0].map((indent, i) => (
+          <g key={i} transform={`translate(${indent - 35} ${i * 6 - 40})`}>
+            <rect width="10" height="1.7" rx=".6" fill="#839aae" />
+            <rect x="13" width="20" height="1.7" rx=".6" fill="#d4e2ea" />
+            <rect x="37" width={8 + ((i * 7) % 27)} height="1.7" rx=".6" fill="#6c92a7" />
           </g>
         ))}
-        {snippets.map(([offset, ...lengths], row) => (
-          <g key={row} transform={`translate(38 ${20 + row * 5})`}>
-            <rect width="2" height="1.7" x="-5" fill="#465b65" />
-            {lengths.map((length, index) => (
-              <rect
-                key={index}
-                x={Number(offset) + lengths.slice(0, index).reduce((n, l) => n + l + 3, 0)}
-                width={length}
-                height="2.1"
-                rx="1"
-                fill={syntax[(row + index) % 5]}
-              />
-            ))}
-          </g>
+        <rect x="-73" y="32" width="147" height="4" fill="#3c505f" />
+        <circle cy="-57" r="1" fill="#536679" />
+      </g>
+      <g transform="matrix(.916 -.164 .73 .43 -77 48)">
+        <rect x="-1" y="1" width="157" height="56" rx="5" fill="#0e1720" stroke="url(#bezel)" strokeWidth="2" />
+        <rect width="156" height="51" rx="4" fill="url(#keyboard)" stroke="#81939c" strokeWidth=".95" />
+        {Array.from({ length: 75 }, (_, i) => (
+          <rect key={i} x={7 + (i % 15) * 9.55} y={3 + Math.floor(i / 15) * 5.6}
+            width="8" height="4.5" rx=".7" fill="#080e14" stroke="#6a7d89" strokeWidth=".32" />
         ))}
-        <path d="M5 85H117" stroke="#2f7086" strokeWidth="3" />
-        <path d="M5 6H115L38 85H5Z" fill="white" opacity=".035" />
+        <rect x="52" y="33" width="55" height="15" rx="1.5" fill="#2c3d48" stroke="#647681" strokeWidth=".65" />
       </g>
-      <path
-        d="m16 140 120-50 78 36v4q0 3-5 5L100 183q-6 3-13 0l-67-34q-4-2-4-9"
-        fill="url(#edge)"
-        stroke="#737d90"
-        strokeWidth=".6"
-      />
-      <g transform="matrix(1 -.425 .99 .49 16 140)">
-        <rect width="120" height="80" rx="5" fill="url(#silver)" stroke="#f5f7fc" />
-        <rect x="6" width="109" height="3" rx="1" fill="#1f2735" />
-        <rect x="6" y="8" width="108" height="42" rx="2" fill="#828b98" />
-        {Array.from({ length: 6 }, (_, row) =>
-          Array.from({ length: 14 }, (_key, col) =>
-            row === 5 && col > 3 && col < 10 ? null : (
-              <rect
-                key={row * 14 + col}
-                x={7 + col * 7.6}
-                y={9 + row * 6.8}
-                width={row === 5 && col === 3 ? 52 : 6.6}
-                height="5.6"
-                rx="1"
-                fill="#202632"
-              />
-            ),
-          ),
-        )}
-        <rect
-          x="37"
-          y="53"
-          width="46"
-          height="23"
-          rx="2"
-          fill="#c5ccd5"
-          stroke="#929ca9"
-          strokeWidth=".8"
-        />
-        <path d="M50 80q0-2 4-2h13q4 0 4 2" fill="#8e99a9" />
-      </g>
-      <path d="m28 149 6 3m4 2 5 2.5" stroke="#333c4e" strokeWidth="2" strokeLinecap="round" />
-    </g>
+      <path d="M-36 70l139-25 -1 4L-34 74z" fill="url(#bezel)" stroke="#a0b1be" strokeWidth=".55" />
+    </>
   );
 }
+
+const waveform = [4, 11, 7, 15, 26, 11, 18, 39, 25, 17, 7, 13, 30, 22, 9, 14, 19, 7, 3];
 
 export function Phone() {
   return (
-    <g transform="translate(-42 -85)">
-      <path d="m-12 148 33-11 78 25-22 17Z" fill="#0a1f2a" opacity=".32" filter="url(#shadow)" />
-      <path d="m0 144 9-6 74 27-9 5Z" opacity=".5" fill="#0b1b25" filter="url(#contact)" />
-      <g transform="matrix(1 .344 0 1 3 1)">
-        <rect x="6" y="-5" width="76" height="148" rx="13" stroke="#626c7e" fill="url(#edge)" />
-        <path d="M78 33v19" stroke="#4c5460" strokeWidth="2.5" strokeLinecap="round" />
-        <rect
-          x="-1"
-          y="-.5"
-          width="77"
-          height="148"
-          rx="12"
-          fill="#141722"
-          stroke="#515564"
-          strokeWidth="1.5"
-        />
-        <rect
-          x="2"
-          y="2"
-          width="71"
-          height="142"
-          rx="10"
-          fill="url(#glass)"
-          stroke="#050811"
-          strokeWidth="2"
-        />
-        <rect x="27" y="6" width="21" height="5" rx="2.5" fill="#040509" />
-        <path d="M10 9h7m41 0h6" stroke="#eee" strokeWidth="1.5" />
-        <text x="9" y="28" fill="white" fontSize="9" fontWeight="700">
-          T3 Code
-        </text>
-        <circle cx="63" cy="24" r="2" fill="#7db6c7" />
-        {[0, 1, 2].map((i) => (
-          <g key={i} transform={`translate(8 ${36 + i * 30})`}>
-            <rect width="59" height="25" rx="4" fill={i ? "#132935" : "url(#band)"} />
-            <circle cx="9" cy="9" r="3" fill={i ? "#7db6c7" : "#edf3f5"} />
-            <path d="M17 8h29" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-            <path d="M17 15h17" stroke="#c5d5db" strokeWidth="2" strokeLinecap="round" />
-            {i === 0 ? <path d="M6 20h40" stroke="#c5d5db" strokeWidth="1.6" /> : null}
-          </g>
-        ))}
-        <path d="M25 139h25" stroke="white" strokeWidth="1.7" strokeLinecap="round" />
-      </g>
+    <g transform="matrix(.973 .157 -.066 1 0 -3)">
+      <rect x="-35" y="-68" width="66" height="136" rx="11" fill="url(#case)" stroke="#131a22" />
+      <rect x="-36" y="-33" width="2" height="17" rx=".9" fill="#7b8b99" />
+      <rect x="-36" y="-11" width="2" height="15" rx=".9" fill="#546676" />
+      <rect x="-31" y="-68" width="65" height="136" rx="11" fill="#06090b" stroke="url(#case)" strokeWidth="1.6" />
+      <rect x="-28" y="-65" width="59" height="130" rx="9" fill="url(#glass)" />
+      <rect x="-8" y="-62" width="19" height="5" rx="2.4" fill="#020508" />
+      <circle cx="6" cy="-59.5" r="1" fill="#192d3d" />
+      <rect x="-20" y="-48" width="43" height=".6" fill="#6c8494" />
+      <rect x="-9" y="59" width="20" height="1.5" rx=".75" fill="#ced9de" />
+      {waveform.map((height, i) => (
+        <rect key={i} x={i * 2.45 - 21} y={-height / 2 - 4} width="1.55" height={height} rx=".7" fill="#c7deec" />
+      ))}
+      <circle cx="1" cy="37" r="8.5" fill="#263c4a" stroke="#8da5b6" strokeWidth=".8" />
+      <rect x="-1.5" y="34" width="5" height="5" rx=".6" fill="#d6e4eb" />
     </g>
   );
 }
-
-const lid =
-  "M-109 -9 -20 -50 Q0 -59 20 -50 L109 -9 Q129 0 109 10 L20 52 Q0 61 -20 52 L-109 10 Q-129 0 -109 -9Z";
-const side = "M-119 0V41 Q-119 46 -109 51 L-20 93 Q0 102 20 93 L109 51 Q119 46 119 41V0Z";
 
 export function Mini() {
   return (
-    <g transform="translate(0 -23)">
-      <path d={lid} transform="translate(0 65)" fill="#0a1f2a" opacity=".3" filter="url(#shadow)" />
-      <path
-        d={lid}
-        transform="translate(0 55) scale(1.08)"
-        fill="#2f7086"
-        opacity=".55"
-        filter="url(#glow)"
-      />
-      <path d={lid} transform="translate(0 58) scale(1.07)" fill="url(#rim)" stroke="#0e4a5d" />
-      <path
-        d={lid}
-        transform="translate(0 53) scale(1.07)"
-        fill="#7db6c7"
-        stroke="#dcebf0"
-        strokeWidth="1.7"
-      />
-      <path d={lid} transform="translate(0 52) scale(.98)" fill="#0e4a5d" filter="url(#contact)" />
-      <path d={lid} transform="translate(0 49) scale(.89)" fill="#0b1b25" />
-      <path d={side} fill="url(#edge)" stroke="#737e8c" strokeWidth=".7" />
-      <path d={lid} fill="url(#silver)" stroke="#fff" strokeWidth="1.4" />
-      <path d={lid} transform="scale(.992 .981)" fill="none" stroke="#d3dae4" strokeWidth=".7" />
-      <g transform="matrix(.79 .36 -.78 .37 -1 -2)" fill="#353c48">
-        <path d="M0-12C-9-19-20-12-20 0c0 10 8 23 14 22 5-1 6-3 12-1 6 3 12-6 14-13C9 3 12-9 18-11 14-17 7-16 0-12Z" />
-        <path d="M0-15Q0-25 10-27Q10-18 0-15" />
+    <>
+      <g transform="matrix(.895 .152 .49 -.316 -110.1 48)">
+        <rect width="159" height="159" rx="23" fill="#080b0e" />
+        <rect className="base-light" x="6" y="6" width="147" height="147" rx="23" strokeWidth="5" fill="#0d0f11" />
       </g>
-      <g transform="matrix(1 .47 0 1 -94 35)">
-        {[0, 17].map((x) => (
-          <rect
-            key={x}
-            x={x}
-            width="10"
-            height="4"
-            rx="2"
-            fill="#171b22"
-            stroke="#68707b"
-            strokeWidth=".8"
-          />
+      <rect transform="matrix(.895 .152 .49 -.316 -110.1 40)" width="159" height="159" rx="23" fill="#162029" stroke="#4c5358" />
+      <path fill="url(#hull)" d="M-101.7 -7.3V35.7Q-101 40 -89.5 42.5L11.6 59.7Q30 63 43.5 56L98.8 20.2Q102 18 101.7 16.3V-26.7Z" />
+      <g transform="matrix(.895 .152 0 1 -110.1 -3.96)">
+        <rect className="heat" x="23" width="113" height="42" fill="url(#heat)" />
+        {[30, 52].map((x) => (
+          <g key={x}>
+            <rect x={x} y="18" width="14.5" height="5.3" rx="2.6" fill="#010307" stroke="#64707a" strokeWidth=".75" />
+            <rect x={x + 2} y="20.5" width="10" height=".95" fill="#434b51" />
+          </g>
         ))}
-        <circle cx="54" cy="2.3" r="3.3" fill="#272e3b" stroke="#8e94a0" />
-        <circle cx="72" cy="3" r="1.7" fill="white" />
+        <circle cx="108" cy="21" r="3.45" fill="#020304" stroke="#657280" strokeWidth="1" />
+        <circle cx="108" cy="21" r="2.15" fill="#13181d" />
+        <circle className="lamp" cx="127" cy="21" r="1.9" fill="currentColor" />
       </g>
-    </g>
+      <g transform="matrix(.49 -.316 0 1 32.2 20.2)">
+        {Array.from({ length: 27 }, (_, i) => (
+          <rect key={i} x={34 + i * 3.5} y="13" width="1.5" height="18" rx=".7" fill="#05080b" />
+        ))}
+      </g>
+      <rect transform="matrix(.895 .152 .49 -.316 -110.1 -3.96)" width="159" height="159" rx="23" fill="url(#lid)" stroke="url(#trim)" strokeWidth="2" />
+    </>
   );
 }
 
-const folders = {
-  build: ["#a9cfdb", "#5b9db1", "#2f7086", CodeXml],
-  debug: ["#a6b9c2", "#6d8692", "#465b65", Bug],
-  review: ["#6fa5b6", "#2f7086", "#0e4a5d", Eye],
-} as const;
-
-export function Folder({ kind }: { kind: keyof typeof folders }) {
-  const [light, main, dark, Icon] = folders[kind];
+export function Worktree({ kind }: { kind: "build" | "debug" | "review" }) {
+  const Icon = nodes[kind].icon;
   return (
-    <g transform="translate(-66 -54)">
-      <defs>
-        <linearGradient id={kind} x1=".27" y1="0" x2=".5" y2="1">
-          <stop stopColor={light} />
-          <stop offset=".32" stopColor={main} />
-          <stop offset="1" stopColor={dark} />
-        </linearGradient>
-      </defs>
-      <path d="m3 92 101-23 40 12-105 33Z" fill="#0a1f2a" opacity=".24" filter="url(#shadow)" />
-      <path d="m9 95 104-23 22 8-112 32Z" fill={dark} opacity=".5" filter="url(#contact)" />
-      <g transform="matrix(1 -.26 .08 1 1 30)">
-        <path
-          d="M0 65V6Q0 0 6 0H36Q40 0 43 4L50 12H103Q109 12 109 18V75L17 79Z"
-          fill={dark}
-          stroke={dark}
-          strokeWidth="2"
-        />
-        <path d="M1 68V6Q1 1 6 1H35Q40 1 43 5L49 13H104L105 70Z" fill={main} />
-        {[0, 1, 2].map((i) => (
-          <g transform={`translate(${6 + i * 4} ${12 + i * 5})`} key={i}>
-            <rect width="98" height="52" rx="4" fill="#d0dbe0" stroke={dark} strokeOpacity=".35" />
-            <rect x="1" y="1" width="97" height="51" rx="4" fill="#fff" />
-            <path d="M8 7h31m9 0h9" stroke="#b4c3ca" strokeWidth="2" />
-          </g>
-        ))}
-        <path d="M0 65 Q0 74 12 80L19 83H121L109 68 72 60Z" fill={dark} />
-        <g transform="matrix(1 0 .17 1 11 28)">
-          <rect y="2" width="110" height="55" rx="7" fill={dark} />
-          <rect width="110" height="55" rx="7" fill={`url(#${kind})`} stroke={light} strokeWidth="1.4" />
-          <path d="M3 5Q5 1 9 1H101" stroke="white" strokeOpacity=".5" fill="none" />
-          <Icon x="39" y="12" size={32} stroke="white" strokeWidth={2.2} />
+    <>
+      <circle cy="1" r="54" fill="#070c0f" stroke="url(#rim)" strokeWidth="2" />
+      <circle cy="-1" r="51" fill="url(#rim)" />
+      <circle cy="-1" r="48" fill="#18222b" stroke="black" strokeWidth="1.2" />
+      {Array.from({ length: 48 }, (_, i) => (
+        <g key={i} transform={`rotate(${i * 7.5})`}>
+          {i % 6 === 0 ? (
+            <circle cy="-44" r="2.15" fill="#0a1016" stroke="#80919a" strokeWidth=".85" />
+          ) : (
+            <rect x="-.5" y="-47" width=".8" height={i % 3 === 0 ? 5 : 2} fill="#687886" />
+          )}
         </g>
+      ))}
+      <circle r="39" fill="#05080c" stroke="url(#rim)" strokeWidth="2" />
+      <circle className="well" r="35" strokeWidth="1.4" />
+      <g transform="translate(-21 -21)">
+        <Icon size={42} />
       </g>
-    </g>
+      <path className="lamp" d="M-13 44Q0 48 13 44" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    </>
   );
 }

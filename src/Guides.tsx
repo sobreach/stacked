@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowUpRight, Check, ChevronRight, Search, Terminal } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Search } from "lucide-react";
+import { Terminal } from "./Icons";
 import { phases, skillGroups, skills } from "./blueprint";
 import { ToolLinks, type OpenTool } from "./Workflow";
 import { Modal, Progress, Snippet } from "./Common";

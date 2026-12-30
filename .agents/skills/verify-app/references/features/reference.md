@@ -7,7 +7,7 @@ Find guidance, change the theme and check saved progress through a reload.
 - `search` navigates to pages, nodes and skill details.
 - `library` combines category and text filters.
 - `setup` saves and reverses checklist progress.
-- `theme` follows the device until the toggle saves a preference.
+- `theme` opens dark and remembers the visitor’s choice.
 
 ## How to get to it (user POV)
 
@@ -20,7 +20,7 @@ Preconditions: Fresh origin with no checked tasks, no saved theme and a light de
 - **Search.** Choose Search. Enter `iphone` in Search pages, nodes, and skills and press Enter. Expect iPhone details. Press Control + K, enter `volcano` for No results, then `verify-app` and Enter. Require the Prove runtime behavior dialog to remain open after the keypress. Press Escape. Reopen Search and choose Skill library Page.
 - **Library.** Choose Skill library → Support. Enter `verify-app` in Filter skills. Expect No matching skills. Choose All skills then the /verify-app card. Verify the same dialog and choose Close.
 - **Setup.** Choose Architecture → Review → View setup guide. Expect Repository. Check Isolate each task. Expect 1 / 12 complete. Open Worktree ports from that task, then Setup guide. Expect unchanged progress. Reload the same URL and choose Setup guide → Repository. Confirm the checkbox is still checked. Uncheck it for 0 / 12 complete.
-- **Theme.** Switch the device appearance to dark and back without a saved choice. Expect the app to follow. Choose Dark mode. Reload and expect Light mode as the available action. Choose it to restore light mode.
+- **Theme.** Switch the device appearance to dark and back without a saved choice. Expect Stacked to stay dark. Choose Light mode. Reload and expect Dark mode as the available action. Choose it and reload to confirm dark mode persists.
 
 ## Gotchas
 

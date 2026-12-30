@@ -9,19 +9,23 @@
   gap: 10px;
 }
 .tool-picker {
-  gap: 5px;
-  padding: 5px;
+  gap: 4px;
+  padding: 4px;
   width: fit-content;
   margin-bottom: 22px;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--card);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
+.tool-picker button {
+  font-size: 13px;
+  border: 1px solid transparent;
+}
 .tool-picker button,
 .presets button {
   font-weight: 550;
-  border-radius: 9px;
+  border-radius: 6px;
   color: var(--body);
   padding: 12px 18px;
 }
@@ -73,10 +77,11 @@
 .review-actions > .actions {
   width: 270px;
 }
-.review-actions .primary {
-  border: 1px solid transparent;
+.review-actions :is(.outline, .primary) {
+  font-weight: 570;
 }
 .review-actions > .actions button {
+  padding-inline: 12px;
   flex: 1;
 }
 .explanation .actions {
@@ -263,7 +268,7 @@
   padding: clamp(18px, 2.3vw, 32px);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 13px;
+  border-radius: 10px;
   overflow-wrap: anywhere;
 }
 .unknown {

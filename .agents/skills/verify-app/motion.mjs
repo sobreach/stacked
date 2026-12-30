@@ -100,6 +100,22 @@ export async function checkMotion(url, temp) {
         assert.ok(furthest <= 3, `${name} sends signals ${furthest}px off their lines`);
       };
       await checkSignals("The map");
+      if (!reduced) {
+        await page.setViewportSize({ width: 390, height: 575 });
+        await page.mouse.move(100, 350);
+        await page.mouse.wheel(0, 1600);
+        const map = page.locator(".diagram");
+        await page.waitForFunction(() => document.querySelector(".diagram").getBoundingClientRect().bottom < 0);
+        await page.waitForFunction(() =>
+          !document.querySelector(".diagram").getAnimations({ subtree: true }).some(
+            (animation) => animation.playState === "running" && animation.effect.getTiming().iterations === Infinity,
+          ),
+        );
+        await map.scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => document.querySelector(".pulse")?.getAnimations().length);
+        await page.setViewportSize({ width: 1440, height: 960 });
+        await checkSignals("The returning map");
+      }
 
       const slide = await act("Page change", () => tab("Setup guide").click());
       if (!reduced) assert.ok(slide.marker > 1, "The marker snaps to its tab");
@@ -133,9 +149,9 @@ export async function checkMotion(url, temp) {
       await checkSignals("The walkthrough");
       // A raw mouse click, because a locator would wait for the fade to end.
       const next = await tab("Workflow").boundingBox();
-      await act("Theme", () => button("Dark mode").click());
+      await act("Theme", () => button("Light mode").click());
       await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
-      await button("Light mode").waitFor();
+      await button("Dark mode").waitFor();
       assert.equal(await tab("Workflow").getAttribute("aria-current"), "page", "The fade drops clicks");
       await page.close();
       console.log(

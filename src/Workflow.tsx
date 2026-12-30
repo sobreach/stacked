@@ -1,13 +1,6 @@
 import { useState } from "react";
-import {
-  ArrowRight,
-  ChevronRight,
-  Layers,
-  Terminal,
-  Network,
-  ShieldCheck,
-  GitPullRequest,
-} from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArchitectureIcon, Terminal, Branch, ShieldCheck, GitPullRequest } from "./Icons";
 import { layers, skills } from "./blueprint";
 import { FocusHeading, Snippet, Steady } from "./Common";
 import { WorktreePorts } from "./WorktreePorts";
@@ -15,7 +8,7 @@ import { PushTester } from "./PushTester";
 import { Pushback } from "./Pushback";
 
 const tools = [
-  { name: "Worktree ports", icon: Network, view: WorktreePorts, context: "worktree" },
+  { name: "Worktree ports", icon: Branch, view: WorktreePorts, context: "worktree" },
   { name: "Push tester", icon: ShieldCheck, view: PushTester, context: "review" },
   { name: "PR pushback", icon: GitPullRequest, view: Pushback, context: "review" },
 ] as const;
@@ -134,7 +127,7 @@ function Commands({ open }: { open: OpenTool }) {
       <div className="panel pyramid">
         <div key={layer} className="enter">
           <h4>
-            <Layers />
+            <ArchitectureIcon />
             Five layers of prevention
           </h4>
           <h2>

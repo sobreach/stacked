@@ -13,7 +13,7 @@
     <script>
       // Before the first paint, so a saved theme never flashes the other one. theme.ts takes over.
       const saved = localStorage.getItem("atlas-theme");
-      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+      document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
     </script>
     <link rel="stylesheet" href="/src/style.css" />
     <title>Stacked · SoBreach</title>
