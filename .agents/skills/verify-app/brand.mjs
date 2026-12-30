@@ -5,8 +5,28 @@ const views = ["Architecture", "Workflow", "Skill library", "Setup guide"];
 const tools = ["Worktree ports", "Push tester", "PR pushback"];
 const widths = [320, 390, 768, 1440];
 
+// Keep layout, layers and backgrounds intact while exposing the pixels behind the text.
+async function paintedSurface(page, hideText = false) {
+  const mask = hideText && await page.addStyleTag({
+    content: "* { -webkit-text-fill-color: transparent !important; text-shadow: none !important; outline-color: transparent !important }",
+  });
+  try {
+    const capture = await page.screenshot({ fullPage: true, scale: "css" });
+    return await page.evaluateHandle(async (encoded) => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + encoded;
+      await image.decode();
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0);
+      return ctx;
+    }, capture.toString("base64"));
+  } finally {
+    if (mask) await mask.evaluate((style) => style.remove());
+  }
+}
+
 // Runs in the page. Lists visible text below WCAG AA and, with ring set, a weak or missing focus ring.
-function lowContrast({ ring }) {
+function lowContrast({ ring, surface, introOnly }) {
   const parse = (color) => (color.match(/[\d.]+/g) ?? []).map(Number);
   const luminance = (rgb) => {
     const [r, g, b] = rgb.slice(0, 3).map((v) => {
@@ -24,38 +44,99 @@ function lowContrast({ ring }) {
     ancestors(element)
       .map((node) => parse(getComputedStyle(node).backgroundColor))
       .find((color) => color.length === 3) ?? [255, 255, 255];
+  const sample = (x, y) =>
+    Array.from(surface.getImageData(x + scrollX, y + scrollY, 1, 1).data);
   if (ring) {
     const focused = document.activeElement;
     if (!focused || focused === document.body) return [];
     const name = focused.getAttribute("aria-label") ?? focused.textContent;
-    const target = ancestors(focused).find((node) => {
+    const target = [focused.querySelector(".node-label"), ...ancestors(focused)].filter(Boolean).find((node) => {
       const { outlineStyle, outlineWidth } = getComputedStyle(node);
       return outlineStyle !== "none" && parseFloat(outlineWidth) >= 2;
     });
     if (!target) return [`${name} has no focus ring`];
     const { outlineColor, outlineOffset } = getComputedStyle(target);
     const behind = parseFloat(outlineOffset) < 0 ? target : target.parentElement;
-    const value = ratio(parse(outlineColor), backdrop(behind));
+    const color = parse(outlineColor);
+    let value = ratio(color, backdrop(behind));
+    // Sample the sides over the page, header, reading panels and inset controls.
+    if (surface && target.matches("nav button, .search, .primary, .outline, .zoom button, .copy")) {
+      const { left, right, top, height } = target.getBoundingClientRect();
+      const gap = parseFloat(outlineOffset) + 1;
+      const y = top + height / 2;
+      value = Math.min(ratio(color, sample(left - gap, y)), ratio(color, sample(right + gap, y)));
+    }
+    if (surface && focused.matches(".node[aria-pressed=true]")) {
+      const { left, right, top, bottom } = target.getBoundingClientRect();
+      const gap = parseFloat(outlineOffset) + 1;
+      const radius = parseFloat(getComputedStyle(target).borderRadius);
+      for (let x = left + radius; x < right - radius; x++) {
+        value = Math.min(value, ratio(color, sample(x, top - gap)), ratio(color, sample(x, bottom + gap)));
+      }
+      for (let y = top + radius; y < bottom - radius; y++) {
+        value = Math.min(value, ratio(color, sample(left - gap, y)), ratio(color, sample(right + gap, y)));
+      }
+    }
     return value < 3 ? [`${name} focus ring ${value.toFixed(2)}`] : [];
   }
   const failures = [];
-  const check = (text, element, color) => {
+  const check = (text, element, color, node) => {
     if (!text || !element.checkVisibility() || element.closest("svg, script, :disabled")) return;
-    const value = ratio(parse(color), backdrop(element));
+    const ink = parse(color);
+    let value = ratio(ink, backdrop(element));
+    if (surface && node) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        // A narrow streak can cross just the tops or bottoms of the letters.
+        for (const line of introOnly ? [0.2, 0.5, 0.8] : [0.5]) {
+          const y = rect.y + rect.height * line;
+          for (let x = rect.left + 1; x < rect.right; x += 3) {
+            value = Math.min(value, ratio(ink, sample(x, y)));
+          }
+        }
+      }
+    }
     if (value < 4.5) failures.push(`${text.slice(0, 40)} ${value.toFixed(2)}`);
-    if (ancestors(element).some((node) => getComputedStyle(node).opacity !== "1"))
+    if (ancestors(element).some((ancestor) => getComputedStyle(ancestor).opacity !== "1"))
       failures.push(`${text.slice(0, 40)} is faded`);
   };
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const root = introOnly ? document.querySelector(".heading") : document.body;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const element = walker.currentNode.parentElement;
-    check(walker.currentNode.textContent.trim(), element, getComputedStyle(element).color);
+    check(walker.currentNode.textContent.trim(), element, getComputedStyle(element).color, walker.currentNode);
   }
-  for (const field of document.querySelectorAll("input, textarea")) {
+  for (const field of root.querySelectorAll("input, textarea")) {
     check(field.placeholder, field, getComputedStyle(field, "::placeholder").color);
     check(field.value, field, getComputedStyle(field).color);
   }
   return failures;
+}
+
+// Sample the rendered water just outside the device, clear of its label and artwork.
+async function checkSelection(page, selected) {
+  const current = page.getByRole("button", { pressed: true });
+  assert.equal(await current.count(), 1);
+  assert.equal(await current.getAttribute("aria-label"), selected);
+  await page.getByRole("heading", { name: selected, exact: true }).waitFor();
+  const nodes = ["Mac mini", "Build", "Review", "iPhone"];
+  const regions = await Promise.all(nodes.map((name) =>
+    page.getByRole("button", { name, exact: true }).boundingBox(),
+  ));
+  const surface = await paintedSurface(page);
+  const lit = await surface.evaluate((ctx, boxes) => {
+    return boxes.map(({ x, y, width, height }) => {
+      const data = ctx.getImageData(x + width, y + height * 0.58 + scrollY, 30, height * 0.42).data;
+      let amber = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > data[i + 2] + 60) amber++;
+      }
+      return amber > 12;
+    });
+  }, regions);
+  await surface.dispose();
+  assert.deepEqual(nodes.filter((_, i) => lit[i]), [selected], "Only the current node reflects amber");
 }
 
 async function checkIcons(page, base) {
@@ -83,6 +164,18 @@ async function checkIcons(page, base) {
   console.log("Favicon, PNG fallback and home screen icon loaded.");
 }
 
+// Hold the module so we can see the shell before React can correct a wrong first paint.
+async function openShell(page, url, expected) {
+  let scheme;
+  await page.route("**/*.js", async (route) => {
+    await page.waitForFunction(() => document.body && document.querySelector("link[rel=stylesheet]")?.sheet);
+    scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+    await route.continue();
+  }, { times: 1 });
+  await page.goto(url);
+  assert.equal(scheme, expected, "Appearance before the app starts");
+}
+
 export async function checkBrand(url, temp) {
   const rawBase = new URL(url).pathname;
   const base = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
@@ -101,17 +194,30 @@ export async function checkBrand(url, temp) {
       page.on("requestfailed", (request) => {
         broken.push(`FAILED ${request.url()} (${request.failure()?.errorText ?? "unknown"})`);
       });
-      await page.goto(url);
+      await openShell(page, url, "dark");
       const button = (name) => page.getByRole("button", { name, exact: true });
+      await button("Light mode").waitFor();
+      if (colorScheme === "light") {
+        await button("Light mode").click();
+        await page.waitForLoadState("networkidle");
+        await openShell(page, url, "light");
+      }
       await button(colorScheme === "dark" ? "Light mode" : "Dark mode").waitFor();
       if (colorScheme === "light") await checkIcons(page, base);
       const inspect = async (name) => {
-        const failures = await page.evaluate(lowContrast, { ring: false });
+        // Dialogs scroll independently, so page pixels only line up on the underlying views.
+        const surface = (await page.getByRole("dialog").count()) ? null : await paintedSurface(page, true);
+        const failures = await page.evaluate(lowContrast, { ring: false, surface });
         const controls = await page.locator("button:enabled, input, textarea").count();
         for (let i = 0; i <= controls; i++) {
           await page.keyboard.press("Tab");
-          failures.push(...(await page.evaluate(lowContrast, { ring: true })));
+          // A selected node can add a backing behind its ring to separate it from the reflection.
+          const selected = await page.locator(".node[aria-pressed=true]:focus-visible").count();
+          const painted = selected ? await paintedSurface(page, true) : surface;
+          failures.push(...(await page.evaluate(lowContrast, { ring: true, surface: painted })));
+          if (selected) await painted.dispose();
         }
+        await surface?.dispose();
         assert.deepEqual([...new Set(failures)], [], `${name} in ${colorScheme}`);
         for (const width of widths) {
           await page.setViewportSize({ width, height: 900 });
@@ -119,9 +225,30 @@ export async function checkBrand(url, temp) {
           assert.ok(content <= width, `${name} is ${content}px wide at ${width}px`);
         }
       };
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await checkSelection(page, "Mac mini");
+      await inspect("Architecture with Mac mini");
+      await page.setViewportSize({ width: 1440, height: 960 });
+      for (const name of ["Build", "Review"]) {
+        await button(name).click();
+        await checkSelection(page, name);
+      }
+      await button("Search").click();
+      await page.getByRole("textbox").fill("iphone");
+      await page.keyboard.press("Enter");
+      await checkSelection(page, "iPhone");
       for (const view of views) {
         await page.locator("nav").getByRole("button", { name: view }).click();
         await inspect(view);
+        // The horizon passes closest to page intros on tablets and short desktop windows.
+        for (const width of [820, 1024]) {
+          await page.setViewportSize({ width, height: 768 });
+          const surface = await paintedSurface(page, true);
+          const failures = await page.evaluate(lowContrast, { introOnly: true, surface });
+          await surface.dispose();
+          assert.deepEqual(failures, [], `${view} at ${width}px in ${colorScheme}`);
+        }
+        await page.setViewportSize({ width: 1440, height: 900 });
         if (view !== "Workflow") continue;
         for (const tool of tools) {
           await button(tool).click();

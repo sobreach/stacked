@@ -33,21 +33,8 @@ Check persistence through a reload. For simulations compare the page's resource 
 
 ## Cleanup
 
-On success or failure close only the tab you opened with `t3_preview_close`. Stop the launcher with Ctrl-C in its terminal. It closes its listener and removes only its temporary build. Require `Removed temporary build.` and `Git refs unchanged.` in server.log. Confirm the port no longer serves this run, the printed build directory is gone and the evidence files are nonempty. Never remove the evidence as part of teardown.
+On success or failure close only the tab you opened with `t3_preview_close`. Stop the launcher with Ctrl-C in its terminal. It closes its listener and removes only its temporary build. Require `Removed temporary build.` and `Git refs unchanged (excluding T3 checkpoints).` in server.log. Confirm the port no longer serves this run, the printed build directory is gone and the evidence files are nonempty. Never remove the evidence as part of teardown.
 
 ## Automated checks
 
-Local and CI `pnpm verify` run these checks. To repeat the Chrome checks alone, use `pnpm test:keyboard`. It runs the production doctor, drives installed Chrome through Playwright Core and closes automatically.
-
-| Rule | Enforcement |
-| --- | --- |
-| Enter opens one search result and Escape closes it | Native form submission, Oxlint and Chrome |
-| Tab reaches the next review action after each change | `FocusHeading` and Chrome through failure, retry and the human gate |
-| Wrapped pushes and quoted messages receive distinct verdicts | Type-checked hook and paired JSON inputs in `Guard.test.ts` |
-| Text meets 4.5:1 and every focus ring 3:1 in light and dark | `brand.mjs` reads computed colours in Chrome |
-| Pages fit 320, 390, 768 and 1440px without sideways scroll | `brand.mjs` in Chrome |
-| Favicon, PNG fallback and home screen icon load | `brand.mjs` in Chrome |
-| Motion uses only transform, opacity or colour, and none runs with reduced motion | `motion.mjs` drives every animated control in Chrome |
-| A click never moves or resizes anything that stays on screen | `steady.mjs` compares boxes at six widths in Chrome |
-| The page marker slides to its tab and map signals stay on their lines | `motion.mjs` in Chrome |
-| The launcher removes its own build and checks Git refs | Synchronous exit cleanup in `serve.mjs` |
+Local and CI `pnpm verify` run these checks against the `/stacked/` subpath build. To repeat the Chrome checks alone, use `pnpm test:keyboard`. It runs the production doctor, drives installed Chrome through Playwright Core and closes automatically. See the **Enforced Rules** table in [AGENTS.md](../../../AGENTS.md) for the single source of truth mapping each rule to its check.

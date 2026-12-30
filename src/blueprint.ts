@@ -1,27 +1,27 @@
 import {
   Laptop,
-  Smartphone,
+  Phone,
   Radio,
-  Cpu,
-  CodeXml,
-  Bug,
-  Eye,
-  Workflow,
-  Network,
+  Hub,
+  Build,
+  Debug,
+  Review,
+  WorkflowIcon,
+  ArchitectureIcon,
   Library,
-  ListChecks,
-} from "lucide-react";
+  SetupIcon,
+} from "./Icons";
 
 export const pages = {
   architecture: {
     label: "Architecture",
-    icon: Network,
+    icon: ArchitectureIcon,
     title: "System architecture",
     intro: "Explore the devices, connections, and worktrees behind your AI engineering stack.",
   },
   workflow: {
     label: "Workflow",
-    icon: Workflow,
+    icon: WorkflowIcon,
     title: "Daily workflow",
     intro: "Follow a change from the first question to a human merge decision.",
   },
@@ -33,7 +33,7 @@ export const pages = {
   },
   setup: {
     label: "Setup guide",
-    icon: ListChecks,
+    icon: SetupIcon,
     title: "Setup guide",
     intro:
       "Prepare your hub, pair your devices, and set up a repository. Progress saves in this browser.",
@@ -62,7 +62,7 @@ export const nodes = {
   phone: {
     name: "iPhone",
     role: "Control device",
-    icon: Smartphone,
+    icon: Phone,
     phase: 1,
     summary:
       "Send voice prompts, monitor Live Activities, and review changes away from your desk. Use T3 Connect for background notifications.",
@@ -94,7 +94,7 @@ export const nodes = {
   mini: {
     name: "Mac mini",
     role: "Compute hub",
-    icon: Cpu,
+    icon: Hub,
     phase: 0,
     summary:
       "The always-on host for T3 Code. Runs agents, manages worktrees, and keeps tasks moving even when your devices disconnect.",
@@ -110,7 +110,7 @@ export const nodes = {
   build: {
     name: "Build",
     role: "Worktree 01",
-    icon: CodeXml,
+    icon: Build,
     phase: 2,
     summary:
       "Implement the agreed spec in small vertical slices. Start with a failing test, then prove the behavior through the actual app.",
@@ -126,7 +126,7 @@ export const nodes = {
   debug: {
     name: "Debug",
     role: "Worktree 02",
-    icon: Bug,
+    icon: Debug,
     phase: 2,
     summary:
       "Reproduce a failure in a separate branch before fixing it. Give the running app a distinct port so it can coexist with other worktrees.",
@@ -142,7 +142,7 @@ export const nodes = {
   review: {
     name: "Review",
     role: "Read-only review",
-    icon: Eye,
+    icon: Review,
     phase: 2,
     summary:
       "Ask a reviewer from a different model provider to check the diff. Resolve findings in the build branch and leave the merge to a human.",

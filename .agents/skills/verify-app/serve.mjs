@@ -6,10 +6,17 @@ import { join, resolve } from "node:path";
 import { build, preview } from "vite";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const refs = () => git("show-ref", "--head");
+// Ignore T3 orchestration checkpoint refs written by concurrent harness turns.
+const refs = () =>
+  git("show-ref", "--head")
+    .split("\n")
+    .filter((line) => !line.includes(" refs/t3/orchestration-v2/checkpoints/"))
+    .join("\n");
 const baseline = refs();
 const run = new Date().toISOString().replaceAll(":", "-") + "-" + process.pid;
 const keyboard = process.argv.includes("--keyboard");
+// Verify the GitHub Pages subpath build locally and in CI.
+if (keyboard) process.env.GITHUB_PAGES = "true";
 const evidence = keyboard ? null : join("artifacts", "verify-app", run);
 if (evidence) mkdirSync(evidence, { recursive: true });
 function record(message) {
@@ -24,7 +31,7 @@ process.once("exit", () => {
   rmSync(temp, { recursive: true, force: true });
   record("Removed temporary build.");
   assert.ok(refs() === baseline, "Git refs changed during verification. Investigate before reporting.");
-  record("Git refs unchanged.");
+  record("Git refs unchanged (excluding T3 checkpoints).");
 });
 record(`Run ${run} at ${git("rev-parse", "HEAD")} · PID ${process.pid}\nBuild ${outDir}`);
 if (evidence) record(`Evidence ${evidence}`);
@@ -37,6 +44,9 @@ try {
   });
   const { port } = server.httpServer.address();
   const base = server.config.base;
+  if (keyboard || process.env.GITHUB_PAGES === "true") {
+    assert.equal(base, "/stacked/", "GITHUB_PAGES=true must build with base /stacked/");
+  }
   const url = `http://127.0.0.1:${port}${base}`;
   server.httpServer.prependListener("request", (req) => record(`${req.method} ${req.url}`));
 

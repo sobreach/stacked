@@ -148,7 +148,8 @@ describe("Stacked", () => {
 
   it.each([
     { saved: null, device: true, expected: "dark" },
-    { saved: null, device: false, expected: "light" },
+    { saved: null, device: false, expected: "dark" },
+    { saved: "invalid", device: false, expected: "dark" },
     { saved: "light", device: true, expected: "light" },
     { saved: "dark", device: false, expected: "dark" },
   ])(
@@ -161,13 +162,13 @@ describe("Stacked", () => {
     },
   );
 
-  it("follows the device until the visitor chooses a theme, then keeps that choice", () => {
+  it("ignores device changes and remembers a manual choice after reload", () => {
     const changeDevice = setDevice(false);
     const app = render(<App />);
     changeDevice(true);
     expect(theme()).toBe("dark");
     changeDevice(false);
-    expect(theme()).toBe("light");
+    expect(theme()).toBe("dark");
     app.unmount();
     changeDevice(true);
     render(<App />);

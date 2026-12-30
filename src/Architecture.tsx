@@ -2,11 +2,9 @@ import { ToolLinks, type OpenTool } from "./Workflow";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   CircleDot,
-  Component,
   Expand,
   Focus,
   Minimize,
@@ -14,14 +12,11 @@ import {
   Pause,
   Play,
   Plus,
-  Power,
-  Radio,
-  Scan,
-  Server,
   X,
 } from "lucide-react";
 import { nodes, nodeIds, type NodeId } from "./blueprint";
-import { Folder, Laptop, Materials, Mini, Phone } from "./Hardware";
+import { Radio, Scan, BookOpen, Machine, Service, Power } from "./Icons";
+import { Worktree, Laptop, Materials, Mini, Phone } from "./Hardware";
 import { Progress, Snippet, Steady } from "./Common";
 import { Pulse, Swap, type Point } from "./motion";
 
@@ -39,9 +34,9 @@ const art = {
   phone: <Phone />,
   connect: null,
   mini: <Mini />,
-  build: <Folder kind="build" />,
-  debug: <Folder kind="debug" />,
-  review: <Folder kind="review" />,
+  build: <Worktree kind="build" />,
+  debug: <Worktree kind="debug" />,
+  review: <Worktree kind="review" />,
 };
 
 const descriptions = nodeIds.flatMap((id) => [nodes[id].summary, nodes[id].tour]);
@@ -100,9 +95,7 @@ const period = 5200;
 /** Work reaches the Mac mini, then fans out. The walkthrough follows only the current line. */
 function Signals({ active }: { active: NodeId | null }) {
   if (active)
-    return [0, 1].map((i) => (
-      <Pulse key={active + i} className="lead" route={routes[active]} period={3600} delay={i * 1800} />
-    ));
+    return <Pulse key={active} className="lead" route={routes[active]} period={2400} delay={0} />;
   return (["connect", "build", "debug", "review"] as const).flatMap((id) =>
     ["head", "tail", "tail end"].map((part, i) => (
       <Pulse
@@ -120,7 +113,7 @@ function Connections({ active }: { active: NodeId | null }) {
   return (
     <svg className="links" viewBox="0 0 900 600" preserveAspectRatio="none" aria-hidden="true">
       <Materials />
-      <g fill="none" stroke="var(--link)" strokeWidth="2" strokeLinecap="round">
+      <g fill="none" stroke="#a4bac9" strokeWidth="1.3" strokeLinecap="round">
         <path d="M211 120H690M450 120V260" />
         <path
           strokeDasharray="5 6"
@@ -148,6 +141,15 @@ function Diagram({
   select: (id: NodeId) => void;
   playing: boolean;
 }) {
+  const diagram = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setVisible(entry.isIntersecting);
+    });
+    observer.observe(diagram.current!);
+    return () => observer.disconnect();
+  }, []);
   const [zoom, setZoom] = useState(100);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -166,7 +168,10 @@ function Diagram({
   }
   const expandText = expanded ? "Exit full screen" : "Full screen";
   return (
-    <div className={`diagram panel ${expanded ? "expanded" : ""} ${playing ? "touring" : ""}`}>
+    <div
+      ref={diagram}
+      className={`diagram panel ${expanded ? "expanded" : ""} ${playing ? "touring" : ""}`}
+    >
       <div
         className="stage"
         style={{ touchAction: zoom > 100 ? "none" : "pan-y" }}
@@ -196,7 +201,7 @@ function Diagram({
           }}
         >
           <Connections active={playing ? selected : null} />
-          <Signals active={playing ? selected : null} />
+          {visible && <Signals active={playing ? selected : null} />}
           {["Control", "Compute", "Worktrees"].map((name, i) => (
             <div className={`layer layer-${i}`} key={name}>
               <span>0{i + 1}</span>
@@ -221,7 +226,7 @@ function Diagram({
                 }}
               >
                 <span className="spotlight" />
-                {selected === id && <span className="ripple" />}
+                {visible && selected === id && <span className="ripple" />}
                 {art[id] && (
                   <svg className="object" viewBox="-140 -100 280 200" aria-hidden="true">
                     {art[id]}
@@ -317,7 +322,7 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
     setPlaying(!tour);
   }
   const info = nodes[selected];
-  const icons = [Server, Component, selected === "mini" ? Power : CircleDot];
+  const icons = [Machine, Service, selected === "mini" ? Power : CircleDot];
   return (
     <>
       <button className="primary tour" onClick={toggleTour}>
