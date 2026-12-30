@@ -24,10 +24,13 @@ merge it.
 2. **Prove it:** Verify every change directly (repro before/after, repo checks,
    or running the app for UI/runtime work). Delete temporary repro tests unless
    they clear the repo's testing bar.
-3. **Open the PR:** Rebase onto the latest default branch and open a real PR
-   (not a draft) with a short problem/fix summary, a Verification note
-   (`Tests kept: none` is fine), and your model/harness blurb. Attach
-   screenshots when they help and you have a way to upload them.
+3. **Open the PR:** Rebase onto the latest default branch, push the branch, and
+   open a real PR (not a draft) using `./scripts/gh-sobreach.sh pr create` (which
+   reads the repo-local `.git/sobreach-token` while keeping global `gh` isolated
+   — skip T3 `pull_request_create`, then call `link_pull_request` on the PR URL).
+   Include a short problem/fix summary, a Verification note (`Tests kept: none`
+   is fine), and your model/harness blurb. Attach screenshots when they help and
+   you have a way to upload them.
 4. **Babysit to ready:** Once the PR is filed, use `babysit-pr`
    (`watch_pull_request` in T3 Code) to monitor CI and review bots. Prove any
    fixes before pushing.
@@ -42,11 +45,11 @@ If the PR is open and the user pushes back in any way (disagrees, asks for
 changes, or questions the diff), mark it WIP immediately before investigating or
 editing:
 
-1. Convert to draft (`gh pr ready --undo`) and prefix the title with `WIP:`.
+1. Convert to draft (`./scripts/gh-sobreach.sh pr ready --undo`) and prefix the title with `WIP:`.
 2. Confirm auto-merge is off and not in a merge queue. (If already merged or
    closed, stop and report immediately.)
 3. Keep draft + `WIP:` while iterating or if handing back unresolved. Once
-   resolved and pushed, remove `WIP:` and mark ready (`gh pr ready`) so CI and
+   resolved and pushed, remove `WIP:` and mark ready (`./scripts/gh-sobreach.sh pr ready`) so CI and
    bots run before stopping at the gate.
 
 ## Handoff and blockers

@@ -3,6 +3,7 @@
 ## Commands
 - Fast verify (local & CI): `pnpm verify` (typecheck + oxlint + knip + unit tests + Chrome checks at `/stacked/`)
 - Live runtime proof: run `/verify-app` (`.agents/skills/verify-app/SKILL.md`)
+- GitHub PR writes (`sobreach/stacked`): `./scripts/gh-sobreach.sh` or `pnpm gh --` (uses repo-local `.git/sobreach-token`; never use bare `gh` writes or T3 `pull_request_create`, then call `link_pull_request`)
 
 ## Hard Rules (Everything Else Lives in Code, Lint, or Skills)
 1. **Sandbox isolation:** Stay strictly inside this repository. Never touch `~/squareV` or global user configs (`~/.claude`, `~/.codex`, `~/.agents`, `~/.t3`).
@@ -16,9 +17,9 @@
 | Rule | Enforced by |
 | --- | --- |
 | `AGENTS.md` stays <= 4,000 bytes | `.github/workflows/ci.yml` |
-| No direct `main`/`master` or force pushes (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `src/Guard.test.ts` |
+| No direct `main`/`master`, force pushes, bare `gh` writes, or PR merges (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts` |
 | Strict types, zero warnings, no unused exports/types | `tsc --noEmit`, `oxlint --deny-warnings`, `knip` |
-| Search Enter opens one result; Escape closes it | Native form `onSubmit`, `.oxlintrc.json`, `keyboard.mjs` |
+| Search Enter opens one result; Escape closes it; visible matches outrank hidden aliases in Search & Skills | Native form `onSubmit`, `rankSearch` (`src/blueprint.ts`), `.oxlintrc.json`, `App.test.tsx`, `keyboard.mjs` |
 | Tab reaches next review action across states | `FocusHeading`, `keyboard.mjs` |
 | GitHub Pages `/stacked/` base & assets load with zero 4xx/5xx | `vite.config.ts`, `serve.mjs --keyboard`, `brand.mjs` |
 | First paint honors dark default or saved theme; amber tracks active node | `index.html`, `src/theme.ts`, `App.test.tsx`, `brand.mjs` |
