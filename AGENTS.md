@@ -25,5 +25,5 @@
 | Text >= 4.5:1 and focus rings >= 3:1 over painted pixels in both themes (incl. 820px & 1024px intros on all 4 pages) | `brand.mjs` |
 | No sideways overflow at 320, 390, 768, 1440px | `brand.mjs` |
 | Clicks never shift/resize steady UI across 6 widths (Linux 15px scrollbar) | `Steady` (`src/Common.tsx`), `steady.mjs` |
-| Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, keeps signals on paths | `src/motion.tsx`, `motion.mjs` |
+| Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab, keeps signals on paths | `src/motion.tsx`, `motion.mjs` |
 | Verification launcher removes its temp build and preserves Git refs | Synchronous exit cleanup in `serve.mjs` |

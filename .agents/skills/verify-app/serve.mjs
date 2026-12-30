@@ -10,8 +10,8 @@ const refs = () => git("show-ref", "--head");
 const baseline = refs();
 const run = new Date().toISOString().replaceAll(":", "-") + "-" + process.pid;
 const keyboard = process.argv.includes("--keyboard");
-// Verify the GitHub Pages subpath build locally and in CI unless explicitly overridden.
-if (keyboard && process.env.GITHUB_PAGES === undefined) process.env.GITHUB_PAGES = "true";
+// Verify the GitHub Pages subpath build locally and in CI.
+if (keyboard) process.env.GITHUB_PAGES = "true";
 const evidence = keyboard ? null : join("artifacts", "verify-app", run);
 if (evidence) mkdirSync(evidence, { recursive: true });
 function record(message) {
@@ -39,7 +39,7 @@ try {
   });
   const { port } = server.httpServer.address();
   const base = server.config.base;
-  if (process.env.GITHUB_PAGES === "true") {
+  if (keyboard || process.env.GITHUB_PAGES === "true") {
     assert.equal(base, "/stacked/", "GITHUB_PAGES=true must build with base /stacked/");
   }
   const url = `http://127.0.0.1:${port}${base}`;
