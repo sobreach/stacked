@@ -91,17 +91,12 @@ it.each([
   "gh api repos/sobreach/stacked/issues -f title=hi",
   "gh api graphql -f query='mutation { addComment(input:{}) { clientMutationId } }'",
   "sh -c 'gh pr create --base main'",
-  "(export GH_TOKEN=tok); gh pr edit 5 --body updated",
-  "export GH_TOKEN=tok && unset GH_TOKEN && gh pr edit 5 --body updated",
-  "GH_TOKEN=tok sh -c 'unset GH_TOKEN; gh pr edit 5 --body updated'",
-  "GH_TOKEN=tok sh -c 'GH_TOKEN=; gh pr edit 5 --body updated'",
-  "GH_TOKEN=tok sh -c 'GH_TOKEN=\"\"; gh pr edit 5 --body updated'",
-  'GH_TOKEN="" gh pr edit 5 --body updated',
-  "GH_TOKEN='' gh pr edit 5 --body updated",
-  'env GH_TOKEN="" gh pr edit 5 --body updated',
-  "GH_TOKEN=tok env -u GH_TOKEN gh pr edit 5 --body updated",
+  "env GH_TOKEN=tok gh pr edit 5 --body updated",
+  "export GH_TOKEN=tok && gh pr edit 5 --body updated",
+  "GH_TOKEN=tok sh -c 'export GH_TOKEN=; gh pr edit 5 --body updated'",
+  "GH_TOKEN=tok env - gh pr edit 5 --body updated",
   "gh issue create --title bug",
-])("blocks bare mutating gh commands and points to scripts/gh-sobreach.sh: %s", (command) => {
+])("blocks every write outside the wrapper, with or without a token, and points to scripts/gh-sobreach.sh: %s", (command) => {
   const result = guard(command);
   expect(result.status, result.stderr).toBe(2);
   expect(result.stderr).toContain("scripts/gh-sobreach.sh");
@@ -153,10 +148,8 @@ it.each([
   "./scripts/gh-sobreach.sh api graphql -f query='mutation($b: String!) { addComment(input:{body: $b}) { clientMutationId } }'",
   "pnpm gh pr edit 5 --body updated",
   "pnpm gh -- pr edit 5 --body updated",
-  'GH_TOKEN="$(cat .git/sobreach-token)" gh pr create --base main',
-  "env GH_TOKEN=tok gh pr edit 5 --body updated",
   'git commit -m "gh pr create"',
-])("allows read-only gh, wrapper, explicit GH_TOKEN, and quoted gh text: %s", (command) => {
+])("allows read-only gh, wrapper, and quoted gh text: %s", (command) => {
   const result = guard(command);
   expect(result.status, result.stderr).toBe(0);
 });

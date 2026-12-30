@@ -3,7 +3,7 @@
 ## Commands
 - Fast verify (local & CI): `pnpm verify` (typecheck + oxlint + knip + unit tests + Chrome checks at `/stacked/`)
 - Live runtime proof: run `/verify-app` (`.agents/skills/verify-app/SKILL.md`)
-- GitHub PR writes (`sobreach/stacked`): `./scripts/gh-sobreach.sh` or `pnpm gh` (uses repo-local `.git/sobreach-token`; never use bare `gh` writes or T3 `pull_request_create`, then call `link_pull_request`)
+- GitHub writes (`sobreach/stacked`): only `./scripts/gh-sobreach.sh` or `pnpm gh`, which supply the token. After opening a PR call `link_pull_request`; never T3 `pull_request_create`
 
 ## Hard Rules (Everything Else Lives in Code, Lint, or Skills)
 1. **Sandbox isolation:** Stay strictly inside this repository. Never touch `~/squareV` or global user configs (`~/.claude`, `~/.codex`, `~/.agents`, `~/.t3`).
@@ -17,7 +17,7 @@
 | Rule | Enforced by |
 | --- | --- |
 | `AGENTS.md` stays <= 4,000 bytes | `.github/workflows/ci.yml` |
-| No direct `main`/`master`, force pushes, bare `gh` writes, or PR merges (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts` |
+| No direct `main`/`master`, force pushes, PR merges, or GitHub writes outside the wrapper, even with a token (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts` |
 | Strict types, zero warnings, no unused exports/types | `tsc --noEmit`, `oxlint --deny-warnings`, `knip` |
 | Search Enter opens one result; Escape closes it; visible matches outrank hidden aliases in Search & Skills | Native form `onSubmit`, `rankSearch` (`src/blueprint.ts`), `.oxlintrc.json`, `App.test.tsx`, `keyboard.mjs` |
 | Tab reaches next review action across states | `FocusHeading`, `keyboard.mjs` |

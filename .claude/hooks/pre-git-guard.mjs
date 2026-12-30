@@ -10,8 +10,6 @@ const maybeGitPush = command.includes("git") && command.includes("push");
 const maybeGh = /\bgh\b/.test(command);
 if (!maybeGitPush && !maybeGh) process.exit(0);
 
-const TOKEN_NAME = /^(GH_TOKEN|GITHUB_TOKEN)=/;
-
 /** @param {string} message */
 function block(message) {
   console.error(message);
@@ -27,38 +25,20 @@ const blockOpaqueGraphql = () =>
   );
 const blockGh = () =>
   block(
-    "BLOCKED: global gh is not a collaborator on sobreach/stacked. Use ./scripts/gh-sobreach.sh (repo-local .git/sobreach-token) instead of bare gh.",
+    "BLOCKED: write to GitHub only through ./scripts/gh-sobreach.sh (or pnpm gh). It supplies the repo-local token, so never set GH_TOKEN yourself.",
   );
 
-/** @param {string[]} args @param {boolean} hasToken */
-function checkGh(args, hasToken) {
+// Only the wrapper may write. Whether bare gh holds a good token cannot be read from a command, so it never may.
+/** @param {string[]} args @param {boolean} throughWrapper */
+function checkGh(args, throughWrapper) {
   const decision = ghGuardDecision(args);
   if (decision === "merge") blockMerge();
   if (decision === "opaque-graphql") blockOpaqueGraphql();
-  if (decision === "write" && !hasToken) blockGh();
+  if (decision === "write" && !throughWrapper) blockGh();
 }
 
-/** @param {string[]} prefixWords @param {boolean} inherited */
-function resolveEnvToken(prefixWords, inherited) {
-  let hasToken = inherited;
-  for (let i = 0; i < prefixWords.length; i++) {
-    const word = prefixWords[i] ?? "";
-    if (word === "-i" || word === "--ignore-environment") {
-      hasToken = false;
-    } else if (word === "-u" || word === "--unset") {
-      const name = prefixWords[++i] ?? "";
-      if (name === "GH_TOKEN" || name === "GITHUB_TOKEN") hasToken = false;
-    } else if (word === "--unset=GH_TOKEN" || word === "--unset=GITHUB_TOKEN") {
-      hasToken = false;
-    } else if (TOKEN_NAME.test(word)) {
-      hasToken = word.slice(word.indexOf("=") + 1).length > 0;
-    }
-  }
-  return hasToken;
-}
-
-/** @param {string[]} words @param {boolean} hasToken */
-function checkCommand(words, hasToken) {
+/** @param {string[]} words */
+function checkCommand(words) {
   // Resolve the executable before interpreting any script arguments.
   const shell = /(^|\/)(sh|bash|zsh|dash|ksh)$/;
   const wrapped = /(^|\/)(env|sudo|timeout|command|exec)$/.test(words[0] ?? "");
@@ -79,18 +59,17 @@ function checkCommand(words, hasToken) {
   );
   const executable = words[start];
   if (!executable) return;
-  const envHasToken = resolveEnvToken(words.slice(0, start), hasToken);
-  if (executable === "eval") return checkScript(words.slice(start + 1).join(" "), envHasToken);
+  if (executable === "eval") return checkScript(words.slice(start + 1).join(" "));
   if (shell.test(executable)) {
     const flag = words.findIndex((word, i) => i > start && /^-[a-z]*c[a-z]*$/i.test(word));
     const script = words[flag + 1];
     const next = words[start + 1];
-    if (flag >= 0 && script) checkScript(script, envHasToken);
+    if (flag >= 0 && script) checkScript(script);
     else if (next && isGhWrapper(next)) checkGh(words.slice(start + 2), true);
     return;
   }
   if (isGh(executable) || isGhWrapper(executable)) {
-    checkGh(words.slice(start + 1), envHasToken || isGhWrapper(executable));
+    checkGh(words.slice(start + 1), isGhWrapper(executable));
     return;
   }
 
@@ -124,14 +103,6 @@ function hasDynamicExpansion(node) {
   return dynamic;
 }
 
-/** @param {import("unbash").Assignment} part */
-function assignmentTokenValue(part) {
-  const text = part.text ?? "";
-  if (!TOKEN_NAME.test(text)) return null;
-  if (hasDynamicExpansion(part)) return "dynamic";
-  return part.value?.type === "Word" ? part.value.value : "";
-}
-
 /** @param {import("unbash").Word} part */
 function wordArgValue(part) {
   const value = part.value ?? "";
@@ -144,46 +115,24 @@ function wordArgValue(part) {
   return value;
 }
 
-/** @param {import("unbash").SyntaxNode} node @param {{ hasToken: boolean }} state */
-function visit(node, state) {
-  if (node.type === "Command") {
-    if (!node.name) {
-      for (const part of node.prefix ?? []) {
-        if (part.type !== "Assignment") continue;
-        const val = assignmentTokenValue(part);
-        if (val === "") state.hasToken = false;
-      }
-    } else {
-      const args = node.suffix.filter((part) => part.type === "Word").map(wordArgValue);
-      if (
-        node.name.value === "unset" &&
-        args.some((arg) => arg === "GH_TOKEN" || arg === "GITHUB_TOKEN")
-      ) {
-        state.hasToken = false;
-      } else {
-        let cmdHasToken = state.hasToken;
-        for (const part of node.prefix ?? []) {
-          if (part.type !== "Assignment") continue;
-          const val = assignmentTokenValue(part);
-          if (val !== null) cmdHasToken = val.length > 0;
-        }
-        checkCommand([node.name.value, ...args], cmdHasToken);
-      }
-    }
+/** @param {import("unbash").SyntaxNode} node */
+function visit(node) {
+  if (node.type === "Command" && node.name) {
+    checkCommand([node.name.value, ...node.suffix.filter((part) => part.type === "Word").map(wordArgValue)]);
   }
-  parser.forEachChild(node, (child) => visit(child, state));
+  parser.forEachChild(node, visit);
 }
 
-/** @param {string} text @param {boolean} [hasToken] */
-function checkScript(text, hasToken = false) {
+/** @param {string} text */
+function checkScript(text) {
   const script = parser.parse(text);
   if (script.errors?.length) {
     if (/\bgit\b.*\bpush\b.*(\bmain\b|\bmaster\b|--force\b|-f\b)/s.test(text)) blockPush();
     if (/\bgh\b.*\b(pr\b.*\bmerge\b|pulls\/[^/\s]+\/merge|mergePullRequest|enablePullRequestAutoMerge)/s.test(text))
       blockMerge();
-    if (!hasToken && /\bgh\b/.test(text)) blockGh();
+    if (/\bgh\b/.test(text)) blockGh();
   }
-  visit(script, { hasToken });
+  visit(script);
 }
 
 try {
