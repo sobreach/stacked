@@ -1,6 +1,6 @@
 # Stacked
 
-Stacked explains how isolated work moves from a development environment to human review.
+Each task gets its own worktree. A human decides whether to merge the changes.
 
 ## Language
 
@@ -8,7 +8,7 @@ Stacked explains how isolated work moves from a development environment to human
 The umbrella brand for a family of experimental AI and developer engineering projects.
 
 **Stacked**:
-The **SoBreach** app that explains how isolated work moves from a development environment to human review.
+An interactive **SoBreach** guide to its creator’s own setup and workflow for coding with AI agents.
 _Avoid_: Stack Atlas
 
 **Worktree port**:

@@ -1,4 +1,4 @@
-# Workflow and PR pushback
+# Workflow and Review feedback
 
 Explore the daily commands and return a WIP draft to the human merge gate.
 
@@ -10,16 +10,16 @@ Explore the daily commands and return a WIP draft to the human merge gate.
 
 ## How to get to it (user POV)
 
-Choose Workflow → Commands. Open PR pushback from Workflow directly, from full stop → Try PR pushback, from Architecture → Review, or from Setup guide → Repository → Protect the main branch.
+Choose Workflow → Commands. Open Review feedback from Workflow directly, from full stop → Try review feedback, from Architecture → Review, or from Setup guide → Repository → Protect the main branch.
 
 ## Driving it with T3 Preview
 
 Preconditions: Begin with the default Commands view. Choose Reset if a previous PR exercise is visible.
 
-- **Commands.** Choose Next step for Write the spec. Choose Static analysis for the 4,000-byte example. Choose full stop then Try PR pushback. Check the focused PR pushback heading on this route and the other three routes above.
+- **Commands.** Choose Next step for Write the spec. Choose Static analysis for the 4,000-byte example. Choose full stop then Try review feedback. Check the focused Review feedback heading on this route and the other three routes above.
 - **Draft.** Choose Request changes then Request changes again. Expect WIP draft and exactly one prefix on WIP: Add dark mode to the dashboard.
 - **Checks.** Choose Submit fix. The original title returns. Press Tab from Fix submitted and Enter on Start checks. Choose Fail checks for CI failed. Choose Submit another fix then Start checks. Choose Request changes while CI runs. Expect WIP draft and no Pass checks action.
-- **Gate.** Choose Submit fix → Start checks → Pass checks. Expect Human merge gate, CI passed and Open · unmerged. Choose Request changes at the gate. The passed result clears. Choose Reset for Ready for review.
+- **Gate.** Choose Submit fix → Start checks → Pass checks. Expect Merge decision, CI passed and Open · unmerged. Choose Request changes at the gate. The passed result clears. Choose Reset for Ready for review.
 
 ## Gotchas
 

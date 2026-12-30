@@ -14,11 +14,11 @@ Open the root URL, choose Architecture or the SoBreach Stacked logo, or choose a
 
 ## Driving it with T3 Preview
 
-Preconditions: The doctor passed and Mac mini is selected.
+Preconditions: The doctor passed and Desktop is selected.
 
 - **Map.** Choose Review. Expect sol loop and a three-round limit. Choose Next node for Laptop and Previous node for Review.
 - **Viewport.** Choose Zoom in for 125%, Zoom out for 100%, then Zoom in and Fit diagram for 100%. Choose Full screen and check for Exit full screen. Press Escape and expect Full screen again.
-- **Tour.** Choose Play walkthrough. Observe Laptop and then iPhone at Step 2 of 7. Choose Pause walkthrough. Confirm the same step after one 7.5-second interval. Choose Next node for T3 Connect. Resume, choose Review, then Finish walkthrough. Expect Node details.
+- **Tour.** Choose Play walkthrough. Observe Laptop and then Phone at Step 2 of 7. Choose Pause walkthrough. Confirm the same step after one 7.5-second interval. Choose Next node for T3 Connect. Resume, choose Review, then Finish walkthrough. Expect Details.
 - **Return.** Choose Workflow then SoBreach Stacked. Expect System architecture. Use the reference card for Search and the other cards for node shortcuts.
 
 ## Gotchas

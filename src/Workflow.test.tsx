@@ -113,7 +113,7 @@ it("compares observed hook exits with independent main ruleset verdicts for all 
 it("distinguishes quoted push arguments from push examples inside commit messages", () => {
   visit("Push tester");
   edit("Push command", 'git commit -m "Document git push origin main"');
-  expect(screen.getByText("Cannot determine verdicts")).toBeTruthy();
+  expect(screen.getByText("Can’t check this command")).toBeTruthy();
   expect(screen.queryByText("Block · exit 2")).toBeNull();
   edit("Push command", 'git push origin "main"');
   expect(screen.getByText("Block · exit 2")).toBeTruthy();
@@ -121,6 +121,12 @@ it("distinguishes quoted push arguments from push examples inside commit message
   edit("Push command", "git push origin 'feature'");
   expect(screen.getByText("Pass · exit 0")).toBeTruthy();
   expect(screen.getByText("Outside this ruleset")).toBeTruthy();
+});
+
+it("explains supported flags and shows a complete push when a flag is unsupported", () => {
+  visit("Push tester");
+  edit("Push command", "git push --tags origin feature");
+  expect(screen.getByText(/--force.*--delete.*git push origin feature/)).toBeTruthy();
 });
 
 it("reads the explicit destination and clears both verdicts for unrecognized input", () => {
@@ -141,13 +147,13 @@ it("reads the explicit destination and clears both verdicts for unrecognized inp
     "",
   ]) {
     edit("Push command", text);
-    expect(screen.getByText("Cannot determine verdicts")).toBeTruthy();
+    expect(screen.getByText("Can’t check this command")).toBeTruthy();
     expect(screen.queryByText(/exit [02]|blocked|Outside this ruleset/)).toBeNull();
   }
 });
 
 it("keeps one WIP prefix through repeated pushback and restores the original title on reset", () => {
-  visit("PR pushback");
+  visit("Review feedback");
   const title = "Add dark mode to the dashboard";
   expect(screen.getByText(title)).toBeTruthy();
   expect(screen.getByText("Ready for review")).toBeTruthy();
@@ -161,7 +167,7 @@ it("keeps one WIP prefix through repeated pushback and restores the original tit
 });
 
 it("requires fresh checks after failure or pushback, and stops at the human merge gate", () => {
-  visit("PR pushback");
+  visit("Review feedback");
   click("Request changes");
   click("Submit fix");
   expect(screen.queryByText(/^WIP:/)).toBeNull();
@@ -179,7 +185,7 @@ it("requires fresh checks after failure or pushback, and stops at the human merg
   click("Submit fix");
   click("Start checks");
   click("Pass checks");
-  expect(screen.getByText("Human merge gate")).toBeTruthy();
+  expect(screen.getByText("Merge decision")).toBeTruthy();
   expect(screen.getByText("Open · unmerged")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /merge/i })).toBeNull();
   click("Request changes");
@@ -197,7 +203,7 @@ it("opens focused Workflow tools from node details, Setup and full stop without 
     ["Build", "Worktree ports"],
     ["Debug", "Worktree ports"],
     ["Review", "Push tester"],
-    ["Review", "PR pushback"],
+    ["Review", "Review feedback"],
   ] as const) {
     click("Architecture");
     click(node);
@@ -205,12 +211,12 @@ it("opens focused Workflow tools from node details, Setup and full stop without 
   }
   click("Commands");
   click(/full stop/);
-  click("Try PR pushback");
-  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "PR pushback" }));
+  click("Try review feedback");
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Review feedback" }));
   click("Setup guide");
   click(/Repository/);
   fireEvent.click(screen.getByLabelText("Isolate each task"));
-  for (const tool of ["Worktree ports", "Push tester", "PR pushback"]) {
+  for (const tool of ["Worktree ports", "Push tester", "Review feedback"]) {
     follow(tool);
     click("Setup guide");
     expect(screen.getByText("1 / 12 complete")).toBeTruthy();
@@ -223,7 +229,7 @@ it("focuses a newly added path and keeps literal spaces while replaying a separa
   click("Add path");
   expect(document.activeElement?.getAttribute("aria-label")).toBe("Worktree 4 path");
   edit("Worktree 4 path", "  /work/atlas/build  ");
-  click("PR pushback");
+  click("Review feedback");
   click("Request changes");
   click("Reset");
   click("Worktree ports");

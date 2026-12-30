@@ -83,11 +83,13 @@ Keep text contrast at 4.5:1 or higher and focus rings at 3:1 or higher against t
 
 ## Stacked architecture
 
+Label the map **Laptop**, **Phone**, **T3 Connect**, **Desktop**, **Build**, **Debug** and **Review**. Use **Details** for the panel that describes the selected item. Name the iPhone and Mac mini in the descriptions and Setup guide. Keep both hardware names searchable.
+
 In dark mode let the map open into the water across the page. In light mode contain the same dark map within the pale interface. Stack the inspector below the map on phones.
 
 Draw the angled laptop, iPhone and Mac mini in dark metal with cool highlights. Set Build, Debug and Review in circular metal housings with distinct symbols and text labels. Keep the connection and isolation patterns readable over the water.
 
-Start with the Mac mini selected. Let one bright amber reflection follow the selected node, including selection through search and the walkthrough. Return the previous node to cool metal. Keep the reflection, label, route and inspector together through zoom, pan and resize. A static selection remains visible with reduced motion.
+Start with Desktop selected. Let one bright amber reflection follow the selected node, including selection through search and the walkthrough. Return the previous node to cool metal. Keep the reflection, label, route and inspector together through zoom, pan and resize. A static selection remains visible with reduced motion.
 
 ## Waterline marker
 
@@ -107,7 +109,7 @@ Motion shows what changed and where it went. If it does neither, leave it out.
 The tokens live at the top of [`style.css`](src/style.css). [`motion.tsx`](src/motion.tsx) reads them, so script and CSS keep the same pace.
 
 - **A click changes only what it should.** Everything else keeps its place and size. Where words change, `Steady` in [`Common.tsx`](src/Common.tsx) keeps room for the longest version. Where a button has nothing to do yet, disable it or hide it in place instead of removing it.
-- **Swap in place by fading.** Node details, steps and verdicts fade without sliding. Only pages slide.
+- **Swap in place by fading.** The Details panel, steps and verdicts fade without sliding. Only pages slide.
 - **Move only `transform` and `opacity`.** Small controls may also fade colour. Never animate size, position, shadow, blur or filter.
 - **Below the waterline arrives last.** The lower half of the wordmark slides 6px into place on load and shifts 3px on hover. The lower half of the page marker trails the upper half. At rest both match the drawn artwork exactly.
 - **Pages move the way the visitor moved.** Going forward, the new page slides in 12px from the right. Going back, from the left. The old page fades out faster than the new one arrives.
@@ -120,5 +122,19 @@ The tokens live at the top of [`style.css`](src/style.css). [`motion.tsx`](src/m
 
 ## Voice
 
-- Short, plain sentences. Say what something does.
-- No shark jokes, teeth, bubbles or cartoons. The fin in the wordmark is enough.
+SoBreach sounds like someone showing you how they built something. Keep it relaxed, direct and specific. Say what you tried, why you chose it and where it falls short.
+
+- Lead with the useful bit. Cut the invitation to explore, the sales pitch and anything the heading already says.
+- Name who does the work. “My Mac mini runs the agents” tells you more than “The Mac mini does the heavy lifting.”
+- Keep technical names people need to recognise or look up. Explain them through an example. “Each task gets its own folder, called a Git worktree. I can fix a bug there without touching the feature I’m building.”
+- Use contractions and let sentence lengths vary. Skip forced slogans, dramatic pauses and strings of em dashes. A dry aside is fine when it earns its place. No shark jokes, teeth, bubbles or cartoons. The fin in the wordmark is enough.
+- Keep labels short. Use nouns for places and roles, verbs for actions. Put the explanation in the body.
+
+### Stacked
+
+Write for someone curious about coding with AI, even if they’ve never used Git. Give developers enough detail to reproduce the setup.
+
+- **Architecture and Workflow** use “I” for personal choices. “I use a model from another provider to review the code.” Keep the walkthrough to one idea per step.
+- **Skills** explain what each command does. Keep command names, flags and settings exact.
+- **Setup guide** speaks directly to the reader. “Pair your iPhone with the Mac mini.”
+- **Simulations** say what happened, why and what the reader can try next. Make the limits clear. “Two paths can give you the same port. This tool can’t tell if it’s free.”

@@ -10,7 +10,7 @@ import { Pushback } from "./Pushback";
 const tools = [
   { name: "Worktree ports", icon: Branch, view: WorktreePorts, context: "worktree" },
   { name: "Push tester", icon: ShieldCheck, view: PushTester, context: "review" },
-  { name: "PR pushback", icon: GitPullRequest, view: Pushback, context: "review" },
+  { name: "Review feedback", icon: GitPullRequest, view: Pushback, context: "review" },
 ] as const;
 type Tool = (typeof tools)[number];
 export type OpenTool = (tool: Tool["name"]) => void;
@@ -73,12 +73,12 @@ export function WorkflowGuide({
 
 const commands = skills.slice(0, 6);
 const stages = [
-  "Align",
-  "Align",
-  "Build & prove",
+  "Planning",
+  "Planning",
+  "Build and test",
   "Review",
-  "Human gate",
-  "Weekly or after a repeat mistake",
+  "Merge decision",
+  "Weekly or when a mistake repeats",
 ];
 
 function Commands({ open }: { open: OpenTool }) {
@@ -117,9 +117,9 @@ function Commands({ open }: { open: OpenTool }) {
           <button
             className="outline"
             style={{ visibility: step === 4 ? "visible" : "hidden" }}
-            onClick={() => open("PR pushback")}
+            onClick={() => open("Review feedback")}
           >
-            Try PR pushback
+            Try review feedback
             <ArrowRight />
           </button>
         </div>
@@ -128,7 +128,7 @@ function Commands({ open }: { open: OpenTool }) {
         <div key={layer} className="enter">
           <h4>
             <ArchitectureIcon />
-            Five layers of prevention
+            How I catch repeat mistakes
           </h4>
           <h2>
             <Steady text={layers[layer]![0]} among={layers.map((other) => other[0])} />

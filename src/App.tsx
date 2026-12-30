@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
-import { nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
+import { rankSearch, nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
 import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
@@ -52,19 +52,24 @@ export function App() {
     setView(tool);
     navigate("workflow");
   };
-  const items = [
-    ...pageIds.map((id) => ({ name: pages[id].label, type: "Page", go: () => navigate(id) })),
-    ...nodeIds.map((id) => ({
-      name: nodes[id].name,
-      type: nodes[id].role,
-      go: () => {
-        resetMap((n) => n + 1);
-        select(id);
-        navigate("architecture");
-      },
-    })),
-    ...skills.map((item) => ({ name: item[0], type: item[2], go: () => open(item) })),
-  ].filter(({ name, type }) => (name + " " + type).toLowerCase().includes(query.toLowerCase().trim()));
+  const items = rankSearch(
+    [
+      ...pageIds.map((id) => ({ id, name: pages[id].label, type: "Page", go: () => navigate(id) })),
+      ...nodeIds.map((id) => ({
+        id,
+        name: nodes[id].name,
+        type: nodes[id].role,
+        go: () => {
+          resetMap((n) => n + 1);
+          select(id);
+          navigate("architecture");
+        },
+      })),
+      ...skills.map((item) => ({ id: item[0], name: item[0], type: item[2], go: () => open(item) })),
+    ],
+    query,
+    ({ id, name, type }) => [id, name + " " + type],
+  );
   return (
     <div className="app" data-theme={dark ? "dark" : "light"}>
       <header>
@@ -151,8 +156,8 @@ export function App() {
             <Search />
             <input
               ref={searchInput}
-              placeholder="Search pages, nodes, and skills"
-              aria-label="Search pages, nodes, and skills"
+              placeholder="Search pages, map and skills"
+              aria-label="Search pages, map and skills"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
