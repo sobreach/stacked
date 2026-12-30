@@ -49,6 +49,8 @@ function lowContrast({ ring, surface, introOnly }) {
   if (ring) {
     const focused = document.activeElement;
     if (!focused || focused === document.body) return [];
+    // The browser draws its own ring on each control inside the player.
+    if (focused.matches("video:not(:focus)")) return [];
     const name = focused.getAttribute("aria-label") ?? focused.textContent;
     const target = [focused.querySelector(".node-label"), ...ancestors(focused)].filter(Boolean).find((node) => {
       const { outlineStyle, outlineWidth } = getComputedStyle(node);
@@ -255,6 +257,10 @@ export async function checkBrand(url, temp) {
           await inspect(tool);
         }
       }
+      await page.locator("nav").getByRole("button", { name: "Architecture" }).click();
+      await button("Watch the film").click();
+      await inspect("Film window");
+      await button("Close").click();
       await button("Search").click();
       await inspect("Search window");
       await page.getByRole("textbox").fill("verify-app");

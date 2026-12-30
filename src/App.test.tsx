@@ -51,6 +51,15 @@ describe("Stacked", () => {
     }
   });
 
+  it("plays the film in a window that stops it on close", () => {
+    render(<App />);
+    click("Watch the film");
+    const film = screen.getByRole("dialog", { name: "Below the waterline" });
+    expect(film.querySelector("video")!.controls).toBe(true);
+    fireEvent.click(within(film).getByRole("button", { name: "Close" }));
+    expect(document.querySelector("video")).toBeNull();
+  });
+
   it("opens search as Search Stacked", () => {
     render(<App />);
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });

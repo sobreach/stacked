@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDot,
+  Clapperboard,
   Expand,
   Focus,
   Minimize,
@@ -18,6 +19,7 @@ import { nodes, nodeIds, type NodeId } from "./blueprint";
 import { Radio, Scan, BookOpen, Machine, Service, Power } from "./Icons";
 import { Worktree, Laptop, Materials, Mini, Phone } from "./Hardware";
 import { Progress, Snippet, Steady } from "./Common";
+import { Film } from "./Film";
 import { Pulse, Swap, type Point } from "./motion";
 
 const positions = {
@@ -292,6 +294,7 @@ type Props = {
 };
 export function Architecture({ selected, select, openGuide, openTool }: Props) {
   const [tour, setTour] = useState(false);
+  const [watching, watch] = useState(false);
   const [playing, setPlaying] = useState(false);
   const index = nodeIds.indexOf(selected);
   const last = index === nodeIds.length - 1;
@@ -325,13 +328,20 @@ export function Architecture({ selected, select, openGuide, openTool }: Props) {
   const icons = [Machine, Service, selected === "mini" ? Power : CircleDot];
   return (
     <>
-      <button className="primary tour" onClick={toggleTour}>
-        {tour ? <X /> : <Play fill="currentColor" />}
-        <Steady
-          text={tour ? "End walkthrough" : "Play walkthrough"}
-          among={["End walkthrough", "Play walkthrough"]}
-        />
-      </button>
+      <div className="tour">
+        <button className="outline" onClick={() => watch(true)}>
+          <Clapperboard />
+          Watch the film
+        </button>
+        <button className="primary" onClick={toggleTour}>
+          {tour ? <X /> : <Play fill="currentColor" />}
+          <Steady
+            text={tour ? "End walkthrough" : "Play walkthrough"}
+            among={["End walkthrough", "Play walkthrough"]}
+          />
+        </button>
+      </div>
+      {watching && <Film close={() => watch(false)} />}
       <div className="workspace">
         <Diagram
           key={String(playing)}
