@@ -240,17 +240,15 @@ export async function checkBrand(url, temp) {
       for (const view of views) {
         await page.locator("nav").getByRole("button", { name: view }).click();
         await inspect(view);
-        // The horizon passes closest to the intro on tablets and short desktop windows.
-        if (view === "Setup guide") {
-          for (const width of [820, 1024]) {
-            await page.setViewportSize({ width, height: 768 });
-            const surface = await paintedSurface(page, true);
-            const failures = await page.evaluate(lowContrast, { introOnly: true, surface });
-            await surface.dispose();
-            assert.deepEqual(failures, [], `${view} at ${width}px in ${colorScheme}`);
-          }
-          await page.setViewportSize({ width: 1440, height: 900 });
+        // The horizon passes closest to page intros on tablets and short desktop windows.
+        for (const width of [820, 1024]) {
+          await page.setViewportSize({ width, height: 768 });
+          const surface = await paintedSurface(page, true);
+          const failures = await page.evaluate(lowContrast, { introOnly: true, surface });
+          await surface.dispose();
+          assert.deepEqual(failures, [], `${view} at ${width}px in ${colorScheme}`);
         }
+        await page.setViewportSize({ width: 1440, height: 900 });
         if (view !== "Workflow") continue;
         for (const tool of tools) {
           await button(tool).click();
