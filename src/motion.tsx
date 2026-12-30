@@ -210,7 +210,7 @@ export function Pulse({
       const progress = travelled / total;
       return {
         offset: progress * travelling,
-        transform: `translate(${x / 9}cqw, ${y / 6}cqh)`,
+        transform: `translate(${x / 9}%, ${y / 6}%)`,
       };
     });
     const fade = [

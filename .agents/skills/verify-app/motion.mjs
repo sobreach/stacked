@@ -43,6 +43,10 @@ function strays() {
   let furthest = 0;
   for (const signal of document.querySelectorAll(".pulse")) {
     const trips = signal.getAnimations();
+    const frames = trips.flatMap((trip) => trip.effect.getKeyframes());
+    if (frames.some((frame) => /cq[wh]/.test(frame.transform))) {
+      throw new Error("Container units can paint signals off their path");
+    }
     trips.forEach((trip) => trip.pause());
     for (let progress = 0.02; progress < 0.36; progress += 0.04) {
       for (const trip of trips) {
@@ -66,7 +70,6 @@ function strays() {
 // Chrome can report the right signal coordinates while painting the dots at the top edge.
 // Sample the first trip before pausing or seeking any animations.
 async function checkSignalPaint(page) {
-  await page.reload();
   await page.waitForFunction(() => {
     const head = document.querySelector(".pulse.head");
     return head && Number(getComputedStyle(head).opacity) === 1;
@@ -92,7 +95,7 @@ async function checkSignalPaint(page) {
     }
     return peak;
   }, capture.toString("base64"));
-  assert.ok(brightest < 128, `White signal above T3 Connect on reload (brightness ${brightest})`);
+  assert.ok(brightest < 128, `White signal above T3 Connect (brightness ${brightest})`);
 }
 
 /** Drives every animated surface, with and without reduced motion. */
@@ -120,12 +123,16 @@ export async function checkMotion(url, open) {
 
     const checkSignals = async (name) => {
       if (reduced) return;
-      await page.waitForFunction(() => document.querySelector(".pulse")?.getAnimations().length);
       const { seen, furthest } = await page.evaluate(strays);
       assert.ok(seen, `${name} sends no signals`);
       assert.ok(furthest <= 3, `${name} sends signals ${furthest}px off their lines`);
     };
-    if (!reduced) await checkSignalPaint(page);
+    if (!reduced) {
+      for (let i = 0; i < 3; i++) {
+        if (i > 0) await page.reload();
+        await checkSignalPaint(page);
+      }
+    }
     await checkSignals("The map");
     if (!reduced) {
       await page.setViewportSize({ width: 390, height: 575 });
@@ -139,6 +146,7 @@ export async function checkMotion(url, open) {
         ),
       );
       await map.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => document.querySelector(".pulse")?.getAnimations().length);
       await page.setViewportSize({ width: 1440, height: 960 });
       await checkSignals("The returning map");
     }

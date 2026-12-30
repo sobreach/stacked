@@ -143,8 +143,7 @@ function Diagram({
   playing: boolean;
 }) {
   const diagram = useRef<HTMLDivElement>(null);
-  // Wait for the first layout so Chrome paints signal keyframes with the stage’s actual height.
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry) setVisible(entry.isIntersecting);
