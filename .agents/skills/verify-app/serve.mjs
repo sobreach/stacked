@@ -6,7 +6,12 @@ import { join, resolve } from "node:path";
 import { build, preview } from "vite";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const refs = () => git("show-ref", "--head");
+// Ignore T3 orchestration checkpoint refs written by concurrent harness turns.
+const refs = () =>
+  git("show-ref", "--head")
+    .split("\n")
+    .filter((line) => !line.includes(" refs/t3/"))
+    .join("\n");
 const baseline = refs();
 const run = new Date().toISOString().replaceAll(":", "-") + "-" + process.pid;
 const keyboard = process.argv.includes("--keyboard");
