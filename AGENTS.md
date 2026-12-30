@@ -28,5 +28,6 @@
 | Every Chrome check runs beside a real 15px scrollbar, as on Linux and Windows | `withChrome` (`browser.mjs`), `no-restricted-imports` |
 | No sideways overflow at 320, 390, 768, 1440px | `brand.mjs` |
 | Clicks never shift/resize steady UI across 6 widths | `Steady` (`src/Common.tsx`), `steady.mjs` |
-| Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab, keeps signals on paths | `src/motion.tsx`, `motion.mjs` |
+| Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab | `src/motion.tsx`, `motion.mjs` |
+| Signals use map-relative percentages and paint on their paths from first load | `SignalFrame` (`src/motion.tsx`), `checkSignalPaint` and `strays` (`motion.mjs`) |
 | Verification launcher removes its temp build and preserves Git refs (excluding T3 checkpoints) | Synchronous exit cleanup in `serve.mjs` |

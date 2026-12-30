@@ -43,10 +43,6 @@ function strays() {
   let furthest = 0;
   for (const signal of document.querySelectorAll(".pulse")) {
     const trips = signal.getAnimations();
-    const frames = trips.flatMap((trip) => trip.effect.getKeyframes());
-    if (frames.some((frame) => /cq[wh]/.test(frame.transform))) {
-      throw new Error("Container units can paint signals off their path");
-    }
     trips.forEach((trip) => trip.pause());
     for (let progress = 0.02; progress < 0.36; progress += 0.04) {
       for (const trip of trips) {

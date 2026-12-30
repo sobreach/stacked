@@ -182,6 +182,10 @@ export function Marker({ index }: { index: number }) {
 }
 
 export type Point = readonly [x: number, y: number];
+type SignalFrame = {
+  offset: number;
+  transform: `translate(${number}%, ${number}%)`;
+};
 const travelling = 0.36;
 
 /** A signal that travels a route on the 900 by 600 map, rests, then repeats. */
@@ -205,7 +209,7 @@ export function Pulse({
     });
     const total = distances.reduce((sum, distance) => sum + distance);
     let travelled = 0;
-    const frames: Keyframe[] = route.map(([x, y], i) => {
+    const frames = route.map<SignalFrame>(([x, y], i) => {
       travelled += distances[i]!;
       const progress = travelled / total;
       return {
