@@ -26,7 +26,7 @@ async function paintedSurface(page, hideText = false) {
 }
 
 // Runs in the page. Lists visible text below WCAG AA and, with ring set, a weak or missing focus ring.
-function lowContrast({ ring, surface }) {
+function lowContrast({ ring, surface, introOnly }) {
   const parse = (color) => (color.match(/[\d.]+/g) ?? []).map(Number);
   const luminance = (rgb) => {
     const [r, g, b] = rgb.slice(0, 3).map((v) => {
@@ -88,9 +88,12 @@ function lowContrast({ ring, surface }) {
       const range = document.createRange();
       range.selectNodeContents(node);
       for (const rect of range.getClientRects()) {
-        const y = rect.y + rect.height / 2;
-        for (let x = rect.left + 1; x < rect.right; x += 3) {
-          value = Math.min(value, ratio(ink, sample(x, y)));
+        // A narrow streak can cross just the tops or bottoms of the letters.
+        for (const line of introOnly ? [0.2, 0.5, 0.8] : [0.5]) {
+          const y = rect.y + rect.height * line;
+          for (let x = rect.left + 1; x < rect.right; x += 3) {
+            value = Math.min(value, ratio(ink, sample(x, y)));
+          }
         }
       }
     }
@@ -98,12 +101,13 @@ function lowContrast({ ring, surface }) {
     if (ancestors(element).some((ancestor) => getComputedStyle(ancestor).opacity !== "1"))
       failures.push(`${text.slice(0, 40)} is faded`);
   };
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const root = introOnly ? document.querySelector(".heading") : document.body;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const element = walker.currentNode.parentElement;
     check(walker.currentNode.textContent.trim(), element, getComputedStyle(element).color, walker.currentNode);
   }
-  for (const field of document.querySelectorAll("input, textarea")) {
+  for (const field of root.querySelectorAll("input, textarea")) {
     check(field.placeholder, field, getComputedStyle(field, "::placeholder").color);
     check(field.value, field, getComputedStyle(field).color);
   }
@@ -236,6 +240,17 @@ export async function checkBrand(url, temp) {
       for (const view of views) {
         await page.locator("nav").getByRole("button", { name: view }).click();
         await inspect(view);
+        // The horizon passes closest to the intro on tablets and short desktop windows.
+        if (view === "Setup guide") {
+          for (const width of [820, 1024]) {
+            await page.setViewportSize({ width, height: 768 });
+            const surface = await paintedSurface(page, true);
+            const failures = await page.evaluate(lowContrast, { introOnly: true, surface });
+            await surface.dispose();
+            assert.deepEqual(failures, [], `${view} at ${width}px in ${colorScheme}`);
+          }
+          await page.setViewportSize({ width: 1440, height: 900 });
+        }
         if (view !== "Workflow") continue;
         for (const tool of tools) {
           await button(tool).click();
