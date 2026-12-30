@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
 import { rankSearch, nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
 import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
-import { Film } from "./Film";
+import { Film, title as film } from "./Film";
 import { Modal } from "./Common";
 import { Marker, Swap } from "./motion";
 import { useTheme } from "./theme";
 
 const pageIds = Object.keys(pages) as Page[];
 type Skill = (typeof skills)[number];
+/** The one window on screen. Add new windows here, so opening one always closes the last. */
+type Shown = "search" | "film" | Skill | null;
 
 export function App() {
   const [page, setPage] = useState<Page>("architecture");
@@ -20,29 +22,26 @@ export function App() {
   const [view, setView] = useState<WorkflowView>("Commands");
   const [phase, choose] = useState(0);
   const { dark, toggle } = useTheme();
-  const [searching, search] = useState(false);
+  const [shown, show] = useState<Shown>(null);
+  const skill = typeof shown === "string" ? null : shown;
+  const close = () => show(null);
   const [query, setQuery] = useState("");
-  const [skill, open] = useState<Skill | null>(null);
-  const [watching, watch] = useState(false);
   const firstResult = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  function showSearch() {
+  const showSearch = useCallback(() => {
     setQuery("");
-    search(true);
-  }
+    show("search");
+  }, []);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        open(null);
-        watch(false);
-        setQuery("");
-        search(true);
+        showSearch();
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [showSearch]);
   function navigate(next: Page) {
     // Commit before scrolling so the old page can leave from where it was.
     flushSync(() => {
@@ -68,7 +67,7 @@ export function App() {
           navigate("architecture");
         },
       })),
-      ...skills.map((item) => ({ id: item[0], name: item[0], type: item[2], go: () => open(item) })),
+      ...skills.map((item) => ({ id: item[0], name: item[0], type: item[2], go: () => show(item) })),
     ],
     query,
     ({ id, name, type }) => [id, name + " " + type],
@@ -130,7 +129,7 @@ export function App() {
               openTool={openTool}
               selected={selected}
               select={select}
-              watch={() => watch(true)}
+              watch={() => show("film")}
               openGuide={(i) => {
                 choose(i);
                 navigate("setup");
@@ -138,12 +137,12 @@ export function App() {
             />
           )}
           {page === "workflow" && <WorkflowGuide active={view} select={setView} />}
-          {page === "skills" && <Library open={open} />}
+          {page === "skills" && <Library open={show} />}
           {page === "setup" && <Setup openTool={openTool} phase={phase} choose={choose} />}
         </Swap>
       </main>
-      {searching && (
-        <Modal title="Search Stacked" close={() => search(false)}>
+      {shown === "search" && (
+        <Modal title="Search Stacked" close={close}>
           <form
             className="query"
             onSubmit={(event) => {
@@ -184,7 +183,7 @@ export function App() {
                 key={name}
                 ref={index === 0 ? firstResult : null}
                 onClick={() => {
-                  search(false);
+                  close();
                   go();
                 }}
               >
@@ -197,8 +196,16 @@ export function App() {
           </div>
         </Modal>
       )}
-      {watching && <Film close={() => watch(false)} />}
-      {skill && <SkillDetails skill={skill} close={() => open(null)} />}
+      {shown === "film" && (
+        <Modal title={film} close={close}>
+          <Film />
+        </Modal>
+      )}
+      {skill && (
+        <Modal title={skill[0]} close={close}>
+          <SkillDetails skill={skill} />
+        </Modal>
+      )}
     </div>
   );
 }

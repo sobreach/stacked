@@ -3,7 +3,7 @@
 ## Commands
 - Fast verify (local & CI): `pnpm verify` (typecheck + oxlint + knip + unit tests + Chrome checks at `/stacked/`)
 - Live runtime proof: run `/verify-app` (`.agents/skills/verify-app/SKILL.md`)
-- GitHub PR writes (`sobreach/stacked`): `./scripts/gh-sobreach.sh` or `pnpm gh` (uses repo-local `.git/sobreach-token`; never use bare `gh` writes or T3 `pull_request_create`, then call `link_pull_request`)
+- GitHub writes (`sobreach/stacked`): only `./scripts/gh-sobreach.sh` or `pnpm gh`, which supply the token. After opening a PR call `link_pull_request`; never T3 `pull_request_create`
 
 ## Hard Rules (Everything Else Lives in Code, Lint, or Skills)
 1. **Sandbox isolation:** Stay strictly inside this repository. Never touch `~/squareV` or global user configs (`~/.claude`, `~/.codex`, `~/.agents`, `~/.t3`).
@@ -16,15 +16,17 @@
 ## Enforced Rules
 | Rule | Enforced by |
 | --- | --- |
-| `AGENTS.md` stays <= 4,000 bytes | `.github/workflows/ci.yml` |
-| No direct `main`/`master`, force pushes, bare `gh` writes, or PR merges (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts` |
+| `AGENTS.md` stays <= 4,000 bytes | `pnpm agents-size` |
+| No direct `main`/`master`, force pushes, PR merges, or bare `gh` writes, even with a token (including wrapped shells) | `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts` |
 | Strict types, zero warnings, no unused exports/types | `tsc --noEmit`, `oxlint --deny-warnings`, `knip` |
 | Search Enter opens one result; Escape closes it; visible matches outrank hidden aliases in Search & Skills | Native form `onSubmit`, `rankSearch` (`src/blueprint.ts`), `.oxlintrc.json`, `App.test.tsx`, `keyboard.mjs` |
+| Only one window is open at a time | `Shown` (`src/App.tsx`), `react/forbid-elements`, `App.test.tsx` |
 | Tab reaches next review action across states | `FocusHeading`, `keyboard.mjs` |
 | GitHub Pages `/stacked/` base & assets load with zero 4xx/5xx | `vite.config.ts`, `serve.mjs --keyboard`, `brand.mjs` |
 | First paint honors dark default or saved theme; amber tracks active node | `index.html`, `src/theme.ts`, `App.test.tsx`, `brand.mjs` |
 | Text >= 4.5:1 and focus rings >= 3:1 over painted pixels in both themes (incl. 820px & 1024px intros on all 4 pages) | `brand.mjs` |
+| Every Chrome check runs beside a real 15px scrollbar, as on Linux and Windows | `withChrome` (`browser.mjs`), `no-restricted-imports` |
 | No sideways overflow at 320, 390, 768, 1440px | `brand.mjs` |
-| Clicks never shift/resize steady UI across 6 widths (Linux 15px scrollbar) | `Steady` (`src/Common.tsx`), `steady.mjs` |
+| Clicks never shift/resize steady UI across 6 widths | `Steady` (`src/Common.tsx`), `steady.mjs` |
 | Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab, keeps signals on paths | `src/motion.tsx`, `motion.mjs` |
 | Verification launcher removes its temp build and preserves Git refs (excluding T3 checkpoints) | Synchronous exit cleanup in `serve.mjs` |

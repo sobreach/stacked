@@ -8,12 +8,43 @@
   "rules": {
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
-    "react/react-in-jsx-scope": "off"
+    "react/react-in-jsx-scope": "off",
+    "react/forbid-elements": ["error", {
+      "forbid": [
+        { "element": "dialog", "message": "Use Modal from src/Common.tsx. It moves focus in and back out." },
+        { "element": "Modal", "message": "Add the window to Shown in src/App.tsx, so only one is ever open." }
+      ]
+    }],
+    "no-restricted-imports": ["error", {
+      "paths": [{
+        "name": "playwright-core",
+        "message": "Take open() from withChrome in .agents/skills/verify-app/browser.mjs. Its pages have the 15px scrollbar Linux and Windows show."
+      }]
+    }]
   },
   "overrides": [
     {
+      "files": ["**/skills/verify-app/browser.mjs"],
+      "rules": { "no-restricted-imports": "off" }
+    },
+    {
+      "files": ["src/Common.tsx"],
+      "rules": {
+        "react/forbid-elements": ["error", {
+          "forbid": [
+            { "element": "Modal", "message": "Add the window to Shown in src/App.tsx, so only one is ever open." }
+          ]
+        }]
+      }
+    },
+    {
       "files": ["src/App.tsx"],
       "rules": {
+        "react/forbid-elements": ["error", {
+          "forbid": [
+            { "element": "dialog", "message": "Use Modal from src/Common.tsx. It moves focus in and back out." }
+          ]
+        }],
         "react/forbid-dom-props": ["error", {
           "forbid": [{
             "propName": "onKeyDown",

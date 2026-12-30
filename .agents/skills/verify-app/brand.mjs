@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
 
 const views = ["Architecture", "Workflow", "Skills", "Setup guide"];
 const tools = ["Worktree ports", "Push tester", "Review feedback"];
@@ -7,9 +6,12 @@ const widths = [320, 390, 768, 1440];
 
 // Keep layout, layers and backgrounds intact while exposing the pixels behind the text.
 async function paintedSurface(page, hideText = false) {
-  const mask = hideText && await page.addStyleTag({
-    content: "* { -webkit-text-fill-color: transparent !important; text-shadow: none !important; outline-color: transparent !important }",
-  });
+  // Chrome drops the scrollbar while it captures a full page, so hold the width the live page has beside it.
+  const room = await page.evaluate(() => document.documentElement.clientWidth);
+  const mask = hideText
+    ? "* { -webkit-text-fill-color: transparent !important; text-shadow: none !important; outline-color: transparent !important }"
+    : "";
+  const style = await page.addStyleTag({ content: `html { width: ${room}px } ${mask}` });
   try {
     const capture = await page.screenshot({ fullPage: true, scale: "css" });
     return await page.evaluateHandle(async (encoded) => {
@@ -21,7 +23,7 @@ async function paintedSurface(page, hideText = false) {
       return ctx;
     }, capture.toString("base64"));
   } finally {
-    if (mask) await mask.evaluate((style) => style.remove());
+    await style.evaluate((element) => element.remove());
   }
 }
 
@@ -178,102 +180,96 @@ async function openShell(page, url, expected) {
   assert.equal(scheme, expected, "Appearance before the app starts");
 }
 
-export async function checkBrand(url, temp) {
+export async function checkBrand(url, open) {
   const rawBase = new URL(url).pathname;
   const base = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
-  const browser = await chromium.launch({
-    channel: "chrome",
-    env: { ...process.env, HOME: temp, TMPDIR: temp },
-  });
-  try {
-    for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
-      const page = await browser.newPage({ colorScheme, reducedMotion: "reduce" });
-      page.setDefaultTimeout(3000);
-      const broken = [];
-      page.on("response", (response) => {
-        if (response.status() >= 400) broken.push(`${response.status()} ${response.url()}`);
-      });
-      page.on("requestfailed", (request) => {
-        broken.push(`FAILED ${request.url()} (${request.failure()?.errorText ?? "unknown"})`);
-      });
-      await openShell(page, url, "dark");
-      const button = (name) => page.getByRole("button", { name, exact: true });
-      await button("Light mode").waitFor();
-      if (colorScheme === "light") {
-        await button("Light mode").click();
-        await page.waitForLoadState("networkidle");
-        await openShell(page, url, "light");
-      }
-      await button(colorScheme === "dark" ? "Light mode" : "Dark mode").waitFor();
-      if (colorScheme === "light") await checkIcons(page, base);
-      const inspect = async (name) => {
-        // Dialogs scroll independently, so page pixels only line up on the underlying views.
-        const surface = (await page.getByRole("dialog").count()) ? null : await paintedSurface(page, true);
-        const failures = await page.evaluate(lowContrast, { ring: false, surface });
-        const controls = await page.locator("button:enabled, input, textarea").count();
-        for (let i = 0; i <= controls; i++) {
-          await page.keyboard.press("Tab");
-          // A selected node can add a backing behind its ring to separate it from the reflection.
-          const selected = await page.locator(".node[aria-pressed=true]:focus-visible").count();
-          const painted = selected ? await paintedSurface(page, true) : surface;
-          failures.push(...(await page.evaluate(lowContrast, { ring: true, surface: painted })));
-          if (selected) await painted.dispose();
-        }
-        await surface?.dispose();
-        assert.deepEqual([...new Set(failures)], [], `${name} in ${colorScheme}`);
-        for (const width of widths) {
-          // Leave room for a 15px scrollbar, which Chrome hides here.
-          const room = width - 15;
-          await page.setViewportSize({ width: room, height: 900 });
-          const content = await page.evaluate(() => document.documentElement.scrollWidth);
-          assert.ok(content <= room, `${name} is ${content}px wide with ${room}px of a ${width}px window`);
-        }
-      };
-      await page.setViewportSize({ width: 1440, height: 960 });
-      await checkSelection(page, "Desktop");
-      await inspect("Architecture with Desktop");
-      await page.setViewportSize({ width: 1440, height: 960 });
-      for (const name of ["Build", "Review"]) {
-        await button(name).click();
-        await checkSelection(page, name);
-      }
-      await button("Search").click();
-      await page.getByRole("textbox").fill("iphone");
-      await page.keyboard.press("Enter");
-      await checkSelection(page, "Phone");
-      for (const view of views) {
-        await page.locator("nav").getByRole("button", { name: view }).click();
-        await inspect(view);
-        // The horizon passes closest to page intros on tablets and short desktop windows.
-        for (const width of [820, 1024]) {
-          await page.setViewportSize({ width, height: 768 });
-          const surface = await paintedSurface(page, true);
-          const failures = await page.evaluate(lowContrast, { introOnly: true, surface });
-          await surface.dispose();
-          assert.deepEqual(failures, [], `${view} at ${width}px in ${colorScheme}`);
-        }
-        await page.setViewportSize({ width: 1440, height: 900 });
-        if (view !== "Workflow") continue;
-        for (const tool of tools) {
-          await button(tool).click();
-          await inspect(tool);
-        }
-      }
-      await page.locator("nav").getByRole("button", { name: "Architecture" }).click();
-      await button("Watch the film").click();
-      await inspect("Film window");
-      await button("Close").click();
-      await button("Search").click();
-      await inspect("Search window");
-      await page.getByRole("textbox").fill("verify-app");
-      await page.keyboard.press("Enter");
-      await page.getByRole("heading", { name: "Test the running app" }).waitFor();
-      await inspect("Skill window");
-      assert.deepEqual(broken, [], `Broken network requests in ${colorScheme}`);
-      await page.close();
-      console.log(`Text contrast, every focus ring and four widths passed in ${colorScheme}.`);
+  for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
+    const page = await open({ colorScheme, reducedMotion: "reduce" });
+    const broken = [];
+    page.on("response", (response) => {
+      if (response.status() >= 400) broken.push(`${response.status()} ${response.url()}`);
+    });
+    page.on("requestfailed", (request) => {
+      // Closing the film cancels the rest of its download. A missing film still fails on its response.
+      if (request.resourceType() === "media" && request.failure()?.errorText === "net::ERR_ABORTED") return;
+      broken.push(`FAILED ${request.url()} (${request.failure()?.errorText ?? "unknown"})`);
+    });
+    await openShell(page, url, "dark");
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    await button("Light mode").waitFor();
+    if (colorScheme === "light") {
+      await button("Light mode").click();
+      await page.waitForLoadState("networkidle");
+      await openShell(page, url, "light");
     }
-  } finally {
-    await browser.close();
+    await button(colorScheme === "dark" ? "Light mode" : "Dark mode").waitFor();
+    if (colorScheme === "light") await checkIcons(page, base);
+    const inspect = async (name) => {
+      // Dialogs scroll independently, so page pixels only line up on the underlying views.
+      const surface = (await page.getByRole("dialog").count()) ? null : await paintedSurface(page, true);
+      const failures = await page.evaluate(lowContrast, { ring: false, surface });
+      const controls = await page.locator("button:enabled, input, textarea").count();
+      for (let i = 0; i <= controls; i++) {
+        await page.keyboard.press("Tab");
+        // A selected node can add a backing behind its ring to separate it from the reflection.
+        const selected = await page.locator(".node[aria-pressed=true]:focus-visible").count();
+        const painted = selected ? await paintedSurface(page, true) : surface;
+        failures.push(...(await page.evaluate(lowContrast, { ring: true, surface: painted })));
+        if (selected) await painted.dispose();
+      }
+      await surface?.dispose();
+      assert.deepEqual([...new Set(failures)], [], `${name} in ${colorScheme}`);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        const [content, room] = await page.evaluate(() => {
+          const { scrollWidth, clientWidth } = document.documentElement;
+          return [scrollWidth, clientWidth];
+        });
+        assert.ok(content <= room, `${name} is ${content}px wide with ${room}px of a ${width}px window`);
+      }
+    };
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await checkSelection(page, "Desktop");
+    await inspect("Architecture with Desktop");
+    await page.setViewportSize({ width: 1440, height: 960 });
+    for (const name of ["Build", "Review"]) {
+      await button(name).click();
+      await checkSelection(page, name);
+    }
+    await button("Search").click();
+    await page.getByRole("textbox").fill("iphone");
+    await page.keyboard.press("Enter");
+    await checkSelection(page, "Phone");
+    for (const view of views) {
+      await page.locator("nav").getByRole("button", { name: view }).click();
+      await inspect(view);
+      // The horizon passes closest to page intros on tablets and short desktop windows.
+      for (const width of [820, 1024]) {
+        await page.setViewportSize({ width, height: 768 });
+        const surface = await paintedSurface(page, true);
+        const failures = await page.evaluate(lowContrast, { introOnly: true, surface });
+        await surface.dispose();
+        assert.deepEqual(failures, [], `${view} at ${width}px in ${colorScheme}`);
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      if (view !== "Workflow") continue;
+      for (const tool of tools) {
+        await button(tool).click();
+        await inspect(tool);
+      }
+    }
+    await page.locator("nav").getByRole("button", { name: "Architecture" }).click();
+    await button("Watch the film").click();
+    await inspect("Film window");
+    await button("Close").click();
+    await button("Search").click();
+    await inspect("Search window");
+    await page.getByRole("textbox").fill("verify-app");
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { name: "Test the running app" }).waitFor();
+    await inspect("Skill window");
+    assert.deepEqual(broken, [], `Broken network requests in ${colorScheme}`);
+    await page.close();
+    console.log(`Text contrast, every focus ring and four widths passed in ${colorScheme}.`);
   }
 }
