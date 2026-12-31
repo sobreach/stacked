@@ -324,7 +324,7 @@ export function Architecture({ selected, select, openGuide, openTool, watch }: P
     setPlaying(!tour);
   }
   const info = nodes[selected];
-  const icons = [Machine, Service, selected === "mini" ? Power : CircleDot];
+  const icons = [Machine, Service, CircleDot];
   return (
     <>
       <div className="tour">
@@ -390,7 +390,8 @@ export function Architecture({ selected, select, openGuide, openTool, watch }: P
               <h4>Configuration</h4>
               <dl>
                 {info.specs.map(([key, value], i) => {
-                  const Icon = icons[i]!;
+                  const isPower = key === "Power mode";
+                  const Icon = isPower ? Power : icons[i]!;
                   return (
                     <div key={key}>
                       <dt>
@@ -398,7 +399,7 @@ export function Architecture({ selected, select, openGuide, openTool, watch }: P
                         {key}
                       </dt>
                       <dd>
-                        {selected === "mini" && i === 2 && <b className="status-dot" />}
+                        {isPower && <b className="status-dot" />}
                         {value}
                       </dd>
                     </div>

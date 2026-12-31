@@ -32,3 +32,4 @@
 | Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab | `src/motion.tsx`, `motion.mjs` |
 | Signals use map-relative percentages and paint on their paths from first load | `SignalFrame` (`src/motion.tsx`), `checkSignalPaint` and `strays` (`motion.mjs`) |
 | Verification launcher removes its temp build and preserves Git refs (excluding T3 checkpoints) | Synchronous exit cleanup in `serve.mjs` |
+| Skills catalog matches `.agents/skills/`; public JS bundle contains no private or `Stack Atlas` strings | `App.test.tsx`, `serve.mjs` |

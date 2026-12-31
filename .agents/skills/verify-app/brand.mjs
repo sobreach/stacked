@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 
 const views = ["Architecture", "Workflow", "Skills", "Setup guide"];
-const tools = ["Worktree ports", "Guard tester", "Review feedback"];
 const widths = [320, 390, 768, 1440];
 
 // Keep layout, layers and backgrounds intact while exposing the pixels behind the text.
@@ -253,7 +252,11 @@ export async function checkBrand(url, open) {
       }
       await page.setViewportSize({ width: 1440, height: 900 });
       if (view !== "Workflow") continue;
-      for (const tool of tools) {
+      const toolLabels = (await page.locator(".tool-picker button").allInnerTexts())
+        .map((label) => label.trim())
+        .filter((label) => label !== "Commands");
+      assert.ok(toolLabels.length >= 3, "Expected workflow simulator tabs");
+      for (const tool of toolLabels) {
         await button(tool).click();
         await inspect(tool);
       }

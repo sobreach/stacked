@@ -71,7 +71,7 @@ export function WorkflowGuide({
   );
 }
 
-const commands = skills.slice(0, 6);
+const commands = skills.filter((skill) => skill[1] === 0);
 const stages = [
   "Planning",
   "Planning",
@@ -84,7 +84,7 @@ const stages = [
 function Commands({ open }: { open: OpenTool }) {
   const [step, setStep] = useState(0);
   const [layer, setLayer] = useState(0);
-  const active = skills[step]!;
+  const active = commands[step]!;
   return (
     <div className="workflow">
       <div className="panel steps">
@@ -110,13 +110,16 @@ function Commands({ open }: { open: OpenTool }) {
           <Snippet text={active[0]} />
         </div>
         <div className="actions">
-          <button className="primary" onClick={() => setStep((step + 1) % 6)}>
-            <Steady text={step === 5 ? "Start over" : "Next step"} among={["Start over", "Next step"]} />
+          <button className="primary" onClick={() => setStep((step + 1) % commands.length)}>
+            <Steady
+              text={step === commands.length - 1 ? "Start over" : "Next step"}
+              among={["Start over", "Next step"]}
+            />
             <ChevronRight />
           </button>
           <button
             className="outline"
-            style={{ visibility: step === 4 ? "visible" : "hidden" }}
+            style={{ visibility: active[0] === "full stop" ? "visible" : "hidden" }}
             onClick={() => open("Review feedback")}
           >
             Try review feedback
