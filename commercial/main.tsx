@@ -1,46 +1,70 @@
-import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Moon, Sun } from "lucide-react";
-import { Home, Privacy } from "./Site";
+import { ArrowIcon, CONTACT_EMAIL, Home, Privacy, Wordmark, isValidEvent } from "./Site";
 
-const privacy = location.pathname.startsWith("/privacy/");
+const EVENT_URL = "https://cal.com/sobreach/fit";
+const isPrivacy = location.pathname.startsWith("/privacy/");
 
 function Header() {
-  const [light, setLight] = useState(document.documentElement.dataset.theme === "light");
-  function toggle() {
-    const next = light ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
-    setLight(!light);
-    try {
-      localStorage.setItem("theme", next);
-    } catch {
-      // The current page still works when storage is blocked.
-    }
-  }
+  const valid = isValidEvent(EVENT_URL);
   return (
-    <header>
-      <nav className="wrap" aria-label="Main">
-        <a className="logo" aria-label="SoBreach home" href="/" />
-        {privacy ? <a href="/">Home</a> : <>
-          <a href="#setup">Setup</a>
-          <a href="#pricing">Pricing</a>
-        </>}
-        <button onClick={toggle} aria-label={light ? "Dark mode" : "Light mode"}>
-          {light ? <Moon /> : <Sun />}
-          {light ? "Dark" : "Light"}
-        </button>
+    <header className="wrap header" id="top">
+      <a className="logo" href={isPrivacy ? "/" : "#top"} aria-label="SoBreach home">
+        <Wordmark />
+      </a>
+      <nav className="nav" aria-label="Main">
+        {isPrivacy ? (
+          <a href="/">Home</a>
+        ) : (
+          <>
+            <a href="#how">How it works</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#josh">About Josh</a>
+          </>
+        )}
       </nav>
+      {valid ? (
+        <a className="button small" href={EVENT_URL}>
+          Book a call
+          <ArrowIcon />
+        </a>
+      ) : (
+        <a className="button small" href={`mailto:${CONTACT_EMAIL}`}>
+          Email Josh
+        </a>
+      )}
     </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="wrap">
+      <div className="foot">
+        <a className="logo" href={isPrivacy ? "/" : "#top"} aria-label="SoBreach, back to top">
+          <Wordmark />
+        </a>
+        <div className="footerlinks">
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          <a href={isPrivacy ? "/" : "/privacy/"}>{isPrivacy ? "Home" : "Privacy"}</a>
+          <a href="#top">Back to top</a>
+        </div>
+      </div>
+      <div className="legal">
+        <p>
+          Josh Auman operates SoBreach independently. The LLC will be formed and verified before either party signs.
+        </p>
+        <p>
+          <b>Privacy.</b> Quote Press runs strictly in this browser. Your numbers aren’t sent to me or saved by this page. Booking a call takes you to Cal.com, where its privacy policy applies.
+        </p>
+      </div>
+    </footer>
   );
 }
 
 createRoot(document.getElementById("root")!).render(
   <>
     <Header />
-    {privacy ? <Privacy /> : <Home event="https://cal.com/sobreach/fit" />}
-    <footer className="wrap">
-      <span>SoBreach · Josh Auman</span>
-      <a href={privacy ? "/" : "/privacy/"}>{privacy ? "Home" : "Privacy"}</a>
-    </footer>
+    {isPrivacy ? <Privacy /> : <Home event={EVENT_URL} />}
+    <Footer />
   </>,
 );

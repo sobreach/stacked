@@ -13,7 +13,8 @@ function checkRelease(outDir) {
   const assets = readdirSync(join(outDir, "assets"));
   const staticFiles = assets.filter(name => !/\.(js|css)$/.test(name));
   const approved = [
-    "public/favicon.svg", "commercial/josh.jpg", "src/assets/water.webp",
+    "public/favicon.svg",
+    "commercial/josh.jpg",
     "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2",
     "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   ];
@@ -24,17 +25,19 @@ function checkRelease(outDir) {
     assert.ok(shipped.some(bytes => bytes.equals(original)), `Missing or changed asset: ${path}`);
   }
   for (const file of ["index.html", "privacy/index.html", ...assets.filter(f => /\.(js|css)$/.test(f)).map(f => "assets/" + f)]) {
-    assert.doesNotMatch(readFileSync(join(outDir, file), "utf8"),
-      /gh-sobreach|sobreach-token|sqv-systems|squareV|\/work\/atlas\/|Stack Atlas|below-the-waterline|\.scratch\//i);
+    assert.doesNotMatch(
+      readFileSync(join(outDir, file), "utf8"),
+      /gh-sobreach|sobreach-token|sqv-systems|squareV|\/work\/atlas\/|Stack Atlas|below-the-waterline|\.scratch\//i,
+    );
   }
 }
 
 async function inspect(page, label) {
   await page.evaluate(() => document.fonts.ready);
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth - 15), label);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth - 15), label + " overflow");
   const surface = await paintedSurface(page, true);
   const failures = await page.evaluate(lowContrast, { surface });
-  const controls = await page.locator("button, a").all();
+  const controls = await page.locator("a:visible, button:visible:not(:disabled), input:visible:not(:disabled)").all();
   await controls[1].focus();
   await page.keyboard.press("Shift+Tab");
   for (const control of controls) {
@@ -48,73 +51,105 @@ async function inspect(page, label) {
 
 async function checkSite(open, url) {
   const event = "https://cal.com/sobreach/fit";
-  for (const theme of ["dark", "light"]) {
-    const page = await open({ hasTouch: true, reducedMotion: "reduce", colorScheme: "light" });
-    const errors = [];
-    page.on("pageerror", e => errors.push(e.message));
-    page.on("response", r => { if (r.status() >= 400) errors.push(r.url()); });
-    page.on("requestfailed", r => errors.push(r.url() + " " + r.failure()?.errorText));
-    await page.route(target => target.origin !== new URL(url).origin, route => {
-      const target = route.request().url();
-      if (target === event) return route.fulfill({ contentType: "text/html", body: "Scheduling substitute" });
-      return route.abort();
-    });
-    await openShell(page, url, "dark");
-    if (theme === "light") {
-      await page.getByRole("button", { name: "Light mode" }).click();
-      await page.waitForLoadState("networkidle");
-      await openShell(page, url, theme);
-    }
-    await page.getByRole("heading", { name: "$3,500" }).waitFor();
-    await page.getByRole("img", { name: "Josh Auman" }).evaluate(img => img.decode());
-    const result = page.getByRole("status");
-    const units = n => page.getByRole("button", { name: n + " units" });
-    const boxes = () => page.locator("a, button").evaluateAll(controls =>
-      controls.map(c => {
-        const { x, y, width, height } = c.getBoundingClientRect();
-        return [x, y + scrollY, width, height];
-      }));
-    const resources = () => page.evaluate(() => performance.getEntriesByType("resource").map(r => r.name));
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 800 });
-      await inspect(page, `Home ${width} ${theme}`);
-      const before = await boxes();
-      const requests = await resources();
-      await units(3).press("Enter");
-      assert.ok(await units(3).evaluate(el => el === document.activeElement));
-      assert.match(await result.textContent(), /\$270.*\$300.*Hold.*\$30/);
-      assert.deepEqual(await boxes(), before, "Changing quantity moved controls");
-      await inspect(page, `Hold ${width} ${theme}`);
-      await units(2).tap();
-      assert.match(await result.textContent(), /\$180.*\$180.*Pass/);
-      assert.deepEqual(await resources(), requests, "Simulation made a request");
-    }
-    await page.getByRole("link", { name: "Privacy" }).first().click();
-    assert.equal(page.url(), url + "privacy/");
-    await page.getByRole("heading", { name: "Privacy", exact: true }).waitFor();
-    await page.waitForLoadState("networkidle");
-    await openShell(page, url + "privacy/", theme);
-    await page.waitForLoadState("networkidle");
-    await page.reload();
-    await page.getByRole("heading", { name: "Privacy", exact: true }).waitFor();
-    await page.waitForLoadState("networkidle");
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 800 });
-      await inspect(page, `Privacy ${width} ${theme}`);
-    }
-    await page.getByRole("link", { name: "Back to SoBreach" }).click();
-    assert.equal(page.url(), url);
-    for (const n of [0, 1]) {
-      await page.waitForLoadState("networkidle");
-      await page.getByRole("link", { name: /Book a free/ }).nth(n).click();
-      await page.getByText("Scheduling substitute").waitFor();
-      assert.equal(page.url(), event);
-      await page.goBack({ waitUntil: "networkidle" });
-    }
-    assert.deepEqual(errors, []);
-    await page.close();
-    console.log(`SoBreach ${theme} passed both pages at six widths, quote, focus, touch and both booking links.`);
+  const page = await open({ hasTouch: true, reducedMotion: "reduce", colorScheme: "light" });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("response", r => { if (r.status() >= 400) errors.push(r.url()); });
+  page.on("requestfailed", r => errors.push(r.url() + " " + r.failure()?.errorText));
+  await page.route(target => target.origin !== new URL(url).origin, route => {
+    const target = route.request().url();
+    if (target === event) return route.fulfill({ contentType: "text/html", body: "Scheduling substitute" });
+    return route.abort();
+  });
+
+  await openShell(page, url, "light");
+  await page.getByRole("heading", { name: /\$4,500/ }).waitFor();
+  await page.getByRole("img", { name: "Josh Auman" }).evaluate(img => img.decode());
+
+  const press = page.getByRole("region", { name: /quote press/i });
+  const status = press.getByRole("status");
+  const incLabor = press.getByRole("button", { name: /increase labor hours/i });
+  const reset = press.getByRole("button", { name: /reset example values/i });
+  const tear = press.getByRole("button", { name: /tear off estimate/i });
+  const gateBtn = press.getByRole("button", { name: /test bad edit|fix & pass/i });
+
+  const boxes = () => page.locator("a:visible, button:visible, input:visible").evaluateAll(controls =>
+    controls.map(c => {
+      const { x, y, width, height } = c.getBoundingClientRect();
+      return [Math.round(x), Math.round(y + scrollY), Math.round(width), Math.round(height)];
+    }));
+  const resources = () => page.evaluate(() => performance.getEntriesByType("resource").map(r => r.name));
+
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    await inspect(page, `Home ${width}`);
+    const before = await boxes();
+    const requests = await resources();
+
+    await incLabor.tap();
+    assert.match(await status.textContent(), /\$866\.67.*Cost \$650/);
+    await reset.tap();
+    assert.match(await status.textContent(), /\$800\.00.*Cost \$600/);
+
+    await gateBtn.press("Enter");
+    assert.ok(await gateBtn.evaluate(el => el === document.activeElement));
+    assert.match(await status.textContent(), /Release blocked.*\$750\.00.*\$800\.00.*\$50\.00/i);
+    assert.equal(await tear.isDisabled(), true);
+    assert.deepEqual(await boxes(), before, `Toggling release gate moved controls at ${width}`);
+    await inspect(page, `Blocked ${width}`);
+
+    await gateBtn.tap();
+    assert.match(await status.textContent(), /Job estimate.*\$800\.00/i);
+    assert.equal(await tear.isDisabled(), false);
+    assert.deepEqual(await resources(), requests, "Quote Press made a network request");
   }
+
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await tear.click();
+  const dialog = page.getByRole("dialog", { name: /job estimate/i });
+  await dialog.waitFor();
+  assert.match(await dialog.textContent(), /\$800\.00/);
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Print / Save PDF");
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await dialog.isVisible(), true, "Estimate dialog must remain visible in print media");
+  assert.equal(await page.locator("#root").isVisible(), false, "Background page must hide in print media");
+  await page.emulateMedia({ media: "screen" });
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.ok(await tear.evaluate(el => el === document.activeElement), "Closing estimate dialog must restore focus to Tear off estimate");
+
+  await page.getByRole("link", { name: "Privacy" }).first().click();
+  assert.equal(page.url(), url + "privacy/");
+  await page.getByRole("heading", { name: /Privacy/i, level: 1 }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await openShell(page, url + "privacy/", "light");
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await page.getByRole("heading", { name: /Privacy/i, level: 1 }).waitFor();
+  await page.waitForLoadState("networkidle");
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    await inspect(page, `Privacy ${width}`);
+  }
+
+  await page.getByRole("link", { name: "Back to SoBreach" }).click();
+  assert.equal(page.url(), url);
+  await page.getByRole("heading", { name: /\$4,500/ }).waitFor();
+  const calls = page.locator(`a[href="${event}"]`);
+  const count = await calls.count();
+  assert.equal(count, 4, "Expected header + 3 page booking links");
+  for (let n = 0; n < count; n++) {
+    await page.waitForLoadState("networkidle");
+    await calls.nth(n).click();
+    await page.getByText("Scheduling substitute").waitFor();
+    assert.equal(page.url(), event);
+    await page.goBack({ waitUntil: "networkidle" });
+  }
+
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("SoBreach commercial site passed both pages at six widths, Quote Press, release gate, tear-off dialog, focus, touch, and all booking links.");
 }
 
 const temp = mkdtempSync(resolve("node_modules/.commercial-"));
