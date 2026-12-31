@@ -72,6 +72,9 @@ it.each([
   "git push -f origin feature",
   "git push origin --delete main",
   'OUT="$(git push origin main)"',
+  "nohup git push origin main",
+  "pnpm exec git push origin main",
+  "sudo -nu root git push origin main",
 ])("still rejects protected pushes: %s", (command) => {
   const result = guard(command);
   expect(result.status).toBe(2);
@@ -107,6 +110,9 @@ it.each([
   "env gh pr merge 5 -b pnpm gh",
   "sudo -u git pnpm gh pr merge 5",
   "env -C x/git pnpm gh pr merge 5",
+  "env -S gh pr merge 5",
+  "sudo -nu root gh pr merge 5",
+  "env -- A=b gh pr merge 5",
   "GH_TOKEN=tok gh pr merge 5",
   "gh api -X PUT repos/sobreach/stacked/pulls/5/merge",
   "GH_TOKEN=tok gh api -X PUT repos/sobreach/stacked/pulls/5/merge",

@@ -119,7 +119,7 @@ function pnpmGhArgs(words, pnpmIndex) {
  * @returns {readonly string[]}
  */
 function unwrapCommand(words) {
-  const envValueFlags = new Set(["-u", "--unset", "-C", "--chdir", "-S", "--split-string", "-P", "-a"]);
+  const envValueFlags = new Set(["-u", "--unset", "-C", "--chdir", "-P", "-a"]);
   const sudoValueFlags = new Set([
     "-u",
     "--user",
@@ -144,6 +144,7 @@ function unwrapCommand(words) {
     "--other-user",
   ]);
   const timeoutValueFlags = new Set(["-k", "--kill-after", "-s", "--signal"]);
+  const isEnvAssignment = (/** @type {string} */ arg) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(arg);
 
   let i = 0;
   while (i < words.length) {
@@ -162,15 +163,16 @@ function unwrapCommand(words) {
         }
         if (arg.startsWith("-")) {
           i++;
-          if (envValueFlags.has(arg)) i++;
+          if (envValueFlags.has(arg) || /^-[A-Za-z]*[uCPa]$/.test(arg)) i++;
           continue;
         }
-        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(arg)) {
+        if (isEnvAssignment(arg)) {
           i++;
           continue;
         }
         break;
       }
+      while (i < words.length && isEnvAssignment(words[i] ?? "")) i++;
       continue;
     }
     if (base === "sudo") {
@@ -183,15 +185,16 @@ function unwrapCommand(words) {
         }
         if (arg.startsWith("-")) {
           i++;
-          if (sudoValueFlags.has(arg)) i++;
+          if (sudoValueFlags.has(arg) || /^-[A-Za-z]*[ughprtCDRTU]$/.test(arg)) i++;
           continue;
         }
-        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(arg)) {
+        if (isEnvAssignment(arg)) {
           i++;
           continue;
         }
         break;
       }
+      while (i < words.length && isEnvAssignment(words[i] ?? "")) i++;
       continue;
     }
     if (base === "timeout") {
@@ -204,7 +207,7 @@ function unwrapCommand(words) {
         }
         if (!arg.startsWith("-")) break;
         i++;
-        if (timeoutValueFlags.has(arg)) i++;
+        if (timeoutValueFlags.has(arg) || /^-[A-Za-z]*[ks]$/.test(arg)) i++;
       }
       if (i < words.length) i++;
       continue;
@@ -219,7 +222,7 @@ function unwrapCommand(words) {
         }
         if (!arg.startsWith("-")) break;
         i++;
-        if (base === "exec" && arg === "-a") i++;
+        if (base === "exec" && /^-[A-Za-z]*a$/.test(arg)) i++;
       }
       continue;
     }
@@ -306,8 +309,10 @@ export function evaluateCommand(command, parser, options = {}) {
 
     if (isPnpm(executable)) {
       const ghArgs = pnpmGhArgs(words, 0);
-      if (ghArgs) checkGh(ghArgs, true);
-      return;
+      if (ghArgs) {
+        checkGh(ghArgs, true);
+        return;
+      }
     }
     if (executable === "eval") {
       checkScript(words.slice(1).join(" "));
@@ -338,10 +343,11 @@ export function evaluateCommand(command, parser, options = {}) {
       checkGh(words.slice(1), isGhWrapper(executable));
       return;
     }
-    if (!/(^|\/)git$/.test(executable)) return;
+    const gitStart = words.findIndex((word) => /(^|\/)git$/.test(word));
+    if (gitStart < 0) return;
 
     recognized = true;
-    let i = 1;
+    let i = gitStart + 1;
     for (;;) {
       const option = words[i];
       if (!option?.startsWith("-")) break;

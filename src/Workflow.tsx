@@ -71,15 +71,17 @@ export function WorkflowGuide({
   );
 }
 
-const commands = skills.filter((skill) => skill[1] === 0);
-const stages = [
-  "Planning",
-  "Planning",
-  "Build and test",
-  "Review",
-  "Merge decision",
-  "Weekly or when a mistake repeats",
-];
+type DailySkill = Extract<(typeof skills)[number], readonly [string, 0, ...unknown[]]>;
+const commands = skills.filter((skill): skill is DailySkill => skill[1] === 0);
+const stages: Record<DailySkill[0], string> = {
+  "/grill-with-docs": "Planning",
+  "/to-spec": "Planning",
+  "/implement": "Build and test",
+  "sol loop": "Review",
+  "full stop": "Merge decision",
+  "/correct": "Weekly or when a mistake repeats",
+};
+const stageLabels = Object.values(stages);
 
 function Commands({ open }: { open: OpenTool }) {
   const [step, setStep] = useState(0);
@@ -99,7 +101,7 @@ function Commands({ open }: { open: OpenTool }) {
       <div className="panel explanation">
         <div key={step} className="enter">
           <h4>
-            <Steady text={stages[step]!} among={stages} />
+            <Steady text={stages[active[0]]} among={stageLabels} />
           </h4>
           <h2>
             <Steady text={active[2]} among={commands.map((command) => command[2])} />
