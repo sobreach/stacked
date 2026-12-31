@@ -27,7 +27,7 @@
 | First paint honors dark default or saved theme; amber tracks active node | `index.html`, `src/theme.ts`, `App.test.tsx`, `brand.mjs` |
 | Text >= 4.5:1 and focus rings >= 3:1 over painted pixels in both themes (incl. 820px & 1024px intros on all 4 pages) | `brand.mjs` |
 | Every Chrome check runs beside a real 15px scrollbar, as on Linux and Windows | `withChrome` (`browser.mjs`), `no-restricted-imports` |
-| SoBreach offer agrees across glossary, search and page. No retired phrases in text or labels | `check-commercial.mjs` (`checkOffer`, `checkLanguage`) |
+| SoBreach offer agrees across glossary, search and page. No retired phrases in text or labels. Only hero uses italic serif headings | `check-commercial.mjs` (`checkOffer`, `checkLanguage`, `checkHeadings`) |
 | No sideways overflow at 320, 390, 768, 1440px | `brand.mjs` |
 | Clicks never shift/resize steady UI across 6 widths | `Steady` (`src/Common.tsx`), `steady.mjs` |
 | Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab | `src/motion.tsx`, `motion.mjs` |

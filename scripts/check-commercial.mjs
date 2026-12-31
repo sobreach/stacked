@@ -29,6 +29,15 @@ async function checkLanguage(page) {
     "Replace these phrases in SoBreach copy or accessible labels with a job or its business consequence");
 }
 
+async function checkHeadings(page) {
+  const repeats = await page.getByRole("heading").evaluateAll(headings =>
+    headings.filter(h => !h.matches(".hero h1") && [h, ...h.querySelectorAll("*")].some(el => {
+      const { fontFamily, fontStyle } = getComputedStyle(el);
+      return fontStyle !== "normal" && /(?:^|,\s*)serif$/i.test(fontFamily);
+    })).map(h => h.innerText));
+  assert.deepEqual(repeats, [], "Reserve italic serif for the SoBreach hero headline");
+}
+
 function checkRelease(outDir) {
   assert.deepEqual(readdirSync(outDir).sort(), ["assets", "index.html", "privacy"]);
   assert.deepEqual(readdirSync(join(outDir, "privacy")), ["index.html"]);
@@ -57,6 +66,7 @@ function checkRelease(outDir) {
 async function inspect(page, label) {
   await page.evaluate(() => document.fonts.ready);
   await checkLanguage(page);
+  await checkHeadings(page);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth - 15), label + " overflow");
   const surface = await paintedSurface(page, true);
   const failures = await page.evaluate(lowContrast, { surface });
