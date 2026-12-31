@@ -1,21 +1,28 @@
-# Stacked
+# SoBreach
 
-Each task gets its own worktree. A human decides whether to merge the changes.
+Josh Auman builds internal tools with business owners and shares his own development process in Stacked.
 
 ## Language
 
 **SoBreach**:
-Josh Auman’s independent work on AI-built software, including **Stacked** and **AI Software Verification Setup**.
+Josh Auman’s independent work on AI-built software, including the **Founding Client offer** and **Stacked**.
 
-**AI Software Verification Setup**:
-A workshop that puts checks and an owner approval process in place for one workflow in one internal app.
+**Founding Client offer**:
+Josh’s first three clients pay $4,500 each to launch an internal tool with him in 2–4 weeks and learn to build the next one. The team keeps the code, AI build system and automated checks.
 
 **Fit call**:
-A free conversation about the buyer’s workflow and whether the setup can work in their environment.
+A free 20-minute conversation with Josh about one recurring job and whether it makes sense to build an internal tool for it.
+
+**Quote Press**:
+The interactive job estimator on the **SoBreach** site. It demonstrates how a check catches a pricing change that confuses gross margin with markup.
 
 **Stacked**:
 An interactive **SoBreach** guide to its creator’s own setup and workflow for coding with AI agents.
 _Avoid_: Stack Atlas
+
+### Stacked workflow
+
+Each task gets its own worktree. A human decides whether to merge the changes.
 
 **Worktree port**:
 The local development port assigned to a worktree by its directory path. Different paths can share a port.
