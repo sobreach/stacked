@@ -1,8 +1,17 @@
 // @vitest-environment happy-dom
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { App } from "./App";
+
+function runHook(command: string) {
+  const result = spawnSync(".claude/hooks/pre-git-guard.sh", {
+    input: JSON.stringify({ tool_input: { command } }),
+    encoding: "utf8",
+  });
+  if (result.error) throw result.error;
+  return result.status;
+}
 
 function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -23,12 +32,19 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it("matches native POSIX checksums for the examples, UTF-8 input and both port boundaries", () => {
+it("uses Stacked default paths and matches native POSIX checksums for examples, UTF-8 and port boundaries", () => {
   visit("Worktree ports");
   for (const [name, path, checksum, port] of [
-    ["Build", "/work/atlas/build", "3288331020", "3720"],
-    ["Debug", "/work/atlas/debug", "3812403048", "3748"],
-    ["Review", "/work/atlas/review", "398891529", "3429"],
+    ["Build", "/work/stacked/build", "1365131816", "3716"],
+    ["Debug", "/work/stacked/debug", "1906120268", "3368"],
+    ["Review", "/work/stacked/review", "547122500", "3200"],
+  ] as const) {
+    const row = within(screen.getByRole("group", { name }));
+    expect(row.getByDisplayValue(path)).toBeTruthy();
+    expect(row.getByText(checksum)).toBeTruthy();
+    expect(row.getByText(port)).toBeTruthy();
+  }
+  for (const [name, path, checksum, port] of [
     ["Build", "/work/atlas/équipe A", "1466813995", "3495"],
     ["Build", "/work/atlas/demo-126", "3249453600", "3100"],
     ["Build", "/work/atlas/demo-85", "2790520799", "3899"],
@@ -82,72 +98,80 @@ it("distinguishes colliding worktree ports from duplicates and clears stale warn
   expect(screen.getByText("Enter a path")).toBeTruthy();
 });
 
-it("compares observed hook exits with independent main ruleset verdicts for all presets", () => {
-  visit("Push tester");
-  for (const [preset, command, hook, policy] of [
-    ["Feature", "git push origin feature", "Pass · exit 0", "Outside this ruleset"],
-    ["Main", "git push origin main", "Block · exit 2", "Direct push blocked"],
-    ["Master", "git push origin master", "Block · exit 2", "Outside this ruleset"],
-    ["Force feature", "git push --force origin feature", "Block · exit 2", "Outside this ruleset"],
-    ["Force main", "git push -f origin main", "Block · exit 2", "Force push blocked"],
-    ["Delete main", "git push origin --delete main", "Block · exit 2", "Deletion blocked"],
+it("compares real command-guard hook exits with independent ruleset verdicts for all 8 presets", () => {
+  visit("Guard tester");
+  for (const [preset, command, local, policy] of [
+    ["Feature push", "git push origin feature", "Pass · exit 0", "Outside this ruleset"],
+    ["Push main", "git push origin main", "Block · exit 2", "Direct push blocked"],
+    ["Force push", "git push --force origin feature", "Block · exit 2", "Outside this ruleset"],
+    ["Wrapped shell", 'sh -c "git push --force origin feature"', "Block · exit 2", "Outside this ruleset"],
+    ["Read-only gh", "gh pr view 12", "Pass · exit 0", "Outside this ruleset"],
+    ["Bare gh write", "gh pr comment 12 --body ok", "Block · exit 2", "Outside this ruleset"],
+    ["Wrapper write", "pnpm gh pr comment 12 --body ok", "Pass · exit 0", "Outside this ruleset"],
+    ["Merge PR", "pnpm gh pr merge 12", "Block · exit 2", "Outside this ruleset"],
   ] as const) {
     click(preset);
     expect(screen.getByDisplayValue(command)).toBeTruthy();
+    const expectedExit = runHook(command);
+    expect(local).toBe(expectedExit === 2 ? "Block · exit 2" : "Pass · exit 0");
+    const guardRegion = screen.getByRole("region", { name: "Local command guard" });
+    expect(within(guardRegion).getByText(local)).toBeTruthy();
+    expect(guardRegion.textContent).not.toMatch(/sobreach|sqv-systems/i);
+    const rulesetRegion = screen.getByRole("region", { name: "GitHub Ruleset" });
+    expect(within(rulesetRegion).getByText(policy)).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Claude Code hook" })).getByText(hook),
-    ).toBeTruthy();
-    expect(
-      within(screen.getByRole("region", { name: "GitHub Ruleset" })).getByText(policy),
-    ).toBeTruthy();
-    expect(
-      within(screen.getByRole("region", { name: "GitHub Ruleset" })).getByText(
-        /Free on public repos; Pro\/Team on private repos/,
-      ),
+      within(rulesetRegion).getByText(/Free on public repos; Pro\/Team on private repos/),
     ).toBeTruthy();
     const hypothetical = getComputedStyle(screen.getByText("Hypothetical")).visibility;
-    expect(hypothetical).toBe(hook === "Block · exit 2" ? "visible" : "hidden");
+    expect(hypothetical).toBe(local === "Block · exit 2" ? "visible" : "hidden");
   }
 });
 
-it("distinguishes quoted push arguments from push examples inside commit messages", () => {
-  visit("Push tester");
-  edit("Push command", 'git commit -m "Document git push origin main"');
-  expect(screen.getByText("Can’t check this command")).toBeTruthy();
-  expect(screen.queryByText("Block · exit 2")).toBeNull();
-  edit("Push command", 'git push origin "main"');
+it("passes quoted push text in commit messages and blocks quoted protected targets via AST", () => {
+  visit("Guard tester");
+  edit("Command", 'git commit -m "Document git push origin main"');
+  expect(screen.getByText("Pass · exit 0")).toBeTruthy();
+  expect(screen.getByText("Outside this ruleset")).toBeTruthy();
+  edit("Command", 'git push origin "main"');
   expect(screen.getByText("Block · exit 2")).toBeTruthy();
   expect(screen.getByText("Direct push blocked")).toBeTruthy();
-  edit("Push command", "git push origin 'feature'");
+  edit("Command", "git push origin 'feature'");
   expect(screen.getByText("Pass · exit 0")).toBeTruthy();
   expect(screen.getByText("Outside this ruleset")).toBeTruthy();
 });
 
-it("explains supported flags and shows a complete push when a flag is unsupported", () => {
-  visit("Push tester");
-  edit("Push command", "git push --tags origin feature");
-  expect(screen.getByText(/--force.*--delete.*git push origin feature/)).toBeTruthy();
-});
-
-it("reads the explicit destination and clears both verdicts for unrecognized input", () => {
-  visit("Push tester");
-  edit("Push command", "git push upstream main:feature");
+it("reads explicit destinations, distinguishes hook vs wrapper merge scope, and clears verdicts on blank or unrecognized input", () => {
+  visit("Guard tester");
+  edit("Command", "git push upstream main:feature");
   expect(screen.getByText("Block · exit 2")).toBeTruthy();
   expect(screen.getByText("Outside this ruleset")).toBeTruthy();
-  edit("Push command", "git push upstream HEAD:refs/heads/main");
+  edit("Command", "git push upstream HEAD:refs/heads/main");
   expect(screen.getByText("Direct push blocked")).toBeTruthy();
-  for (const text of [
-    "git push origin",
-    "git push origin HEAD",
-    "git push origin main;echo",
-    "git push origin a b",
-    "git push --all origin feature",
-    "git push origin feature:",
-    "git push origin bad..ref",
-    "",
-  ]) {
-    edit("Push command", text);
-    expect(screen.getByText("Can’t check this command")).toBeTruthy();
+  edit("Command", "git push origin feature main");
+  expect(screen.getByText("Direct push blocked")).toBeTruthy();
+  edit("Command", "git push origin");
+  expect(screen.getByText("Destination unknown")).toBeTruthy();
+  edit("Command", "git push origin +main");
+  expect(screen.getByText("Force push blocked")).toBeTruthy();
+  edit("Command", "git push origin :main");
+  expect(screen.getByText("Deletion blocked")).toBeTruthy();
+  edit("Command", "git push origin --delete main");
+  expect(screen.getByText("Block · exit 2")).toBeTruthy();
+  expect(screen.getByText("Deletion blocked")).toBeTruthy();
+  edit("Command", "gh pr merge 12");
+  const guardRegion = screen.getByRole("region", { name: "Local command guard" });
+  expect(within(guardRegion).getByText("Block · exit 2")).toBeTruthy();
+  expect(within(guardRegion).getByText(/Command guard \(Claude Code\)/)).toBeTruthy();
+  edit("Command", "pnpm gh api graphql -f query='mutation { mergePullRequest(input:{}) { clientMutationId } }'");
+  expect(within(guardRegion).getByText("Block · exit 2")).toBeTruthy();
+  expect(within(guardRegion).getByText(/all agents/)).toBeTruthy();
+  for (const [text, heading] of [
+    ["hello world", "Can’t check this command"],
+    ["", "Enter a command to test"],
+    ["   ", "Enter a command to test"],
+  ] as const) {
+    edit("Command", text);
+    expect(screen.getByText(heading)).toBeTruthy();
     expect(screen.queryByText(/exit [02]|blocked|Outside this ruleset/)).toBeNull();
   }
 });
@@ -202,7 +226,7 @@ it("opens focused Workflow tools from node details, Setup and full stop without 
   for (const [node, tool] of [
     ["Build", "Worktree ports"],
     ["Debug", "Worktree ports"],
-    ["Review", "Push tester"],
+    ["Review", "Guard tester"],
     ["Review", "Review feedback"],
   ] as const) {
     click("Architecture");
@@ -216,10 +240,10 @@ it("opens focused Workflow tools from node details, Setup and full stop without 
   click("Setup guide");
   click(/Repository/);
   fireEvent.click(screen.getByLabelText("Isolate each task"));
-  for (const tool of ["Worktree ports", "Push tester", "Review feedback"]) {
+  for (const tool of ["Worktree ports", "Guard tester", "Review feedback"]) {
     follow(tool);
     click("Setup guide");
-    expect(screen.getByText("1 / 12 complete")).toBeTruthy();
+    expect(screen.getByText("1 / 14 complete")).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Isolate each task", checked: true })).toBeTruthy();
   }
 });

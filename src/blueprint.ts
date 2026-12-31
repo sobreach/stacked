@@ -23,13 +23,14 @@ export const pages = {
     label: "Workflow",
     icon: WorkflowIcon,
     title: "Daily workflow",
-    intro: "I use one model to build the change and another to review it. I decide what gets merged.",
+    intro:
+      "One provider builds the change and an opposite provider reviews it through T3 Code. I decide what gets merged.",
   },
   skills: {
     label: "Skills",
     icon: Library,
     title: "Skills",
-    intro: "Six daily commands, eight supporting skills and one check for the running app.",
+    intro: "Six daily commands, ten supporting skills and one check for the running app.",
   },
   setup: {
     label: "Setup guide",
@@ -49,15 +50,15 @@ export const nodes = {
     icon: Laptop,
     phase: 1,
     summary:
-      "I use T3 Code to guide the agent and preview the app. The diff shows me every line the agent changed.",
+      "I guide threads and preview the app in T3 Code. SnapShots (Double-Shift with “Include app text”) capture live UI with zero drag-and-drop, alongside local voice dictation.",
     specs: [
       ["Client", "Desktop app or web"],
-      ["Connection", "T3 Connect"],
+      ["Capture", "SnapShots + voice"],
       ["Agents run on", "Mac mini"],
     ],
     action: "Web client",
     snippet: "https://app.t3.codes",
-    tour: "I start with /grill-with-docs to pin down the change. Then /to-spec turns it into a plan I can test.",
+    tour: "I start with /grill-with-docs using local dictation or SnapShots, then /to-spec turns it into a plan I can test.",
   },
   phone: {
     name: "Phone",
@@ -65,7 +66,7 @@ export const nodes = {
     icon: Phone,
     phase: 1,
     summary:
-      "On my iPhone I can dictate a prompt, check progress in Live Activities and approve the next step. T3 Connect sends the alerts.",
+      "On my iPhone I use local on-device voice dictation (shared dictionary + transcript cleanup), track Live Activities and approve steps through T3 Connect.",
     specs: [
       ["Client", "T3 Code iOS"],
       ["Alerts", "Push + Live Activities"],
@@ -97,15 +98,15 @@ export const nodes = {
     icon: Hub,
     phase: 0,
     summary:
-      "When I close my laptop, T3 Code keeps running on my Mac mini. Each task gets its own folder, called a Git worktree.",
+      "When I close my laptop, my Mac mini keeps running Claude Code, Codex and Antigravity / Gemini in T3 Code. Fast copy-on-write worktrees, auto-cleanup, Background compaction and Zen defaults keep it quiet.",
     specs: [
       ["Environment", "Mac-Mini-Hub"],
-      ["Service", "launchd"],
+      ["Worktrees", "Mac CoW"],
       ["Power mode", "Always on"],
     ],
     action: "Start service",
     snippet: "t3 up",
-    tour: "On my Mac mini, each task gets a branch and a separate working folder (a Git worktree).",
+    tour: "On my Mac mini, each task gets a fast copy-on-write Git worktree, background compaction and automatic cleanup.",
   },
   build: {
     name: "Build",
@@ -113,15 +114,15 @@ export const nodes = {
     icon: Build,
     phase: 2,
     summary:
-      "I build one part of the feature at a time. I start with a failing test and finish by trying the change in the app.",
+      "I build one vertical slice at a time at agreed test seams. Side chats (/side or /btw) answer quick questions cleanly, and /fork branches from a shared spec.",
     specs: [
       ["Access", "Read & write"],
-      ["Test first", "Fail → Pass"],
+      ["Threads", "/side, /fork"],
       ["App check", "/verify-app"],
     ],
     action: "Build from spec",
     snippet: "/implement",
-    tour: "I run /implement. The agent writes a failing test, makes it pass, then tries the change in the app.",
+    tour: "I run /implement in a worktree. Side chats keep detours clean, and refactoring waits for code review.",
   },
   debug: {
     name: "Debug",
@@ -129,7 +130,7 @@ export const nodes = {
     icon: Debug,
     phase: 2,
     summary:
-      "I reproduce the bug on its own branch before I fix it. A different port lets me run both versions of the app side by side.",
+      "I confirm worktree attachment, reproduce the bug on its own branch before fixing it and use /side or /btw for quick checks. A separate port lets both versions of the app run side by side.",
     specs: [
       ["Access", "Read & write"],
       ["First step", "Reproduce"],
@@ -137,7 +138,7 @@ export const nodes = {
     ],
     action: "Investigate a bug",
     snippet: "/diagnosing-bugs",
-    tour: "If I hit a bug, I can reproduce it in another worktree without disturbing the build.",
+    tour: "If I hit a bug, I reproduce it in another worktree without disturbing the build.",
   },
   review: {
     name: "Review",
@@ -145,15 +146,15 @@ export const nodes = {
     icon: Review,
     phase: 2,
     summary:
-      "I like a second opinion. A model from another provider checks the code changes. I make fixes in Build and decide whether to merge.",
+      "An opposite provider (Claude Code, Codex or Antigravity / Gemini) checks the diff and returns a structured head-commit verdict. I fix issues in Build and decide whether to merge.",
     specs: [
       ["Access", "Read only"],
-      ["Review limit", "3 rounds"],
+      ["Review limit", "3–5 rounds"],
       ["Merge decision", "Human"],
     ],
     action: "Request review",
     snippet: "sol loop",
-    tour: "A second model reviews the change. Once the checks pass, I decide whether to merge.",
+    tour: "An opposite provider reviews the change. Once the checks pass, I decide whether to merge.",
   },
 } as const;
 export type NodeId = keyof typeof nodes;
@@ -178,7 +179,15 @@ export const phases = [
       ],
       [
         "Connect model providers",
-        "Sign in to two providers on the Mac mini. For example, use Claude Code to build and Codex to review.",
+        "Sign in to at least two providers in T3 Code so one provider builds and an opposite provider reviews — for example, Claude Code, Codex and Antigravity / Gemini.",
+      ],
+      [
+        "Configure input & capture",
+        "Turn on Local Voice Dictation (on-device speech model, zero API cost), add project terms to the Shared Dictionary and enable lightweight transcript cleanup. Enable SnapShots (Double-Shift) with “Include app text” so window captures bring live UI structure into prompts with zero drag-and-drop.",
+      ],
+      [
+        "Tune T3 interface & worktree hygiene",
+        "Set tool-call mode to Zen so only final answers, approvals, questions and errors appear. Turn on “Open threads at your last message”, “Show finished paragraphs”, compact 2-line title-first sidebar rows and “Keep threads with a PR”. Assign a lightweight Low model for thread titles and source control, turn off “Suggest next prompt”, use Broadcast mode when screen-sharing, and enable auto-cleanup (preserving uncommitted work), Fast worktree checkout (Mac CoW) and Background compaction.",
       ],
     ],
   },
@@ -208,24 +217,24 @@ export const phases = [
     steps: [
       [
         "Protect the main branch",
-        "In GitHub, add a ruleset for main. Require a pull request and passing continuous integration (CI) checks. Block force pushes and branch deletion. Leave the merge to a person.",
+        "Add a GitHub ruleset for main requiring a pull request and passing CI, and pair it with a local shell AST command guard plus a repo-scoped GitHub wrapper (for example, pnpm gh) that injects a project-only token and blocks PR merges across every agent.",
         undefined,
         "review",
       ],
       [
         "Isolate each task",
-        "Give each task a separate folder. Set defaultThreadEnvMode to worktree in t3.json. Add setup, dev, verify and cleanup actions. Use a different port for each running app.",
+        "Set defaultThreadEnvMode to worktree in t3.json with setup, fixed preview, dynamic-port dev, verify and cleanup scripts (runOnWorktreeCreate, stopOnSettle, runOnSettle). Check worktree attachment before editing code.",
         "pnpm install --frozen-lockfile",
         "worktree",
       ],
       [
         "Write the project brief",
-        "Keep AGENTS.md at or below 4,000 bytes. Run this check in CI. Start a glossary when you agree on a term. Record design decisions when the trade-offs matter.",
+        "Keep AGENTS.md at or below 4,000 bytes in CI. Maintain GLOSSARY.md and docs/adr/ as terms and trade-offs crystallise, and add a communication-style rule so agents reply in plain, scannable prose.",
         'test "$(wc -c < AGENTS.md)" -le 4000',
       ],
       [
         "Verify a real feature",
-        "Run strict TypeScript, oxlint, knip and unit tests in your verify script. Use the project’s /verify-app skill to try a feature in the running app and save the result.",
+        "Run the brief size check, strict TypeScript, oxlint, knip, unit tests and automated Chrome checks in pnpm verify. Use /verify-app in T3 Preview to drive real journeys and save runtime proof.",
         "pnpm verify",
       ],
     ],
@@ -238,35 +247,35 @@ export const skills = [
     "/grill-with-docs",
     0,
     "Agree on the goal",
-    "The agent asks what you want to change and why. Together you define unfamiliar terms and record design decisions worth keeping.",
+    "The agent asks what you want to change and why. Together you define unfamiliar terms in GLOSSARY.md and record hard-to-reverse design decisions in docs/adr/.",
     "Matt Pocock",
   ],
   [
     "/to-spec",
     0,
     "Write the spec",
-    "Describe what someone should be able to do and how to check it. Break big changes into smaller ones you can test. Choose where to save the spec.",
+    "Turn the conversation into a spec, agree on the highest test seams up front and publish it to the issue tracker with the ready-for-agent label.",
     "Matt Pocock",
   ],
   [
     "/implement",
     0,
     "Build one change at a time",
-    "Start with a failing test for one thing a user can do. Make it pass, clean up the code and try the change in the app.",
+    "Confirm worktree attachment, build vertical slices test-first at agreed seams, commit on the task branch and finish with a two-axis code review.",
     "Matt Pocock",
   ],
   [
     "sol loop",
     0,
     "Get a second opinion",
-    "A model from another provider reviews the code. Fix issues between rounds. After three rounds, ask a person to resolve any remaining issues.",
+    "Delegate review to an opposite provider’s review model with a structured verdict tied to the head commit. Cap at three rounds (up to five for security, auth, permissions, data loss or concurrency) before a person decides.",
     "Theo Browne",
   ],
   [
     "full stop",
     0,
     "Open a pull request",
-    "Test the reviewed change, open a pull request and watch the checks. A person decides whether to merge. Feedback returns it to draft for fixes and fresh checks.",
+    "Route GitHub writes through the repo-scoped wrapper, link the PR in T3 and watch CI until checks pass. Leave the pull request open for a human merge decision; pushback returns it to a WIP draft.",
     "Theo Browne",
   ],
   [
@@ -280,87 +289,109 @@ export const skills = [
     "/tdd",
     1,
     "Test-driven development",
-    "Write a test that fails, make it pass with the smallest change, then clean up the code. Repeat for the next behavior.",
+    "Work in red-to-green vertical slices at pre-agreed seams: write one failing test, make it pass with the smallest change and repeat. Refactoring happens in code review, not inside the red-to-green loop.",
     "Matt Pocock",
   ],
   [
     "/diagnosing-bugs",
     1,
     "Reproduce a bug",
-    "Turn the bug into a failing test. Check one possible cause at a time, then repeat the original steps to confirm the fix.",
+    "Confirm worktree attachment, turn the bug into a failing test and test one cause at a time while keeping secrets redacted. Repeat the original steps to prove the fix.",
     "Matt Pocock",
   ],
   [
     "/code-review",
     1,
     "Check the change",
-    "Compare the change with the spec and the project’s standards. For each issue, show where it happens and what goes wrong.",
+    "Run two parallel reviews in fresh sub-agents: Standards (repo rules plus code-smell baseline) and Spec (fidelity to the originating issue), reported side by side.",
     "Matt Pocock",
   ],
   [
     "/babysit-pr",
     1,
     "Watch pull requests",
-    "Use watch_pull_request to track checks and review comments. Investigate failures, then leave the pull request open for a human decision.",
+    "Track PRs and CI with T3 watch, log and rerun tools, send GitHub writes only through the repo-scoped wrapper and stop at the human merge gate.",
     "Theo Browne",
   ],
   [
     "/grilling",
     2,
     "Ask what matters",
-    "Ask the questions that could change the plan. Settle the goal first, then ask how to get there.",
+    "Ask the questions that could change the plan in frontier rounds with recommended answers. Look up facts in the repo instead of asking the user.",
     "Matt Pocock",
   ],
   [
     "/domain-modeling",
     2,
     "Define shared terms",
-    "Use a real example to agree on what a term means. Add it to GLOSSARY.md when you need it. Retire decisions that no longer apply.",
+    "Use a real example to agree on what a term means. Add it to GLOSSARY.md inline when it settles and offer an ADR only for hard-to-reverse, surprising trade-offs.",
     "Matt Pocock",
   ],
   [
     "/codebase-design",
     2,
     "Design simple interfaces",
-    "Group related code behind a small interface. Test it the way other code uses it, even when the details inside change.",
+    "Group related code behind a deep, narrow interface. Test it at the seam other code calls, even when the details inside change.",
     "Matt Pocock",
   ],
   [
     "/leaving-pr-comments",
     2,
     "Leave useful feedback",
-    "Attach each comment to the relevant change. Explain what breaks, where and how to reproduce it.",
+    "Start every AI-authored pull request comment with a clear attribution callout, verify no secrets leak, keep feedback direct and confirm the comment URL before resolving a thread.",
     "Theo Browne",
+  ],
+  [
+    "/setup-matt-pocock-skills",
+    2,
+    "Configure engineering skills",
+    "One-time repository setup that wires issue-tracker instructions, triage labels and domain documentation layout for the engineering skill set.",
+    "Matt Pocock",
+  ],
+  [
+    "/create-verification-skill",
+    2,
+    "Scaffold app verification",
+    "Interview a repository and generate a project-local verification skill with launch, doctor, drive, feature cards, evidence and cleanup steps.",
+    "Lauren Tan",
   ],
   [
     "/verify-app",
     3,
     "Test the running app",
-    "Start the app and wait until it’s ready. Try a feature and record what happened. Keep its test instructions up to date with the starting point, steps and known pitfalls.",
+    "Drive the production build in T3 Preview (Incognito) using the feature map and run automated Chrome checks for keyboard, contrast, motion and layout stability with clean teardown.",
     "Project · Lauren Tan’s pstack",
   ],
 ] as const;
 
-type SearchId = Page | NodeId | (typeof skills)[number][0];
+export const workflowToolNames = ["Worktree ports", "Guard tester", "Review feedback"] as const;
+export type WorkflowToolName = (typeof workflowToolNames)[number];
+type SearchId = Page | NodeId | (typeof skills)[number][0] | WorkflowToolName;
 
 const searchAliases: Partial<Record<SearchId, string>> = {
-  phone: "iPhone",
-  mini: "Mac mini",
+  phone: "iPhone, voice dictation",
+  mini: "Mac mini, Zen mode, Broadcast mode, Background compaction, CoW",
+  laptop: "SnapShots, Double-Shift, dictation",
   skills: "Skill library",
+  "Guard tester": "Push tester, command guard, gh wrapper",
+  "Worktree ports": "cksum, dynamic port",
+  "Review feedback": "Pushback, WIP draft, human merge gate",
   "/grill-with-docs": "Clarify the idea, assumptions, architectural decisions",
-  "/to-spec": "Acceptance criteria, testable slices",
+  "/to-spec": "Acceptance criteria, testable slices, seams",
   "/implement": "Build and prove, vertical slice, public interface, refactor",
-  "sol loop": "Cross-provider review, model provider",
+  "sol loop": "Cross-provider review, model provider, GPT Sol",
   "full stop": "Ship to the human gate, PR, CI, WIP draft",
   "/correct": "Verification, recurring error",
-  "/tdd": "Refactor, behavior test",
+  "/tdd": "Refactor, behavior test, seams",
   "/diagnosing-bugs": "Reproduce a failure, red test, hypothesis",
-  "/code-review": "Acceptance criteria",
-  "/babysit-pr": "CI, human gate",
+  "/code-review": "Acceptance criteria, standards, parallel review",
+  "/babysit-pr": "CI, human gate, watch_pull_request",
   "/grilling": "Interview for clarity",
-  "/domain-modeling": "Agree on vocabulary",
-  "/leaving-pr-comments": "Write useful feedback",
-  "/verify-app": "Prove runtime behavior, readiness, feature cards, entry points, gotchas",
+  "/domain-modeling": "Agree on vocabulary, ADR",
+  "/leaving-pr-comments": "Write useful feedback, attribution callout",
+  "/setup-matt-pocock-skills": "Issue tracker setup, triage labels",
+  "/create-verification-skill": "Generate verify skill, feature map",
+  "/verify-app": "Prove runtime behavior, readiness, feature cards, entry points, gotchas, Chrome checks",
 };
 
 function searchRank(query: string, id: SearchId, visible: string, extra = "") {
@@ -388,11 +419,11 @@ export const layers = [
   ],
   [
     "Static analysis",
-    "Can a tool catch it before the app runs? My automated checks enforce the 4,000-byte limit on AGENTS.md.",
+    "Can a tool catch it before the app runs? Strict TypeScript, oxlint AST bans, knip dead-code checks and the 4,000-byte AGENTS.md limit run on every change.",
   ],
   [
     "Verification",
-    "Does the bug only show up in the running app? Write a test that repeats the steps that exposed it.",
+    "Does the bug only show up in the running app? Automated Chrome checks guard keyboard, contrast, motion and layout stability, and /verify-app proves live user journeys.",
   ],
   [
     "Prose & skills",

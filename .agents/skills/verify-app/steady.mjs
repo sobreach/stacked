@@ -46,8 +46,10 @@ export async function checkSteady(url, openPage) {
     await open("Workflow");
     await all(...Array(5).fill("Next step"), "Start over");
     for (const layer of await page.locator(".pyramid button").allInnerTexts()) await press(layer);
-    await press("Push tester");
-    await all("Feature", "Main", "Master", "Force feature", "Force main", "Delete main");
+    await press("Guard tester");
+    const presetLabels = (await page.locator(".presets button").allInnerTexts()).map((label) => label.trim());
+    assert.ok(presetLabels.length >= 6, "Expected Guard tester presets");
+    await all(...presetLabels);
     await press("Review feedback");
     await all("Request changes", "Submit fix", "Start checks", "Fail checks", "Submit another fix");
     await all("Start checks", "Pass checks", "Request changes", "Request changes again", "Reset");

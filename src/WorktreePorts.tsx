@@ -19,7 +19,7 @@ function checksum(path: string) {
 
 const examples = ["Build", "Debug", "Review"].map((name) => ({
   name,
-  path: "/work/atlas/" + name.toLowerCase(),
+  path: "/work/stacked/" + name.toLowerCase(),
 }));
 
 export function WorktreePorts() {

@@ -1,4 +1,8 @@
-import { fileURLToPath } from "node:url";
+export const GH_WRAPPER_MESSAGES = {
+  merge: "BLOCKED: never merge PRs. Stop at the human merge gate.",
+  "opaque-graphql":
+    "BLOCKED: opaque GraphQL payloads cannot be checked against the merge gate. Pass inline -f query=...",
+};
 
 /** @type {Record<string, Set<string>>} */
 const READ_ACTIONS = {
@@ -125,18 +129,4 @@ export function ghGuardDecision(rawArgs) {
   if (READ_GROUPS.has(group)) return null;
   if (action && READ_ACTIONS[group]?.has(action)) return null;
   return "write";
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === "--check-wrapper") {
-  const decision = ghGuardDecision(process.argv.slice(3));
-  if (decision === "merge") {
-    console.error("BLOCKED: never merge PRs. Stop at the human merge gate.");
-    process.exit(2);
-  }
-  if (decision === "opaque-graphql") {
-    console.error(
-      "BLOCKED: opaque GraphQL payloads cannot be checked against the merge gate. Pass inline -f query=...",
-    );
-    process.exit(2);
-  }
 }

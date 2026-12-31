@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { ArchitectureIcon, Terminal, Branch, ShieldCheck, GitPullRequest } from "./Icons";
-import { layers, skills } from "./blueprint";
+import { layers, skills, type WorkflowToolName } from "./blueprint";
 import { FocusHeading, Snippet, Steady } from "./Common";
 import { WorktreePorts } from "./WorktreePorts";
 import { PushTester } from "./PushTester";
@@ -9,9 +9,9 @@ import { Pushback } from "./Pushback";
 
 const tools = [
   { name: "Worktree ports", icon: Branch, view: WorktreePorts, context: "worktree" },
-  { name: "Push tester", icon: ShieldCheck, view: PushTester, context: "review" },
+  { name: "Guard tester", icon: ShieldCheck, view: PushTester, context: "review" },
   { name: "Review feedback", icon: GitPullRequest, view: Pushback, context: "review" },
-] as const;
+] as const satisfies readonly { name: WorkflowToolName; icon: typeof Branch; view: typeof WorktreePorts; context: "worktree" | "review" }[];
 type Tool = (typeof tools)[number];
 export type OpenTool = (tool: Tool["name"]) => void;
 export type WorkflowView = "Commands" | Tool["name"];
@@ -71,20 +71,22 @@ export function WorkflowGuide({
   );
 }
 
-const commands = skills.slice(0, 6);
-const stages = [
-  "Planning",
-  "Planning",
-  "Build and test",
-  "Review",
-  "Merge decision",
-  "Weekly or when a mistake repeats",
-];
+type DailySkill = Extract<(typeof skills)[number], readonly [string, 0, ...unknown[]]>;
+const commands = skills.filter((skill): skill is DailySkill => skill[1] === 0);
+const stages: Record<DailySkill[0], string> = {
+  "/grill-with-docs": "Planning",
+  "/to-spec": "Planning",
+  "/implement": "Build and test",
+  "sol loop": "Review",
+  "full stop": "Merge decision",
+  "/correct": "Weekly or when a mistake repeats",
+};
+const stageLabels = Object.values(stages);
 
 function Commands({ open }: { open: OpenTool }) {
   const [step, setStep] = useState(0);
   const [layer, setLayer] = useState(0);
-  const active = skills[step]!;
+  const active = commands[step]!;
   return (
     <div className="workflow">
       <div className="panel steps">
@@ -99,7 +101,7 @@ function Commands({ open }: { open: OpenTool }) {
       <div className="panel explanation">
         <div key={step} className="enter">
           <h4>
-            <Steady text={stages[step]!} among={stages} />
+            <Steady text={stages[active[0]]} among={stageLabels} />
           </h4>
           <h2>
             <Steady text={active[2]} among={commands.map((command) => command[2])} />
@@ -110,19 +112,27 @@ function Commands({ open }: { open: OpenTool }) {
           <Snippet text={active[0]} />
         </div>
         <div className="actions">
-          <button className="primary" onClick={() => setStep((step + 1) % 6)}>
-            <Steady text={step === 5 ? "Start over" : "Next step"} among={["Start over", "Next step"]} />
+          <button className="primary" onClick={() => setStep((step + 1) % commands.length)}>
+            <Steady
+              text={step === commands.length - 1 ? "Start over" : "Next step"}
+              among={["Start over", "Next step"]}
+            />
             <ChevronRight />
           </button>
           <button
             className="outline"
-            style={{ visibility: step === 4 ? "visible" : "hidden" }}
+            style={{ visibility: active[0] === "full stop" ? "visible" : "hidden" }}
             onClick={() => open("Review feedback")}
           >
             Try review feedback
             <ArrowRight />
           </button>
         </div>
+        <p className="thread-note">
+          Inside T3 Code threads, I use <code>/side</code> (or <code>/btw</code>) for quick side
+          chats without polluting the build thread, and <code>/fork</code> to branch cleanly from a
+          shared spec.
+        </p>
       </div>
       <div className="panel pyramid">
         <div key={layer} className="enter">

@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -70,9 +72,16 @@ describe("Stacked", () => {
   it("shows the selected node and opens its setup phase", () => {
     render(<App />);
     expect(screen.getByText("t3 up")).toBeTruthy();
+    expect(screen.getByText("Mac CoW")).toBeTruthy();
+    click("Laptop");
+    expect(screen.getByText("SnapShots + voice")).toBeTruthy();
+    click("Phone");
+    expect(screen.getAllByText(/on-device voice dictation/i).length).toBeGreaterThan(0);
+    click("Build");
+    expect(screen.getByText("/side, /fork")).toBeTruthy();
     click("Review");
     expect(screen.getByText("sol loop")).toBeTruthy();
-    expect(screen.getByText("3 rounds")).toBeTruthy();
+    expect(screen.getByText("3–5 rounds")).toBeTruthy();
     click("View setup guide");
     expect(screen.getByRole("checkbox", { name: "Protect the main branch" })).toBeTruthy();
   });
@@ -110,6 +119,7 @@ describe("Stacked", () => {
     ["mac mini", "Desktop"],
     ["Desktop", "Desktop"],
     ["skill library", "Skills"],
+    ["push tester", "Guard tester"],
   ])("finds %s from another page and opens %s", (query, label) => {
     render(<App />);
     click("Workflow");
@@ -174,33 +184,65 @@ describe("Stacked", () => {
     click("Skills");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "test" } });
     const skillButtons = () =>
-      screen.getAllByRole("button").filter((btn) => btn.classList.contains("skill"));
+      within(screen.getByRole("region", { name: "Skills catalog" })).getAllByRole("button");
     expect(skillButtons()[0]?.textContent).toContain("/tdd");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "project" } });
     expect(skillButtons()[0]?.textContent).toContain("/verify-app");
   });
 
-  it("walks through commands and explains a selected prevention layer", () => {
+  it("lists every installed skill in .agents/skills and keeps T3 thread commands separate", () => {
+    const installed = readdirSync(".agents/skills")
+      .filter((dir) => existsSync(join(".agents/skills", dir, "SKILL.md")))
+      .map((dir) => (dir === "sol-loop" ? "sol loop" : dir === "full-stop" ? "full stop" : `/${dir}`))
+      .sort();
+    render(<App />);
+    click("Skills");
+    const allSkillButtons = within(
+      screen.getByRole("region", { name: "Skills catalog" }),
+    ).getAllByRole("button");
+    const shown = allSkillButtons
+      .map((btn) => within(btn).getByRole("heading", { level: 3 }).textContent?.trim())
+      .sort();
+    expect(shown).toEqual(installed);
+    expect(screen.queryByRole("button", { name: /\/side/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /\/fork/ })).toBeNull();
+    click(/\/tdd/);
+    expect(within(screen.getByRole("dialog")).getByText(/code review/i)).toBeTruthy();
+    click("Close");
+    click(/\/leaving-pr-comments/);
+    expect(within(screen.getByRole("dialog")).getByText(/attribution/i)).toBeTruthy();
+    click("Close");
+  });
+
+  it("walks through commands, notes side chats and forks, and explains prevention layers", () => {
     render(<App />);
     click("Workflow");
+    expect(screen.getByText(/\/side/)).toBeTruthy();
+    expect(screen.getByText(/\/fork/)).toBeTruthy();
     click("Next step");
     expect(screen.getByRole("heading", { name: "Write the spec" })).toBeTruthy();
     click(/Static analysis/);
     expect(screen.getByText(/4,000-byte/)).toBeTruthy();
+    expect(screen.getByText(/oxlint/i)).toBeTruthy();
+    click(/Verification/);
+    expect(screen.getByText(/Chrome/i)).toBeTruthy();
   });
 
-  it("saves progress across phases and reloads and supports undo", () => {
+  it("saves progress across 14 tasks, preserves returning progress, and filters stale keys", () => {
+    localStorage.setItem("atlas-steps", "0-0,9-9,bad-key");
     const app = render(<App />);
     click("Setup guide");
-    fireEvent.click(screen.getByLabelText("Keep the hub awake"));
+    expect(screen.getByText("1 / 14 complete")).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Configure input & capture" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Tune T3 interface & worktree hygiene" })).toBeTruthy();
     click("Next phase");
     fireEvent.click(screen.getByLabelText("Pair your iPhone"));
     app.unmount();
     render(<App />);
     click("Setup guide");
-    expect(screen.getByText("2 / 12 complete")).toBeTruthy();
+    expect(screen.getByText("2 / 14 complete")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Keep the hub awake"));
-    expect(screen.getByText("1 / 12 complete")).toBeTruthy();
+    expect(screen.getByText("1 / 14 complete")).toBeTruthy();
   });
 
   it.each([
