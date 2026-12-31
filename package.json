@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:commercial": "vite build --config commercial/vite.config.ts",
+    "test:commercial": "node scripts/check-commercial.mjs",
     "typecheck": "tsc --noEmit",
     "agents-size": "test \"$(wc -c < AGENTS.md)\" -le 4000 || { echo 'AGENTS.md is over 4,000 bytes. Move the rule into code, lint or a check.' >&2; exit 1; }",
     "lint": "oxlint --deny-warnings",
@@ -15,7 +17,7 @@
     "test:keyboard": "node .agents/skills/verify-app/serve.mjs --keyboard",
     "test:all": "pnpm verify",
     "gh": "sh scripts/gh-sobreach.sh",
-    "verify": "pnpm agents-size && pnpm typecheck && pnpm lint && pnpm dead-code && pnpm test:unit && pnpm test:keyboard"
+    "verify": "pnpm agents-size && pnpm typecheck && pnpm lint && pnpm dead-code && pnpm test:unit && pnpm test:keyboard && pnpm test:commercial"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

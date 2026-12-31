@@ -16,5 +16,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "vite.config.ts", ".claude/hooks/pre-git-guard.mjs"]
+  "include": ["commercial/**/*.ts", "commercial/**/*.tsx", "src", "vite.config.ts", ".claude/hooks/pre-git-guard.mjs"]
 }

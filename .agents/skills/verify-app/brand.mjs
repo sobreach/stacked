@@ -4,7 +4,7 @@ const views = ["Architecture", "Workflow", "Skills", "Setup guide"];
 const widths = [320, 390, 768, 1440];
 
 // Keep layout, layers and backgrounds intact while exposing the pixels behind the text.
-async function paintedSurface(page, hideText = false) {
+export async function paintedSurface(page, hideText = false) {
   // Chrome drops the scrollbar while it captures a full page, so hold the width the live page has beside it.
   const room = await page.evaluate(() => document.documentElement.clientWidth);
   const mask = hideText
@@ -12,6 +12,7 @@ async function paintedSurface(page, hideText = false) {
     : "";
   const style = await page.addStyleTag({ content: `html { width: ${room}px } ${mask}` });
   try {
+    if (hideText) await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     const capture = await page.screenshot({ fullPage: true, scale: "css" });
     return await page.evaluateHandle(async (encoded) => {
       const image = new Image();
@@ -27,7 +28,7 @@ async function paintedSurface(page, hideText = false) {
 }
 
 // Runs in the page. Lists visible text below WCAG AA and, with ring set, a weak or missing focus ring.
-function lowContrast({ ring, surface, introOnly }) {
+export function lowContrast({ ring, surface, introOnly, sampleAll }) {
   const parse = (color) => (color.match(/[\d.]+/g) ?? []).map(Number);
   const luminance = (rgb) => {
     const [r, g, b] = rgb.slice(0, 3).map((v) => {
@@ -63,7 +64,7 @@ function lowContrast({ ring, surface, introOnly }) {
     const color = parse(outlineColor);
     let value = ratio(color, backdrop(behind));
     // Sample the sides over the page, header, reading panels and inset controls.
-    if (surface && target.matches("nav button, .search, .primary, .outline, .zoom button, .copy")) {
+    if (surface && (sampleAll || target.matches("nav button, .search, .primary, .outline, .zoom button, .copy"))) {
       const { left, right, top, height } = target.getBoundingClientRect();
       const gap = parseFloat(outlineOffset) + 1;
       const y = top + height / 2;
@@ -168,7 +169,7 @@ async function checkIcons(page, base) {
 }
 
 // Hold the module so we can see the shell before React can correct a wrong first paint.
-async function openShell(page, url, expected) {
+export async function openShell(page, url, expected) {
   let scheme;
   await page.route("**/*.js", async (route) => {
     await page.waitForFunction(() => document.body && document.querySelector("link[rel=stylesheet]")?.sheet);
