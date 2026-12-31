@@ -48,7 +48,7 @@ Write in Josh’s first person for an owner or operator who can approve the purc
 
 In Quote Press, use the visitor’s numbers to show what a pricing mistake would cost in lost profit. Keep the explanation short enough to read beside the keys. Cover job intake, scheduling and approvals as well as quoting. Keep Quote Press upright with no cord on screens up to 768px.
 
-Keep the [Founding Client offer](GLOSSARY.md) intact. The first tool takes 2–4 weeks. The $4,500 flat rate covers the working tool, the AI build system, automated checks, approval before changes go live and hands-on training. The client owns the code and system. Half is due at the start and half when both the tool and system are delivered. The founding rate covers the first three clients while Josh builds public case studies. The rate then rises to $7,500+. Clients pay their AI and hosting providers directly, typically $50–$150 a month, with no retainer to Josh. The 20-minute fit call is free.
+Use the [Founding Client offer](GLOSSARY.md#language) for the flat rate, client limit and delivery window. Half is due at the start and half when both the tool and system are delivered. Josh trains the team on its own tool. The team approves changes before they go live. Josh offers the founding rate while he builds public case studies. The rate then rises to $7,500+. Clients pay their AI and hosting providers directly, typically $50–$150 a month, with no retainer to Josh.
 
 ## Stacked design
 

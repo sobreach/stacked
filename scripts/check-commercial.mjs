@@ -7,6 +7,37 @@ import { lowContrast, openShell, paintedSurface } from "../.agents/skills/verify
 
 const widths = [320, 390, 768, 820, 1024, 1440];
 
+async function checkOffer(page) {
+  const offer = readFileSync("GLOSSARY.md", "utf8").split(/\n\s*\n/)
+    .find(entry => entry.startsWith("**Founding Client offer**"));
+  const description = await page.locator('meta[name="description"]').getAttribute("content");
+  const pitch = await page.locator(".hero").innerText();
+  const price = await page.locator("#pricing").getByRole("heading", { level: 2 }).innerText();
+  const errors = [];
+  for (const [place, text] of [["GLOSSARY.md", offer], ["Search description", description], ["Hero", pitch]]) {
+    if (!text?.includes("$4,500") || !text.includes("2–4 weeks")) errors.push(place);
+  }
+  if (!/\$4,500\s+flat/i.test(price)) errors.push("Pricing");
+  assert.deepEqual(errors, [], "Match the Founding Client offer ($4,500 flat, 2–4 weeks) in the listed places");
+}
+
+async function checkLanguage(page) {
+  const body = page.locator("body");
+  const copy = [await body.innerText(), await body.ariaSnapshot()].join("\n");
+  const rejected = copy.match(/\b(?:by hand|take the controls|release gates?)\b/gi) ?? [];
+  assert.deepEqual([...new Set(rejected)], [],
+    "Replace these phrases in SoBreach copy or accessible labels with a job or its business consequence");
+}
+
+async function checkHeadings(page) {
+  const repeats = await page.getByRole("heading").evaluateAll(headings =>
+    headings.filter(h => !h.matches(".hero h1") && [h, ...h.querySelectorAll("*")].some(el => {
+      const { fontFamily, fontStyle } = getComputedStyle(el);
+      return fontStyle !== "normal" && /(?:^|,\s*)serif$/i.test(fontFamily);
+    })).map(h => h.innerText));
+  assert.deepEqual(repeats, [], "Reserve italic serif for the SoBreach hero headline");
+}
+
 function checkRelease(outDir) {
   assert.deepEqual(readdirSync(outDir).sort(), ["assets", "index.html", "privacy"]);
   assert.deepEqual(readdirSync(join(outDir, "privacy")), ["index.html"]);
@@ -34,6 +65,8 @@ function checkRelease(outDir) {
 
 async function inspect(page, label) {
   await page.evaluate(() => document.fonts.ready);
+  await checkLanguage(page);
+  await checkHeadings(page);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth - 15), label + " overflow");
   const surface = await paintedSurface(page, true);
   const failures = await page.evaluate(lowContrast, { surface });
@@ -63,7 +96,8 @@ async function checkSite(open, url) {
   });
 
   await openShell(page, url, "light");
-  await page.getByRole("heading", { name: /\$4,500/ }).waitFor();
+  await page.getByRole("main").waitFor();
+  await checkOffer(page);
   await page.getByRole("img", { name: "Josh Auman" }).evaluate(img => img.decode());
 
   const press = page.getByRole("region", { name: /quote press/i });
@@ -120,6 +154,8 @@ async function checkSite(open, url) {
       else await control.tap();
       assert.equal(await control.getAttribute("aria-pressed"), "true");
       assert.equal(await page.getByRole("heading", { name: heading }).isVisible(), true);
+      await checkLanguage(page);
+      await checkHeadings(page);
       assert.deepEqual(await boxes(), before, `Changing files shifted the page at ${width}`);
       assert.equal(await page.evaluate(() => document.getAnimations().length), 0, "Reduced motion");
     }
@@ -129,6 +165,8 @@ async function checkSite(open, url) {
   await tear.click();
   const dialog = page.getByRole("dialog", { name: /job estimate/i });
   await dialog.waitFor();
+  await checkLanguage(page);
+  await checkHeadings(page);
   assert.match(await dialog.textContent(), /\$800\.00/);
   await page.keyboard.press("Shift+Tab");
   assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Print / Save PDF");
@@ -156,7 +194,7 @@ async function checkSite(open, url) {
 
   await page.getByRole("link", { name: "Back to SoBreach" }).click();
   assert.equal(page.url(), url);
-  await page.getByRole("heading", { name: /\$4,500/ }).waitFor();
+  await page.getByRole("heading", { level: 1, name: /build one tool/i }).waitFor();
   const calls = page.locator(`a[href="${event}"]`);
   const count = await calls.count();
   assert.equal(count, 4, "Expected header + 3 page booking links");
