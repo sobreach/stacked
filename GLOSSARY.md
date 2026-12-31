@@ -5,7 +5,13 @@ Each task gets its own worktree. A human decides whether to merge the changes.
 ## Language
 
 **SoBreach**:
-The umbrella brand for a family of experimental AI and developer engineering projects.
+Josh Auman’s independent work on AI-built software, including **Stacked** and **AI Software Verification Setup**.
+
+**AI Software Verification Setup**:
+A workshop that puts checks and an owner approval process in place for one workflow in one internal app.
+
+**Fit call**:
+A free conversation about the buyer’s workflow and whether the setup can work in their environment.
 
 **Stacked**:
 An interactive **SoBreach** guide to its creator’s own setup and workflow for coding with AI agents.
