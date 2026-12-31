@@ -27,6 +27,7 @@ function Header() {
         </>}
         <button onClick={toggle} aria-label={light ? "Dark mode" : "Light mode"}>
           {light ? <Moon /> : <Sun />}
+          {light ? "Dark" : "Light"}
         </button>
       </nav>
     </header>

@@ -11,10 +11,18 @@ function checkRelease(outDir) {
   assert.deepEqual(readdirSync(outDir).sort(), ["assets", "index.html", "privacy"]);
   assert.deepEqual(readdirSync(join(outDir, "privacy")), ["index.html"]);
   const assets = readdirSync(join(outDir, "assets"));
-  assert.deepEqual(assets.map(name => name.replace(/-[\w-]{8}\./, ".")).sort(), [
-    "favicon.svg", "ibm-plex-mono-latin-500-normal.woff2", "inter-latin-wght-normal.woff2",
-    "josh.jpg", "main.css", "main.js", "water.webp",
-  ]);
+  const staticFiles = assets.filter(name => !/\.(js|css)$/.test(name));
+  const approved = [
+    "public/favicon.svg", "commercial/josh.jpg", "src/assets/water.webp",
+    "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2",
+    "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  ];
+  const shipped = staticFiles.map(file => readFileSync(join(outDir, "assets", file)));
+  assert.equal(shipped.length, approved.length);
+  for (const path of approved) {
+    const original = readFileSync(path);
+    assert.ok(shipped.some(bytes => bytes.equals(original)), `Missing or changed asset: ${path}`);
+  }
   for (const file of ["index.html", "privacy/index.html", ...assets.filter(f => /\.(js|css)$/.test(f)).map(f => "assets/" + f)]) {
     assert.doesNotMatch(readFileSync(join(outDir, file), "utf8"),
       /gh-sobreach|sobreach-token|sqv-systems|squareV|\/work\/atlas\/|Stack Atlas|below-the-waterline|\.scratch\//i);

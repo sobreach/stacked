@@ -46,7 +46,7 @@ function Email() {
 }
 
 function Invitation({ event }: Booking) {
-  if (event !== "https://cal.com/sobreach/fit") {
+  if (!event || !/^https:\/\/cal\.com\/sobreach\/[a-z0-9-]+$/.test(event)) {
     return <p>Online scheduling is unavailable. Email <Email /> to ask about a call.</p>;
   }
   return (
@@ -152,7 +152,7 @@ export function Privacy() {
       <h2>My private prospect tracker</h2>
       <p>Only I access this separate tracker. I keep a contact or prospect reference, business context, fit, conversation notes, follow-up, status and any payment milestones. I use it to assess fit, follow up and track agreed work and payments.</p>
       <h2>How long I keep records</h2>
-      <p>Each month I review inactive prospects and delete their notes and booking records under my control once 12 months have passed since our last contact. I keep records needed for active work, accounting or legal obligations for as long as needed for those purposes.</p>
+      <p>Each month I review inactive prospects and delete their entire tracker entry and booking records under my control once 12 months have passed since our last contact. I keep records needed for active work, accounting or legal obligations for as long as needed for those purposes.</p>
       <p>Providers manage their own logs and backups under their own policies. If you request a correction or deletion, I’ll explain what I can change, what I need to retain and what requires a request to a provider.</p>
       <a href="/">Back to SoBreach</a>
     </main>

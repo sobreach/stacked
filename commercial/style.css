@@ -63,7 +63,7 @@ button, .primary {
   font: 550 .95rem Inter, sans-serif;
   cursor: pointer;
 }
-nav button { width: 44px; }
+nav button { width: 96px; gap: 8px; }
 button:hover { border-color: var(--signal); }
 :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 h1, h2, h3, strong { color: var(--ink); font-weight: 580; }
@@ -77,9 +77,9 @@ p { margin-top: 16px; }
   font: 500 .78rem/1.5 Plex, monospace;
   text-transform: uppercase;
   letter-spacing: .09em;
-  color: var(--signal);
+  color: var(--soft);
 }
-p.label { margin: 0 0 20px; border-left: 2px solid; padding-left: 13px; }
+p.label { margin: 0 0 20px; border-left: 2px solid var(--signal); padding-left: 13px; }
 .hero, .split, .founder {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -109,7 +109,7 @@ small { display: block; font-size: .85rem; line-height: 1.55; color: var(--soft)
   box-shadow: inset 0 1px #ffffff4d, 0 18px 50px #0002;
 }
 .quote h2 { font-size: clamp(1.1rem, 1.6vw, 1.4rem); letter-spacing: -.025em; }
-.quote .label { color: var(--soft); font-size: .7rem; }
+.quote .label { font-size: .7rem; }
 .row, footer { justify-content: space-between; }
 .quote p { font-size: .95rem; }
 .quote p + .row { margin-top: 24px; }
@@ -168,6 +168,8 @@ footer { padding-block: 28px; font-size: .88rem; border-top: 1px solid var(--lin
 }
 @media (max-width: 600px) {
   nav { height: 68px; }
+  nav button { width: 54px; font-size: .82rem; }
+  nav button svg { display: none; }
   .founder { grid-template-columns: 1fr; }
   .founder img { max-width: 152px; }
   .quote h2 { gap: 7px; }
@@ -178,7 +180,7 @@ footer { padding-block: 28px; font-size: .88rem; border-top: 1px solid var(--lin
   li { padding-left: 32px; }
 }
 @media (max-width: 390px) {
-  nav { gap: 8px; }
+  nav { gap: 6px; }
   nav a { font-size: .82rem; }
   .quote { padding: 16px; }
   .quote h2 svg { display: none; }

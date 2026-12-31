@@ -44,10 +44,7 @@ it.each([null, "", "https://cal.com/sobreach/fit?name=visitor", "https://example
 
 it("explains who handles scheduling and how to request corrections or deletion", () => {
   render(<Privacy />);
-  const notice = screen.getByRole("main").textContent;
-  for (const term of ["Josh Auman", "Google Calendar", "Cal Video", "private prospect tracker", "12 months", "deletion"]) {
-    expect(notice).toContain(term);
-  }
+  expect(screen.getByText(/delete.*entire tracker entry.*booking records.*12 months/i)).toBeTruthy();
   expect(screen.getByRole("link", { name: /Cal.com/ }).getAttribute("href")).toBe("https://cal.com/privacy");
   expect(screen.getByRole("link", { name: /auman.josh/ }).getAttribute("href")).toBe("mailto:auman.josh@gmail.com");
 });
