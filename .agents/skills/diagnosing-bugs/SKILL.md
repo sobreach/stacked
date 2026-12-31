@@ -9,7 +9,7 @@ A discipline for hard bugs. Skip phases only when explicitly justified.
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) to get a clear mental model of the relevant modules, and check ADRs in the area you're touching.
 
-Before editing code, call `t3_worktree_status`; if the thread started on `main` (not attached to a worktree), call `t3_worktree_handoff` last in your turn instead of creating ad-hoc shell worktrees under `.scratch/` or `artifacts/`.
+Before editing code, call `t3_worktree_status`; if `attached` is `false` (for example, a thread started on `main`), call `t3_worktree_handoff` last in your turn instead of creating ad-hoc shell worktrees under `.scratch/` or `artifacts/`.
 
 ## Redact
 

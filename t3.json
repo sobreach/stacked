@@ -10,7 +10,7 @@
       "async": false
     },
     {
-      "name": "Dev (Preview)",
+      "name": "Dev (Preview, Port 5173)",
       "command": "pnpm dev --port 5173 --strictPort",
       "icon": "play",
       "previewUrl": "http://localhost:5173",

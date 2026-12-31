@@ -26,9 +26,10 @@ when GraphQL is low.
 
 ## Reviews and CI
 
-- In T3 Code, prefer `pull_request_read`, `ci_logs`, and `ci_rerun` for
-  read-only PR/CI checks, failing check logs, and re-running flaky checks (fall
-  back to `./scripts/gh-sobreach.sh` if `ci_rerun` hits an auth mismatch).
+- In T3 Code, prefer `pull_request_read` and `ci_logs` for read-only PR/CI
+  inspection, and `ci_rerun` for re-running failing checks (fall back to
+  `./scripts/gh-sobreach.sh run rerun --failed` if `ci_rerun` hits a
+  separate-account auth error on `sobreach/stacked`).
 - Keep all GitHub PR writes (comments, edits, draft/ready toggles, resolving
   threads) strictly on `./scripts/gh-sobreach.sh` (or `pnpm gh`) +
   `link_pull_request` — never T3 `pull_request_create`, `pull_request_review`,

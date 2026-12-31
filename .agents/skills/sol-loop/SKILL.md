@@ -94,8 +94,9 @@ severity-tagged findings:
 
 When using `delegate_task` without an `outputSchema` parameter, enforce the
 same fields via the brief reply format (`VERDICT`, `HEAD`, and severity-tagged
-findings). Treat any verdict whose `headSha` / `HEAD` does not match the
-current `HEAD` as stale.
+findings). Treat any verdict as stale if `headSha` / `HEAD` no longer matches
+current `HEAD` or if the scoped working-tree diff / untracked files changed
+after dispatch.
 
 ## 3. Handle findings
 
@@ -124,8 +125,9 @@ as `resolved` or `still_open` (with reason).
 
 ## 5. Finish
 
-- **Approved:** `verdict` is `APPROVE`, `headSha` matches the current `HEAD`,
-  and no blockers or `should` items are open on the current diff.
+- **Approved:** `verdict` is `APPROVE`, `headSha` matches the current `HEAD`
+  with an unchanged scoped diff/untracked tree since dispatch, and no blockers
+  or `should` items are open on the current diff.
 - **Stuck or out of rounds:** Summarize both sides in 2-3 lines each and let
   the user decide. Hitting the round limit is not approval.
 

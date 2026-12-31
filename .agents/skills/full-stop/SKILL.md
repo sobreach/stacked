@@ -35,10 +35,12 @@ merge it.
    you have a way to upload them.
 4. **Babysit to ready:** Once the PR is filed, use `babysit-pr`
    (`watch_pull_request` in T3 Code) to monitor CI and review bots. Prefer
-   `pull_request_read`, `ci_logs`, and `ci_rerun` for read-only CI/PR checks
-   and flake reruns (keep all PR writes strictly on `./scripts/gh-sobreach.sh`
-   + `link_pull_request`; fall back to `./scripts/gh-sobreach.sh` if `ci_rerun`
-   hits an auth mismatch). Prove any fixes before pushing.
+   `pull_request_read` and `ci_logs` for read-only PR/CI inspection, and
+   `ci_rerun` for re-running failing checks (fall back to
+   `./scripts/gh-sobreach.sh run rerun --failed` if `ci_rerun` hits a
+   separate-account auth error; keep all PR writes strictly on
+   `./scripts/gh-sobreach.sh` + `link_pull_request`). Prove any fixes before
+   pushing.
 5. **Stop at the gate:** Confirm on live GitHub (via `pull_request_read` in T3
    Code) that the PR is open, up to date with the base branch, mergeable, not
    draft/`WIP:`, auto-merge is off, required checks are green, and review
