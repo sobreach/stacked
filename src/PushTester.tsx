@@ -27,6 +27,12 @@ const rulesetCopy = {
       "Branch rulesets guard pushes to main. GitHub CLI writes and merge discipline rely on the command guard and repo-scoped GitHub wrapper.",
     blocked: false,
   },
+  unresolvedPush: {
+    title: "Destination unknown",
+    reason:
+      "Name a branch to check this rule. A push without an explicit destination can still update main.",
+    blocked: false,
+  },
   deletion: {
     title: "Deletion blocked",
     reason: "This rule blocks deletion of main.",
@@ -45,8 +51,8 @@ const rulesetCopy = {
   },
 } as const;
 
-function ruleset(pushTarget: PushTarget | undefined) {
-  if (!pushTarget) return rulesetCopy.nonPush;
+function ruleset(pushTarget: PushTarget | undefined, pushSeen = false) {
+  if (!pushTarget) return pushSeen ? rulesetCopy.unresolvedPush : rulesetCopy.nonPush;
   if (pushTarget.destination !== "main") {
     return {
       title: "Outside this ruleset",
@@ -70,7 +76,7 @@ const staticLocalReasons = {
     "Opaque GraphQL payloads cannot be checked against the human merge gate in either the command guard or the repo-scoped GitHub wrapper. Pass an inline query instead.",
   opaqueHook:
     "Opaque GraphQL payloads cannot be checked against the human merge gate in the command guard. Pass an inline query instead.",
-  gitPush: "The command guard found no protected branch or force flag in this push.",
+  gitPush: "The command guard found no protected branch, --force, or -f flag in this push.",
   ghRead: "Read-only GitHub CLI lookups pass without needing the write wrapper.",
   ghWrapperWrite:
     "Allowed through the repo-scoped GitHub wrapper, which supplies the project token and still blocks pull request merges.",
@@ -114,7 +120,7 @@ const localScopes = Object.values(scopes);
 const rulesetTitles = Object.values(rulesetCopy).map((entry) => entry.title);
 const rulesetReasons = [
   ...Object.values(rulesetCopy).map((entry) => entry.reason),
-  ...sampleDecisions.map((decision) => ruleset(decision.pushTarget).reason),
+  ...sampleDecisions.map((decision) => ruleset(decision.pushTarget, decision.pushSeen).reason),
 ];
 
 export function PushTester() {
@@ -123,7 +129,7 @@ export function PushTester() {
   const decision = trimmed ? evaluateCommand(command, unbash) : null;
   const recognized = decision?.recognized ? decision : null;
   const blocked = recognized?.status === "block";
-  const policy = recognized ? ruleset(recognized.pushTarget) : null;
+  const policy = recognized ? ruleset(recognized.pushTarget, recognized.pushSeen) : null;
 
   return (
     <>

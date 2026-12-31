@@ -104,6 +104,7 @@ it.each([
 
 it.each([
   "gh pr merge 5 --squash",
+  "env gh pr merge 5 -b pnpm gh",
   "GH_TOKEN=tok gh pr merge 5",
   "gh api -X PUT repos/sobreach/stacked/pulls/5/merge",
   "GH_TOKEN=tok gh api -X PUT repos/sobreach/stacked/pulls/5/merge",

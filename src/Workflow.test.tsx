@@ -147,6 +147,10 @@ it("reads explicit destinations, distinguishes hook vs wrapper merge scope, and 
   expect(screen.getByText("Outside this ruleset")).toBeTruthy();
   edit("Command", "git push upstream HEAD:refs/heads/main");
   expect(screen.getByText("Direct push blocked")).toBeTruthy();
+  edit("Command", "git push origin feature main");
+  expect(screen.getByText("Direct push blocked")).toBeTruthy();
+  edit("Command", "git push origin");
+  expect(screen.getByText("Destination unknown")).toBeTruthy();
   edit("Command", "git push origin +main");
   expect(screen.getByText("Force push blocked")).toBeTruthy();
   edit("Command", "git push origin :main");

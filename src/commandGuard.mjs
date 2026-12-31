@@ -8,6 +8,7 @@ import { pushGuardMatch } from "./pushGuard.mjs";
  *   status: "allow";
  *   kind: "git-push" | "gh-read" | "gh-wrapper-write" | "other";
  *   recognized: boolean;
+ *   pushSeen?: boolean;
  *   throughWrapper?: boolean;
  *   pushTarget?: PushTarget;
  * } | {
@@ -15,6 +16,7 @@ import { pushGuardMatch } from "./pushGuard.mjs";
  *   reason: "push" | "merge" | "opaque-graphql" | "bare-gh-write";
  *   enforcedBy: "hook" | "hook-and-wrapper";
  *   recognized: true;
+ *   pushSeen?: boolean;
  *   match?: string;
  *   pushTarget?: PushTarget;
  * }} GuardDecision
@@ -29,10 +31,10 @@ function branchName(ref) {
   return name;
 }
 
-/** @param {readonly string[]} args @returns {PushTarget | undefined} */
-function extractPushTarget(args) {
-  let force = false;
-  let deletion = false;
+/** @param {readonly string[]} args @returns {PushTarget[]} */
+function extractPushTargets(args) {
+  let flagForce = false;
+  let flagDeletion = false;
   /** @type {string[]} */
   const positional = [];
 
@@ -43,11 +45,11 @@ function extractPushTarget(args) {
       break;
     }
     if (arg === "--force" || arg === "-f" || arg.startsWith("--force-with-lease")) {
-      force = true;
+      flagForce = true;
       continue;
     }
     if (arg === "--delete" || arg === "-d") {
-      deletion = true;
+      flagDeletion = true;
       continue;
     }
     if (["-o", "--push-option", "--receive-pack", "--exec", "--repo"].includes(arg)) {
@@ -58,26 +60,32 @@ function extractPushTarget(args) {
     positional.push(arg);
   }
 
-  let ref = positional[1];
-  if (!ref) return undefined;
-  if (ref.startsWith("+")) {
-    force = true;
-    ref = ref.slice(1);
+  /** @type {PushTarget[]} */
+  const targets = [];
+  for (let idx = 1; idx < positional.length; idx++) {
+    let ref = positional[idx];
+    if (!ref) continue;
+    let force = flagForce;
+    let deletion = flagDeletion;
+    if (ref.startsWith("+")) {
+      force = true;
+      ref = ref.slice(1);
+    }
+    const parts = ref.split(":");
+    if (parts.length > 2) continue;
+    const [source, target] = parts;
+    if (parts.length === 2 && source === "" && target) {
+      deletion = true;
+      const destination = branchName(target);
+      if (destination && destination !== "HEAD") targets.push({ destination, force, deletion });
+      continue;
+    }
+    const raw = deletion ? source : (target ?? source);
+    if (!raw) continue;
+    const destination = branchName(raw);
+    if (destination && destination !== "HEAD") targets.push({ destination, force, deletion });
   }
-  const parts = ref.split(":");
-  if (parts.length > 2) return undefined;
-  const [source, target] = parts;
-  if (parts.length === 2 && source === "" && target) {
-    deletion = true;
-    const destination = branchName(target);
-    if (!destination || destination === "HEAD") return undefined;
-    return { destination, force, deletion };
-  }
-  const raw = deletion ? source : (target ?? source);
-  if (!raw) return undefined;
-  const destination = branchName(raw);
-  if (!destination || destination === "HEAD") return undefined;
-  return { destination, force, deletion };
+  return targets;
 }
 
 /**
@@ -117,16 +125,18 @@ export function evaluateCommand(command, parser, options = {}) {
   /** @type {"git-push" | "gh-read" | "gh-wrapper-write" | "other"} */
   let kind = "other";
   let recognized = false;
+  let pushSeen = false;
   let usedWrapper = false;
   /** @type {PushTarget | undefined} */
   let pushTarget;
 
   const wrapperPattern = options.wrapperPattern;
 
-  /** @param {PushTarget | undefined} candidate */
+  /** @param {PushTarget} candidate */
   function recordPushTarget(candidate) {
-    if (!candidate) return;
-    if (!pushTarget || candidate.destination === "main") pushTarget = candidate;
+    if (!pushTarget || (candidate.destination === "main" && pushTarget.destination !== "main")) {
+      pushTarget = candidate;
+    }
   }
 
   /**
@@ -176,23 +186,23 @@ export function evaluateCommand(command, parser, options = {}) {
     /** @param {string} word */
     const isGhWrapper = (word) => Boolean(wrapperPattern?.test(word));
 
-    const pnpmIndex = words.findIndex((word, i) => (i === 0 || wrapped) && isPnpm(word));
-    if (pnpmIndex >= 0) {
-      const ghArgs = pnpmGhArgs(words, pnpmIndex);
-      if (ghArgs) {
-        checkGh(ghArgs, true);
-        return;
-      }
-    }
-
     const start = words.findIndex(
       (word, i) =>
         /(^|\/)git$/.test(word) ||
-        ((i === 0 || wrapped) && (isGh(word) || word === "eval" || shell.test(word))) ||
+        ((i === 0 || wrapped) &&
+          (isGh(word) ||
+            word === "eval" ||
+            shell.test(word) ||
+            (isPnpm(word) && Boolean(pnpmGhArgs(words, i))))) ||
         ((i === 0 || wrapped || shell.test(words[0] ?? "")) && isGhWrapper(word)),
     );
     const executable = words[start];
     if (!executable) return;
+    if (isPnpm(executable)) {
+      const ghArgs = pnpmGhArgs(words, start);
+      if (ghArgs) checkGh(ghArgs, true);
+      return;
+    }
     if (executable === "eval") {
       checkScript(words.slice(start + 1).join(" "));
       return;
@@ -232,8 +242,9 @@ export function evaluateCommand(command, parser, options = {}) {
       if (["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"].includes(option)) i++;
     }
     if (words[i] === "push") {
+      pushSeen = true;
       const pushArgs = words.slice(i + 1);
-      recordPushTarget(extractPushTarget(pushArgs));
+      for (const target of extractPushTargets(pushArgs)) recordPushTarget(target);
       const match = pushGuardMatch(pushArgs);
       if (match) recordBlock("push", "hook", match);
       else if (kind === "other") kind = "git-push";
@@ -291,10 +302,15 @@ export function evaluateCommand(command, parser, options = {}) {
   checkScript(command);
 
   if (blocked) {
-    return pushTarget ? { ...blocked, pushTarget } : blocked;
+    /** @type {Extract<GuardDecision, { status: "block" }>} */
+    const denied = { ...blocked };
+    if (pushSeen) denied.pushSeen = true;
+    if (pushTarget) denied.pushTarget = pushTarget;
+    return denied;
   }
   /** @type {Extract<GuardDecision, { status: "allow" }>} */
   const allowed = { status: "allow", kind, recognized };
+  if (pushSeen) allowed.pushSeen = true;
   if (usedWrapper) allowed.throughWrapper = true;
   if (pushTarget) allowed.pushTarget = pushTarget;
   return allowed;
