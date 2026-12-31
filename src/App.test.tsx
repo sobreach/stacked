@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -188,15 +190,20 @@ describe("Stacked", () => {
     expect(skillButtons()[0]?.textContent).toContain("/verify-app");
   });
 
-  it("lists all 17 repository skills and keeps T3 thread commands separate", () => {
+  it("lists every installed skill in .agents/skills and keeps T3 thread commands separate", () => {
+    const installed = readdirSync(".agents/skills")
+      .filter((dir) => existsSync(join(".agents/skills", dir, "SKILL.md")))
+      .map((dir) => (dir === "sol-loop" ? "sol loop" : dir === "full-stop" ? "full stop" : `/${dir}`))
+      .sort();
     render(<App />);
     click("Skills");
     const allSkillButtons = within(
       screen.getByRole("region", { name: "Skills catalog" }),
     ).getAllByRole("button");
-    expect(allSkillButtons).toHaveLength(17);
-    expect(screen.getByRole("button", { name: /\/setup-matt-pocock-skills/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /\/create-verification-skill/ })).toBeTruthy();
+    const shown = allSkillButtons
+      .map((btn) => within(btn).getByRole("heading", { level: 3 }).textContent?.trim())
+      .sort();
+    expect(shown).toEqual(installed);
     expect(screen.queryByRole("button", { name: /\/side/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /\/fork/ })).toBeNull();
     click(/\/tdd/);

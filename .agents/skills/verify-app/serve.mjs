@@ -64,6 +64,13 @@ try {
       ),
     );
   }
+  const scriptBytes = readFileSync(join(outDir, script.slice(base.length)), "utf8");
+  const leaked = /(gh-sobreach|sobreach-token|sqv-systems|squareV|\/work\/atlas\/|Stack Atlas)/i.exec(scriptBytes);
+  assert.equal(
+    leaked,
+    null,
+    `Public browser bundle leaked private or legacy string "${leaked?.[0]}". Keep repo-private scripts and Stack Atlas paths out of src/.`,
+  );
   const ready = `Doctor passed · ${url} · ${script}`;
   if (keyboard) {
     record(ready);
