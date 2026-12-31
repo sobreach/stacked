@@ -163,7 +163,7 @@ function unwrapCommand(words) {
         }
         if (arg.startsWith("-")) {
           i++;
-          if (envValueFlags.has(arg) || /^-[A-Za-z]*[uCPa]$/.test(arg)) i++;
+          if (envValueFlags.has(arg) || /^-[0iv]*[uCPa]$/.test(arg)) i++;
           continue;
         }
         if (isEnvAssignment(arg)) {
@@ -185,7 +185,7 @@ function unwrapCommand(words) {
         }
         if (arg.startsWith("-")) {
           i++;
-          if (sudoValueFlags.has(arg) || /^-[A-Za-z]*[ughprtCDRTU]$/.test(arg)) i++;
+          if (sudoValueFlags.has(arg) || /^-[ABEHKNPSVbeiklnsv]*[ughprtCDRTU]$/.test(arg)) i++;
           continue;
         }
         if (isEnvAssignment(arg)) {
@@ -207,7 +207,7 @@ function unwrapCommand(words) {
         }
         if (!arg.startsWith("-")) break;
         i++;
-        if (timeoutValueFlags.has(arg) || /^-[A-Za-z]*[ks]$/.test(arg)) i++;
+        if (timeoutValueFlags.has(arg) || /^-[fpv]*[ks]$/.test(arg)) i++;
       }
       if (i < words.length) i++;
       continue;
@@ -222,7 +222,7 @@ function unwrapCommand(words) {
         }
         if (!arg.startsWith("-")) break;
         i++;
-        if (base === "exec" && /^-[A-Za-z]*a$/.test(arg)) i++;
+        if (base === "exec" && /^-[cl]*a$/.test(arg)) i++;
       }
       continue;
     }
