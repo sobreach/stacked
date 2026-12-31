@@ -113,6 +113,122 @@ function pnpmGhArgs(words, pnpmIndex) {
 }
 
 /**
+ * Peel wrapper executables (`env`, `sudo`, `timeout`, `command`, `exec`) and their
+ * own options left-to-right so option values (e.g. `sudo -u git`) never spoof the real executable.
+ * @param {readonly string[]} words
+ * @returns {readonly string[]}
+ */
+function unwrapCommand(words) {
+  const envValueFlags = new Set(["-u", "--unset", "-C", "--chdir", "-S", "--split-string", "-P", "-a"]);
+  const sudoValueFlags = new Set([
+    "-u",
+    "--user",
+    "-g",
+    "--group",
+    "-h",
+    "--host",
+    "-p",
+    "--prompt",
+    "-r",
+    "--role",
+    "-t",
+    "--type",
+    "-C",
+    "-D",
+    "--chdir",
+    "-R",
+    "--chroot",
+    "-T",
+    "--command-timeout",
+    "-U",
+    "--other-user",
+  ]);
+  const timeoutValueFlags = new Set(["-k", "--kill-after", "-s", "--signal"]);
+
+  let i = 0;
+  while (i < words.length) {
+    const base = (words[i] ?? "").replace(/^.*\//, "");
+    if (base === "env") {
+      i++;
+      while (i < words.length) {
+        const arg = words[i] ?? "";
+        if (arg === "--") {
+          i++;
+          break;
+        }
+        if (arg === "-") {
+          i++;
+          continue;
+        }
+        if (arg.startsWith("-")) {
+          i++;
+          if (envValueFlags.has(arg)) i++;
+          continue;
+        }
+        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(arg)) {
+          i++;
+          continue;
+        }
+        break;
+      }
+      continue;
+    }
+    if (base === "sudo") {
+      i++;
+      while (i < words.length) {
+        const arg = words[i] ?? "";
+        if (arg === "--") {
+          i++;
+          break;
+        }
+        if (arg.startsWith("-")) {
+          i++;
+          if (sudoValueFlags.has(arg)) i++;
+          continue;
+        }
+        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(arg)) {
+          i++;
+          continue;
+        }
+        break;
+      }
+      continue;
+    }
+    if (base === "timeout") {
+      i++;
+      while (i < words.length) {
+        const arg = words[i] ?? "";
+        if (arg === "--") {
+          i++;
+          break;
+        }
+        if (!arg.startsWith("-")) break;
+        i++;
+        if (timeoutValueFlags.has(arg)) i++;
+      }
+      if (i < words.length) i++;
+      continue;
+    }
+    if (base === "command" || base === "exec") {
+      i++;
+      while (i < words.length) {
+        const arg = words[i] ?? "";
+        if (arg === "--") {
+          i++;
+          break;
+        }
+        if (!arg.startsWith("-")) break;
+        i++;
+        if (base === "exec" && arg === "-a") i++;
+      }
+      continue;
+    }
+    break;
+  }
+  return words.slice(i);
+}
+
+/**
  * Evaluate a shell command string against the git push and GitHub guards without running it.
  * @param {string} command
  * @param {typeof import("unbash")} parser
@@ -175,10 +291,12 @@ export function evaluateCommand(command, parser, options = {}) {
     if (kind === "other") kind = "gh-read";
   }
 
-  /** @param {string[]} words */
-  function checkCommand(words) {
+  /** @param {string[]} rawWords */
+  function checkCommand(rawWords) {
+    const words = unwrapCommand(rawWords);
+    const executable = words[0];
+    if (!executable) return;
     const shell = /(^|\/)(sh|bash|zsh|dash|ksh)$/;
-    const wrapped = /(^|\/)(env|sudo|timeout|command|exec)$/.test(words[0] ?? "");
     /** @param {string} word */
     const isGh = (word) => /(^|\/)gh$/.test(word);
     /** @param {string} word */
@@ -186,35 +304,23 @@ export function evaluateCommand(command, parser, options = {}) {
     /** @param {string} word */
     const isGhWrapper = (word) => Boolean(wrapperPattern?.test(word));
 
-    const start = words.findIndex(
-      (word, i) =>
-        /(^|\/)git$/.test(word) ||
-        ((i === 0 || wrapped) &&
-          (isGh(word) ||
-            word === "eval" ||
-            shell.test(word) ||
-            (isPnpm(word) && Boolean(pnpmGhArgs(words, i))))) ||
-        ((i === 0 || wrapped || shell.test(words[0] ?? "")) && isGhWrapper(word)),
-    );
-    const executable = words[start];
-    if (!executable) return;
     if (isPnpm(executable)) {
-      const ghArgs = pnpmGhArgs(words, start);
+      const ghArgs = pnpmGhArgs(words, 0);
       if (ghArgs) checkGh(ghArgs, true);
       return;
     }
     if (executable === "eval") {
-      checkScript(words.slice(start + 1).join(" "));
+      checkScript(words.slice(1).join(" "));
       return;
     }
     if (shell.test(executable)) {
-      const flag = words.findIndex((word, i) => i > start && /^-[a-z]*c[a-z]*$/i.test(word));
+      const flag = words.findIndex((word, i) => i > 0 && /^-[a-z]*c[a-z]*$/i.test(word));
       const script = words[flag + 1];
       if (flag >= 0 && script) {
         checkScript(script);
         return;
       }
-      let nextIndex = start + 1;
+      let nextIndex = 1;
       while (nextIndex < words.length) {
         const arg = words[nextIndex] ?? "";
         if (arg === "--") {
@@ -229,12 +335,13 @@ export function evaluateCommand(command, parser, options = {}) {
       return;
     }
     if (isGh(executable) || isGhWrapper(executable)) {
-      checkGh(words.slice(start + 1), isGhWrapper(executable));
+      checkGh(words.slice(1), isGhWrapper(executable));
       return;
     }
+    if (!/(^|\/)git$/.test(executable)) return;
 
     recognized = true;
-    let i = start + 1;
+    let i = 1;
     for (;;) {
       const option = words[i];
       if (!option?.startsWith("-")) break;
