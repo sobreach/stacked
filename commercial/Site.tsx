@@ -1,137 +1,660 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import portrait from "./josh.jpg";
-import { ArrowUpRight, CircleCheck, CirclePause, ReceiptText } from "lucide-react";
+import {
+  DEFAULT_VALUES,
+  FIELDS,
+  computeEstimate,
+  formatField,
+  formatMoney,
+  parseField,
+  type FieldValues,
+} from "./quotePress";
 
-function Quote() {
-  const [quantity, setQuantity] = useState(2);
-  const hold = quantity === 3;
+export const CONTACT_EMAIL = "auman.josh@gmail.com";
+const CAL_PATTERN = /^https:\/\/cal\.com\/sobreach\/[a-z0-9-]+$/;
+
+export function isValidEvent(event: string | null): event is string {
+  return Boolean(event && CAL_PATTERN.test(event));
+}
+
+export function Wordmark({ className, width }: { className?: string; width?: number }) {
   return (
-    <section className="quote" aria-labelledby="quote">
-      <div className="row">
-        <h2 id="quote"><ReceiptText /> Customer quote</h2>
-        <span className="label">Simulation</span>
-      </div>
-      <p>Fictional order · $100 per unit · 10% off at either quantity. No fees or tax.</p>
-      <div className="row">
-        <strong>Quantity</strong>
-        <div className="switch" role="group" aria-label="Quantity">
-          {[2, 3].map(n => (
-            <button key={n} aria-pressed={quantity === n} onClick={() => setQuantity(n)}>
-              {n} units
-            </button>
-          ))}
-        </div>
-      </div>
-      <div role="status" aria-atomic="true">
-        <dl className="totals">
-          <div><dt>Approved total</dt><dd>${hold ? 270 : 180}</dd></div>
-          <div><dt>App total</dt><dd>${hold ? 300 : 180}</dd></div>
-        </dl>
-        {hold ? (
-          <p className="hold"><CirclePause /><span><strong>Hold the change.</strong> The app dropped the $30 discount.</span></p>
-        ) : (
-          <p className="pass"><CircleCheck /><span><strong>Pass.</strong> The totals match. Try changing the quantity to 3 units.</span></p>
-        )}
-      </div>
-      <small>This runs only in your browser. It uses no customer data and can’t stop a real release.</small>
-    </section>
+    <svg
+      className={className}
+      width={width}
+      viewBox="0 0 524.06 98"
+      aria-hidden="true"
+    >
+      <g fill="currentColor" fillRule="evenodd">
+        <path d="M68.4 35H50.6C50.3 25.6 46.2 21.2 38.6 21.2C31 21.2 26.4 25.2 26.4 32.4C26.4 39 30.6 41 43.4 44.2C60.4 48.45 70.1 55.6 70.1 71C70.1 72.74 69.98 74.41 69.74 76H50.62C50.87 74.9 51 73.7 51 72.4C51 65.6 46.6 63.45 34.4 60.4C18.4 56.4 7.6 48.4 7.6 33.8C7.6 18.2 19.2 8 38.2 8C56.2 8 67.4 17.6 68.4 35ZM62.85 80C59.35 91.47 48.68 98 32.2 98C15 98 3.8 91.4 0 80H17.8C20 82.8 26 84.8 32 84.8C36.92 84.8 40.7 83.14 42.89 80Z" />
+        <path d="M74.7 64.5C74.7 44.9 88.5 31 107.95 31C127.4 31 141.2 44.9 141.2 64.5C141.2 68.61 140.59 72.47 139.46 76H120.39C121.81 72.81 122.6 68.88 122.6 64.4C122.6 52.16 116.74 44 107.95 44C99.16 44 93.3 52.16 93.3 64.4C93.3 68.88 94.08 72.81 95.51 76H76.44C75.31 72.47 74.7 68.61 74.7 64.5ZM131.88 80C126.66 91.03 115.72 98 101.95 98C88.18 98 77.24 91.03 72.02 80H91.95C94.47 83.07 97.9 84.8 101.95 84.8C106 84.8 109.43 83.07 111.95 80Z" />
+        <path d="M147.8 27C150.2 20.87 154.2 14.07 159.8 9H183.8C199.8 9 208.8 17.4 208.8 31.4C208.8 41.4 204.4 48 196.2 50.7C206.4 53.4 212.3 61 212.3 72.2C212.3 73.51 212.23 74.78 212.09 76H192.93C193.31 74.43 193.5 72.63 193.5 70.6C193.5 61.6 189.8 57.2 181.8 57.2H166.4V76H147.8ZM205.35 80C202.45 90.93 193.02 97 178.4 97H141.8V80H160.4V84.2H175.8C180.16 84.2 183.31 82.82 185.23 80ZM166.4 22V44.6H180.4C187.4 44.6 190.8 41 190.8 33.2C190.8 25.6 187.6 22 180.8 22Z" />
+        <path d="M219.3 32H237.3V44.4C240.5 36.4 247.1 32 256.5 32H260.3V47H255.3C243.7 47 237.3 53.4 237.3 65.5V76H219.3ZM231.3 80V97H213.3V80Z" />
+        <path d="M261.5 64.5C261.5 44.9 275.09 31 294.25 31C311.49 31 324.23 42.26 326.6 58.8C326.86 60.64 327 62.54 327 64.5C327 66.04 326.92 67.54 326.75 69H280.39C280.72 71.61 281.35 73.96 282.24 76H263.22C262.1 72.47 261.5 68.61 261.5 64.5ZM317.73 80C312.59 91.03 301.82 98 288.25 98C274.68 98 263.91 91.03 258.77 80H278.59C281.03 83.07 284.34 84.8 288.25 84.8C292.16 84.8 295.47 83.07 297.91 80ZM307.97 58.8C306.5 49.73 301.37 44 294.25 44C287.13 44 282 49.73 280.53 58.8Z" />
+        <path d="M333 53C333.8 39 344 31 361 31C379.4 31 389 39 389 54V76H371V65.4C368 67.2 363.8 68.2 359.4 69C352.75 70.19 348.86 72.11 347.86 76H330.23C331.71 65.47 340.38 60.98 354 58.8C365.6 56.94 371 55.8 371 50.8C371 46 367.4 43.4 360.4 43.4C353.6 43.4 350.3 46.6 349.6 53ZM383 80V97H365V89.4C361.2 95 355 98 346.6 98C332.84 98 324.3 91.24 324.01 80H341.76C342.5 83.82 345.69 85.8 350.4 85.8C354.87 85.8 361.5 84.02 364 80Z" />
+        <path d="M395.6 64.5C395.6 44.9 408.78 31 427.35 31C442.57 31 454.17 40.34 457.86 54.5H439.12C437.07 47.96 432.85 44 427.35 44C419.46 44 414.2 52.16 414.2 64.4C414.2 68.88 414.9 72.81 416.18 76H397.27C396.18 72.47 395.6 68.61 395.6 64.5ZM449.93 80C444.95 91.03 434.5 98 421.35 98C408.2 98 397.75 91.03 392.77 80H412.37C414.64 83.07 417.71 84.8 421.35 84.8C424.99 84.8 428.06 83.07 430.33 80Z" />
+        <path d="M463.06 27C466.66 17.8 472.66 7.6 481.06 0V41.6C484.66 34.8 491.26 31 499.86 31C515.46 31 524.06 40.4 524.06 57V76H506.06V60C506.06 50 502.06 45 494.46 45C486.26 45 481.06 51 481.06 61V76H463.06ZM475.06 80V97H457.06V80ZM518.06 80V97H500.06V80Z" />
+      </g>
+    </svg>
   );
 }
 
-const contact = "auman.josh@gmail.com";
-type Booking = { event: string | null };
+export function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M4 16 16 4M5 4h11v11" stroke="currentColor" fill="none" strokeWidth="1.9" />
+    </svg>
+  );
+}
+
+function MinusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 12H21" stroke="currentColor" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 12H21M12 3V21" stroke="currentColor" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
+function DisplayTypeDefs() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" className="defs">
+      <defs>
+        <path id="sb-B" fillRule="evenodd" d="M2 1h33q23 0 23 18 0 11-11 15 14 3 14 17 0 21-25 21H2zm16 13v15h15q9 0 9-8 0-7-10-7zm0 27v18h17q10 0 10-9t-11-9z" />
+        <path id="sb-u" d="M2 19h15v30q0 11 9 11 12 0 12-14V19h15v53H38v-8q-6 9-17 9Q2 73 2 52Z" />
+        <path id="sb-i" d="M2 0h15v13H2zm0 19h15v53H2Z" />
+        <path id="sb-l" d="M2 0h15v72H2Z" />
+        <path id="sb-d" fillRule="evenodd" d="M41 0h15v72H41v-7q-5 8-16 8Q1 73 1 45.5T25 18q11 0 16 8ZM29 30Q17 30 17 45.5T29 61q12.5 0 12.5-15.5T29 30Z" />
+        <path id="sb-o" fillRule="evenodd" d="M28.5 18C45 18 56 29 56 45.5S45 73 28.5 73 1 62 1 45.5 12 18 28.5 18Zm0 12.4c-8.1 0-12 6.1-12 15.1s3.9 15.1 12 15.1 12-6.1 12-15.1-3.9-15.1-12-15.1Z" />
+        <path id="sb-n" d="M2 19h15v8q6-9 17-9 19 0 19 21v33H38V42q0-11-9-11-12 0-12 14v27H2Z" />
+        <path id="sb-e" fillRule="evenodd" d="M54 55Q49 73 28 73 1 73 1 45.5 1 18 28 18q28 0 27 32H16q1 12 13 12 8 0 10-7ZM16 40h23q-1-11-11-11T16 40Z" />
+        <path id="sb-t" d="M8 5h15v14h11v12H23v22q0 7 7 7h4v12q-3 .6-8 .6-18 0-18-16V31H0V19h8Z" />
+        <g id="sb-h"><use href="#sb-n" /><path d="M2 0h15v24H2z" /></g>
+        <path id="sb-x" d="M0 19h17l10 16 10-16h17L36 45l19 27H37L27 55 16 72H-1l19-27Z" />
+        <g id="sb-build"><use href="#sb-B" /><use href="#sb-u" x="62" /><use href="#sb-i" x="118" /><use href="#sb-l" x="139" /><use href="#sb-d" x="159" /></g>
+      </defs>
+    </svg>
+  );
+}
 
 function Email() {
-  return <a href={`mailto:${contact}`}>{contact}</a>;
+  return <a className="inline-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 }
 
-function Invitation({ event }: Booking) {
-  if (!event || !/^https:\/\/cal\.com\/sobreach\/[a-z0-9-]+$/.test(event)) {
-    return <p>Online scheduling is unavailable. Email <Email /> to ask about a call.</p>;
+type Booking = { event: string | null };
+
+function CallButton({
+  event,
+  compactMobile = false,
+}: Booking & { compactMobile?: boolean }) {
+  if (!isValidEvent(event)) {
+    return (
+      <p className="fallback">
+        Online scheduling is unavailable. Email <Email /> to ask about a call.
+      </p>
+    );
   }
   return (
-    <div className="invitation">
-      <small>Scheduling on Cal.com · <a href="/privacy/">Privacy</a></small>
-      <a className="primary" href={event}>Book a free 20-minute call <ArrowUpRight /></a>
-    </div>
+    <a className="button" href={event}>
+      {compactMobile ? (
+        <span><span className="book">Book a </span>free 20-min call</span>
+      ) : (
+        <span>Book a free 20-min call</span>
+      )}
+      <ArrowIcon />
+    </a>
   );
 }
 
-const controls = [
-  ["Check the answer", "You approve the right result independently of the app. We turn that answer into a repeatable check."],
-  ["Stop a bad release", "A failed check blocks the change on the protected release path. You decide when a passing change can go live."],
-  ["Limit data access", "We agree which records the tools can read or change, set permissions and test those limits."],
-  ["Control spending", "We set hard caps where the provider supports them. An alert only warns you. We agree who steps in to stop spending."],
-  ["Practice recovery", "We restore a working version together in the test environment. You keep the steps and decide when to use them."],
-];
+function QuotePress() {
+  const [values, setValues] = useState<FieldValues>(DEFAULT_VALUES);
+  const [focusedId, setFocusedId] = useState<keyof FieldValues | null>(null);
+  const [badEdit, setBadEdit] = useState(false);
+  const [slipOpen, setSlipOpen] = useState(false);
+  const previousRef = useRef<Partial<FieldValues>>({});
+  const cancelledRef = useRef(false);
+  const inputRefs = useRef<Partial<Record<keyof FieldValues, HTMLInputElement | null>>>({});
+  const tearRef = useRef<HTMLButtonElement>(null);
+  const dismissRef = useRef<HTMLButtonElement>(null);
+  const printRef = useRef<HTMLButtonElement>(null);
+
+  const parsedEntries = FIELDS.map(spec => ({
+    spec,
+    value: parseField(spec.id, values[spec.id], spec.max),
+  }));
+
+  const firstInvalid = parsedEntries.find(entry => entry.value === null);
+  const problem = firstInvalid
+    ? `${firstInvalid.spec.label} must be 0–${firstInvalid.spec.max} (up to 2 decimals).`
+    : "";
+
+  const estimate = firstInvalid
+    ? null
+    : computeEstimate({
+        hours: parsedEntries[0]!.value!,
+        rate: parsedEntries[1]!.value!,
+        materials: parsedEntries[2]!.value!,
+        margin: parsedEntries[3]!.value!,
+      });
+
+  const isBlocked = Boolean(badEdit && estimate && estimate.discrepancy > 0);
+  const badEditMatches = Boolean(badEdit && estimate && estimate.discrepancy === 0);
+
+  useEffect(() => {
+    if (!focusedId) return;
+    inputRefs.current[focusedId]?.select();
+  }, [focusedId]);
+
+  useEffect(() => {
+    if (!slipOpen) return;
+    const root = document.getElementById("root");
+    const trigger = tearRef.current;
+    if (root) root.inert = true;
+    dismissRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSlipOpen(false);
+        return;
+      }
+      if (event.key === "Tab") {
+        const first = dismissRef.current;
+        const last = printRef.current;
+        if (!first || !last) return;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      if (root) root.inert = false;
+      document.removeEventListener("keydown", onKeyDown);
+      trigger?.focus();
+    };
+  }, [slipOpen]);
+
+  function closeSlip() {
+    setSlipOpen(false);
+  }
+
+  function stepField(spec: (typeof FIELDS)[number], direction: -1 | 1) {
+    const current = parseField(spec.id, values[spec.id], spec.max);
+    if (current === null) return;
+    const next = Math.min(spec.max * 100, Math.max(0, current + spec.step * 100 * direction));
+    setValues(prev => ({ ...prev, [spec.id]: formatField(spec.id, next) }));
+  }
+
+  function resetAll() {
+    setValues(DEFAULT_VALUES);
+    setBadEdit(false);
+  }
+
+  const displayQuote = estimate ? formatMoney(isBlocked ? estimate.brokenQuote : estimate.quote) : "";
+  const approvedText = estimate ? formatMoney(estimate.quote) : "";
+  const diffText = estimate ? formatMoney(estimate.discrepancy) : "";
+  const costText = estimate ? formatMoney(estimate.cost, true) : "";
+  const profitText = estimate ? formatMoney(estimate.profit, true) : "";
+  const stackedDetail = costText.length + profitText.length > 17;
+  const quoteScale = displayQuote ? `${Math.min(1, 9.8 / displayQuote.length)}em` : "1em";
+
+  return (
+    <>
+      <section
+        className="machine"
+        aria-label="Try the Quote Press job estimator. Edit values or use Test bad edit to see the release gate block a broken margin change."
+      >
+        <svg className="cord" viewBox="0 0 530 236" aria-hidden="true">
+          <defs>
+            <path id="sb-wire" d="M32 223C37 145 149 186 158 92C166 7 58 3 80 82C114 201 376 92 550 114" fill="none" />
+          </defs>
+          <use href="#sb-wire" stroke="#171610" strokeWidth="14" />
+          <use href="#sb-wire" stroke="#2e2e29" strokeWidth="11" y="-1" />
+          <use href="#sb-wire" stroke="#44443d" strokeWidth="6" y="-2" />
+          <use href="#sb-wire" stroke="#65655b" strokeWidth="2" y="-3" />
+          <use href="#sb-wire" stroke="#151510" strokeWidth="13" strokeDasharray="1 3" opacity=".3" />
+        </svg>
+        <svg className="note" overflow="visible" viewBox="0 0 166 138" aria-hidden="true">
+          <g strokeWidth="2.6">
+            <path d="M6 18Q20 14 41 14M28 15Q20 31 15 52M31 31L25 51Q38 24 43 33M47 31Q38 63 60 33M61 30Q49 78 37 71Q26 64 62 49M88 10l-9 34q-3 15 11 1M73 29l26-3M98 52l13-43q-13 33-12 42 24-36 16-12t8 6M124 43q19-6 15-13t-14 7q-8 26 21 6" />
+            <path d="M4 76 1 91q3-12 15-16t-3 9l6 10M10 84l14-30M24 85q14-4 11-10t-11 5q-7 20 15 6M45 74q-8 32 12 2 3-11-1 4-11 40-19 32t27-25M82 75q2-8-8-3t0 11q11 8-7 11M103 55l-9 24M92 90l-.4 1.5" />
+            <path d="M75 113Q74 145 123 151m-12-15 13 15-20 6" strokeWidth="2.2" />
+          </g>
+        </svg>
+
+        <div className="feed">
+          <div className="slot" />
+          <div className="sheet">
+            <div className={isBlocked ? "ticket is-blocked" : "ticket"}>
+              <div className="grain" />
+              <div role="status" aria-atomic="true">
+                <div className={isBlocked ? "paper-top blocked" : "paper-top"}>
+                  {isBlocked ? "Release blocked" : badEditMatches ? "Check passed" : "Job estimate"}
+                </div>
+                {problem ? (
+                  <div className="error">{problem}</div>
+                ) : estimate ? (
+                  <div>
+                    <div className={isBlocked ? "total blocked" : "total"}>
+                      <span style={{ fontSize: quoteScale }}>{displayQuote}</span>
+                    </div>
+                    {isBlocked ? (
+                      <div className="ticket-detail blocked">
+                        <span>Rule {approvedText}</span>
+                        <span>Off {diffText}</span>
+                      </div>
+                    ) : badEditMatches ? (
+                      <div className="ticket-detail">
+                        <span>Formulas match</span>
+                        <span>No diff</span>
+                      </div>
+                    ) : (
+                      <div className={stackedDetail ? "ticket-detail stacked" : "ticket-detail"}>
+                        <span>Cost {costText}</span>
+                        <span>Profit {profitText}</span>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="unit">
+          <div className="grain" />
+          <div className="machine-head">
+            <div className="brandname">
+              <svg className="mark" viewBox="0 0 34.16 42.35" aria-hidden="true">
+                <path fill="currentColor" d="M33.36 12.71H24.99C24.85 8.28 22.92 6.21 19.34 6.21C15.76 6.21 13.6 8.09 13.6 11.48C13.6 14.59 15.58 15.53 21.6 17.04C29.6 19.04 34.16 22.4 34.16 29.65C34.16 29.73 34.16 29.8 34.16 29.88H25.16C24.98 27.01 22.84 26.03 17.36 24.66C9.84 22.78 4.75 19.01 4.75 12.14C4.75 4.8 10.21 0 19.15 0C27.62 0 32.89 4.52 33.36 12.71ZM29.57 33.88C27.93 39.28 22.91 42.35 15.15 42.35C7.06 42.35 1.79 39.25 0 33.88H8.38C9.41 35.2 12.24 36.14 15.06 36.14C17.37 36.14 19.15 35.36 20.18 33.88Z" />
+              </svg>
+              <strong>Quote Press</strong>
+            </div>
+            <span className="vents" />
+            <span className="model">SB–01</span>
+          </div>
+
+          <div className="board">
+            {parsedEntries.map(({ spec, value }) => {
+              const text = values[spec.id];
+              const sizeClass = text.length > 8 ? "longest" : text.length > 6 ? "long" : "";
+              return (
+                <div className="line" key={spec.id}>
+                  <label htmlFor={spec.id}>{spec.label}</label>
+                  <div className="readout">
+                    <input
+                      ref={el => {
+                        inputRefs.current[spec.id] = el;
+                      }}
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      spellCheck={false}
+                      id={spec.id}
+                      className={sizeClass}
+                      aria-label={spec.ariaLabel}
+                      aria-invalid={value === null}
+                      value={text}
+                      onFocus={() => {
+                        cancelledRef.current = false;
+                        previousRef.current[spec.id] = text;
+                        if (value !== null) {
+                          setValues(prev => ({ ...prev, [spec.id]: String(value / 100) }));
+                        }
+                        setFocusedId(spec.id);
+                      }}
+                      onChange={e => {
+                        const nextText = e.currentTarget.value;
+                        setValues(prev => ({ ...prev, [spec.id]: nextText }));
+                      }}
+                      onBlur={e => {
+                        setFocusedId(curr => (curr === spec.id ? null : curr));
+                        if (cancelledRef.current) {
+                          cancelledRef.current = false;
+                          return;
+                        }
+                        const parsed = parseField(spec.id, e.currentTarget.value, spec.max);
+                        if (parsed !== null) {
+                          setValues(prev => ({ ...prev, [spec.id]: formatField(spec.id, parsed) }));
+                        }
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === "Escape") {
+                          const prevVal = previousRef.current[spec.id];
+                          if (prevVal !== undefined) {
+                            cancelledRef.current = true;
+                            setValues(prev => ({ ...prev, [spec.id]: prevVal }));
+                          }
+                          e.currentTarget.blur();
+                        }
+                        if (e.key === "Enter") e.currentTarget.blur();
+                        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                          e.preventDefault();
+                          stepField(spec, e.key === "ArrowUp" ? 1 : -1);
+                        }
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="key"
+                    aria-label={spec.decLabel}
+                    disabled={value === 0 || value === null}
+                    onClick={() => stepField(spec, -1)}
+                  >
+                    <MinusIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="key"
+                    aria-label={spec.incLabel}
+                    disabled={value === spec.max * 100 || value === null}
+                    onClick={() => stepField(spec, 1)}
+                  >
+                    <PlusIcon />
+                  </button>
+                </div>
+              );
+            })}
+
+            <div className="action-keys">
+              <button
+                type="button"
+                className="key"
+                aria-label="Reset example values"
+                title="Reset example values"
+                onClick={resetAll}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M4 11a8 8 0 1 1 1.4 6M4 4v7h7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                ref={tearRef}
+                className="key tear"
+                aria-haspopup="dialog"
+                disabled={Boolean(problem) || isBlocked}
+                onClick={() => setSlipOpen(true)}
+              >
+                <span>Tear off estimate</span>
+                <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" fill="none" aria-hidden="true">
+                  <path d="M5 21V3h14v18l-3.5-2-3.5 2-3.5-2Z M8 8h8m-8 4h6" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="gate-bar">
+              <span className={isBlocked ? "gate-state blocked" : "gate-state pass"}>
+                <span className="led" aria-hidden="true" />
+                {isBlocked ? "Gate: Blocked" : "Gate: Passing"}
+              </span>
+              <button
+                type="button"
+                className={badEdit ? "key gate-btn is-fix" : "key gate-btn"}
+                disabled={Boolean(problem)}
+                onClick={() => setBadEdit(prev => !prev)}
+              >
+                <span>{badEdit ? "Fix & pass" : "Test bad edit"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {slipOpen && estimate
+        ? createPortal(
+            <div
+              className="modal-backdrop"
+              onClick={e => {
+                if (e.target === e.currentTarget) closeSlip();
+              }}
+            >
+              <div className="modal" role="dialog" aria-modal="true" aria-labelledby="slip-title">
+                <div className="slip">
+                  <div className="slip-top">
+                    <h2 id="slip-title">Job estimate</h2>
+                    <Wordmark width={78} />
+                  </div>
+                  <dl>
+                    <div>
+                      <dt>{estimate.hours / 100} h × {formatMoney(estimate.rate)}/h</dt>
+                      <dd>{formatMoney(estimate.labor)}</dd>
+                    </div>
+                    <div>
+                      <dt>Materials</dt>
+                      <dd>{formatMoney(estimate.materials)}</dd>
+                    </div>
+                    <div>
+                      <dt>Total cost</dt>
+                      <dd>{formatMoney(estimate.cost)}</dd>
+                    </div>
+                    <div>
+                      <dt>Profit ({estimate.margin / 100}% target)</dt>
+                      <dd>{formatMoney(estimate.profit)}</dd>
+                    </div>
+                    <div>
+                      <dt>Quote</dt>
+                      <dd>{formatMoney(estimate.quote)}</dd>
+                    </div>
+                  </dl>
+                  <small>
+                    Internal estimate in USD, before tax. Price equals cost divided by one minus the target gross margin, rounded up to the next cent if needed.
+                  </small>
+                </div>
+                <div className="slip-actions">
+                  <button ref={dismissRef} className="dismiss" type="button" onClick={closeSlip}>
+                    Back to edit
+                  </button>
+                  <button ref={printRef} className="button small" type="button" onClick={() => window.print()}>
+                    Print / Save PDF
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
 
 export function Home({ event }: Booking) {
   return (
     <main>
-      <div className="hero wrap">
-        <div>
-          <p className="label">AI Software Verification Setup</p>
-          <h1>One more unit.<br />A $30 overcharge.</h1>
-          <p className="lead">Your team edits a quote and the discount disappears. I help you catch mistakes like this before a change to your AI-built app reaches staff.</p>
-          <Invitation event={event} />
-        </div>
-        <Quote />
-      </div>
-      <section className="wrap split" id="setup">
-        <div>
-          <p className="label">The setup</p>
-          <h2>What stops the next mistake?</h2>
-          <p>I install five controls in your environment. You keep the accounts, the working setup and the final say on every approval.</p>
-          <p>Finding a bug means the check worked. I still have to demonstrate all five controls at handoff.</p>
-        </div>
-        <ol>{controls.map(([title, detail]) => (
-          <li key={title}><h3>{title}</h3><p>{detail}</p></li>
-        ))}</ol>
-      </section>
-      <section className="wrap split">
-        <div>
-          <p className="label">Who it fits</p>
-          <h2>Bring one workflow you still check by hand.</h2>
-          <p>For owners and general managers with buying authority, 5–50 employees and no engineering lead. You can be preparing a staff pilot or fixing a process that’s already causing trouble.</p>
-        </div>
-        <div>
-          <h3>Unsure about GitHub? We can talk.</h3>
-          <p>Before paid work, we’ll confirm the business result, the actual app’s GitHub repository, who owns it, its visibility and plan. We’ll check permissions, a separate test environment and a release path that enforces required checks.</p>
-          <p>GitHub Free supports protection for public repositories. Private ones usually need Pro for an individual or Team for an organization, or an eligible Enterprise plan. Keep private code private. We’ll confirm support before we commit.</p>
-        </div>
-      </section>
-      <section className="founder wrap">
-        <img src={portrait} width="384" height="384" alt="Josh Auman" />
-        <div>
-          <p className="label">Your workshop lead</p>
-          <h2>I’m Josh Auman.</h2>
-          <p>My background is in business operations. I run SoBreach independently. When I build with AI, I want to see what changed, how it was checked and who gets to approve it.</p>
-          <a href="https://sobreach.github.io/stacked/">See how I work in Stacked <ArrowUpRight /></a>
-        </div>
-      </section>
-      <section className="wrap split" id="pricing">
-        <div>
-          <p className="label">One setup workshop</p>
-          <h2>$3,500</h2>
-          <p>One internal app, one workflow and up to five business scenarios you approve independently. Includes 14 days of installation corrections and clarification after handoff.</p>
-        </div>
-        <div>
-          <h3>When you pay</h3>
-          <p>I’ll form and verify the LLC before either of us signs. The $1,750 deposit is due after we both sign. The remaining $1,750 is due when I demonstrate the setup at handoff.</p>
-          <h3>What’s outside the workshop</h3>
-          <p>Public SaaS, regulated industries, certification, software repairs, unlimited support and production administration. No check guarantees a defect-free app.</p>
+      <DisplayTypeDefs />
+      <section className="hero">
+        <div className="wrap hero-grid">
+          <div className="pitch">
+            <h1 aria-label="Build one tool with me. Build the next without me.">
+              <svg aria-hidden="true" className="type" viewBox="0 0 622 76" fill="currentColor">
+                <use href="#sb-build" />
+                <use href="#sb-o" x="238" />
+                <use href="#sb-n" x="295" />
+                <use href="#sb-e" x="350" />
+                <use href="#sb-t" x="425" />
+                <use href="#sb-o" x="460" />
+                <use href="#sb-o" x="517" />
+                <use href="#sb-l" x="575" />
+              </svg>
+              <i>with me.</i>
+              <svg aria-hidden="true" className="type" viewBox="0 0 622 76" fill="currentColor">
+                <use href="#sb-build" />
+                <use href="#sb-t" x="236" />
+                <use href="#sb-h" x="272" />
+                <use href="#sb-e" x="327" />
+                <use href="#sb-n" x="402" />
+                <use href="#sb-e" x="457" />
+                <use href="#sb-x" x="512" />
+                <use href="#sb-t" x="567" />
+              </svg>
+              <i>
+                without me.
+                <svg className="swoop" aria-hidden="true" viewBox="0 0 465 30">
+                  <path fill="currentColor" d="M1 23Q116 0 282 3C354 3 416 8 463 16Q471 18 457 18C304 6 135 11 10 27Q-4 29 1 23Z" />
+                  <path fill="currentColor" d="M61 18Q194 -1 353 6Q228 6 61 18Z" />
+                </svg>
+              </i>
+            </h1>
+            <p className="lede">
+              In 2–4 weeks, we’ll ship your first internal tool together. I’ll set up your own AI build system and teach your team to use it. You keep it all.
+            </p>
+            <div className="cta">
+              <CallButton event={event} compactMobile />
+              <div className="rate">
+                <b>$4,500 flat</b>
+                Founding client rate
+              </div>
+            </div>
+          </div>
+          <div className="stage">
+            <QuotePress />
+          </div>
         </div>
       </section>
-      <section className="wrap split call">
-        <div>
-          <p className="label">Free fit assessment</p>
-          <h2>What should your app get right?</h2>
-          <p>Bring one example. Leave out passwords, customer records, code and sensitive information.</p>
+
+      <section className="work section" id="how">
+        <div className="wrap split">
+          <div>
+            <h2>
+              Start with a job
+              <br />
+              you do <i>on repeat.</i>
+            </h2>
+            <p className="prose">
+              Maybe every quote still needs your eyes on it. Quote Press handles the math—and stops a broken change at the gate. Your version could know which jobs need your sign-off and route just those to you.
+            </p>
+          </div>
+          <div className="steps">
+            <div className="step">
+              <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M3 13V4h9m8 0h9v9M3 20v9h9m8 0h9v-9" />
+                <path d="m10 16 4 4 9-10" />
+              </svg>
+              <h3>Pick one workflow.</h3>
+              <p>
+                Walk me through a real job, from the first request to the handoff. We’ll pick one focused tool to build together—like a quoting tool, an intake tracker, a crew dashboard, or an internal approval workflow.
+              </p>
+            </div>
+            <div className="step">
+              <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m2 10 14-7 14 7-14 7zM2 16l14 7 14-7M2 22l14 7 14-7" />
+              </svg>
+              <h3>Put your rules into the build.</h3>
+              <p>
+                I’ll set up separate AI models to write and review changes. We’ll turn your business rules into automatic checks and release gates. If the quote math fails a check, the release stops.
+              </p>
+            </div>
+            <div className="step">
+              <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M28 12a12 12 0 0 0-21-4L3 13m0-9v9h9m-8 7a12 12 0 0 0 21 4l4-5m0 9v-9h-9" />
+              </svg>
+              <h3>Take the controls.</h3>
+              <p>
+                We’ll ship the first tool in 2–4 weeks. Then you’ll practice making a change, checking the results and approving a release with me beside you. The code and the whole build system are yours.
+              </p>
+            </div>
+          </div>
         </div>
+      </section>
+
+      <section className="wrap section second" id="second">
+        <h2>
+          What happens when you need a <i>second tool?</i>
+        </h2>
+        <dl className="ways">
+          <div>
+            <dt>You hired a dev shop</dt>
+            <dd>You ask for another quote, then wait for another project.</dd>
+          </div>
+          <div>
+            <dt>You vibe-coded the first one</dt>
+            <dd>You start over, and hope nobody leans too hard on the last one.</dd>
+          </div>
+          <div className="us">
+            <dt>You own the shop</dt>
+            <dd>You run it through the same steps and the same gate, and ship it.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="wrap section split pricing" id="pricing">
         <div>
-          <p>Choose a time in your time zone. Only Cal.com confirms the appointment. Use its confirmation to reschedule or cancel.</p>
-          <Invitation event={event} />
-          <small>Can’t schedule? Email <Email />.</small>
+          <h2>
+            <span className="price">
+              $4,500 <i>flat.</i>
+            </span>
+          </h2>
+          <p className="price-note">Founding client rate. $7,500+ after that.</p>
+          <CallButton event={event} />
+        </div>
+        <div className="prose">
+          <h3>What’s included?</h3>
+          <p>
+            Your repeatable AI build system, automated checks, release gates, one working internal tool, and hands-on training. Pay 50% to start and 50% when both the system and the first tool ship.
+          </p>
+          <h3>Is this for you?</h3>
+          <p>
+            If you own or run a business of 5–50 people, have buying authority, and want your team to own the software instead of renting a dev shop, we should talk.
+          </p>
+          <h3>Where I draw the line</h3>
+          <p>
+            I don’t take on public multi-tenant SaaS products, full ERP replacements, or projects in regulated industries.
+          </p>
+        </div>
+      </section>
+
+      <section className="wrap section split about" id="josh">
+        <figure className="portrait">
+          <img src={portrait} width="384" height="384" alt="Josh Auman" />
+          <figcaption>
+            <span>Josh Auman</span>
+            <Wordmark width={90} />
+          </figcaption>
+        </figure>
+        <div>
+          <h2>
+            I’m Josh.
+            <br />
+            <i>I run operations.</i>
+          </h2>
+          <div className="prose">
+            <p>
+              I’m a GM who builds software without writing code by hand. When I change a rule, I want to know which quotes it affects before anyone sends one.
+            </p>
+            <p>
+              That’s why I built Stacked. It’s the open engineering blueprint for the same system I’ll install for you. You can read how the models check each other’s work and what has to pass before you ship.
+            </p>
+          </div>
+          <a className="link" href="https://sobreach.github.io/stacked/">
+            Read the open Stacked blueprint
+            <ArrowIcon />
+          </a>
+        </div>
+      </section>
+
+      <section className="close">
+        <div className="wrap">
+          <h2>
+            What still lands <i>on your desk?</i>
+          </h2>
+          <div className="close-cta">
+            <CallButton event={event} />
+            <p>
+              Bring one job you’d like to hand off. Scheduling on Cal.com · <a href="/privacy/">Privacy</a>
+            </p>
+          </div>
         </div>
       </section>
     </main>
@@ -141,20 +664,42 @@ export function Home({ event }: Booking) {
 export function Privacy() {
   return (
     <main className="notice wrap">
-      <p className="label">SoBreach</p>
-      <h1>Privacy</h1>
-      <p className="lead">I’m Josh Auman. I operate SoBreach as an individual. Email <Email /> to ask a question or request access, correction or deletion.</p>
+      <p className="eyebrow">SoBreach · Pre-LLC Notice</p>
+      <h1>
+        Privacy <i>&amp; records.</i>
+      </h1>
+      <p className="lede">
+        I’m Josh Auman. I operate SoBreach independently as an individual. The LLC will be formed and verified before either party signs. Email <Email /> to ask a question or request access, correction, or deletion.
+      </p>
       <h2>Visiting this site</h2>
-      <p>Cloudflare Pages processes connection details such as your IP address, browser and requested page to deliver and protect this site. Your theme choice stays in this browser. The quote runs locally. I use no tracking scripts or intake forms here.</p>
+      <p>
+        Cloudflare Pages processes connection details such as your IP address, browser, and requested page to deliver and protect this site. Quote Press runs strictly in this browser—your numbers aren’t sent to me or saved by this page. I use no tracking scripts or intake forms here.
+      </p>
       <h2>Scheduling a call</h2>
-      <p>When you follow a booking link, you leave this site. Cal.com receives your name, business email, company and approximate size, the app and who built it, GitHub status and main concern, along with your time zone and appointment time. “Unsure” is fine. Leave out credentials, code, customer records and sensitive information.</p>
-      <p>Cal.com uses those details to schedule, confirm, reschedule or cancel your call. My connected Google Calendar checks for conflicts and stores event details, including the time, attendees and meeting link. Cal Video handles the audio and video when you join. See <a href="https://cal.com/privacy">Cal.com’s privacy notice</a>.</p>
+      <p>
+        When you follow a booking link, you leave this site. Cal.com receives your name, business email, company and approximate team size, what you’d like to build first, any optional notes about what your team uses today or additional guests, along with your time zone and appointment time. Leave out credentials, code, customer records, and sensitive information.
+      </p>
+      <p>
+        Cal.com uses those details to schedule, confirm, reschedule, or cancel your call. My connected Google Calendar checks for conflicts and stores event details, including the time, attendees, and meeting link. Cal Video handles the audio and video when you join. See{" "}
+        <a className="inline-link" href="https://cal.com/privacy">
+          Cal.com’s privacy notice
+        </a>
+        .
+      </p>
       <h2>My private prospect tracker</h2>
-      <p>Only I access this separate tracker. I keep a contact or prospect reference, business context, fit, conversation notes, follow-up, status and any payment milestones. I use it to assess fit, follow up and track agreed work and payments.</p>
+      <p>
+        Only I access this separate tracker. I keep a contact or prospect reference, business context, fit, conversation notes, follow-up, status, and any payment milestones. I use it to assess fit, follow up, and track agreed work and payments.
+      </p>
       <h2>How long I keep records</h2>
-      <p>Each month I review inactive prospects and delete their entire tracker entry and booking records under my control once 12 months have passed since our last contact. I keep records needed for active work, accounting or legal obligations for as long as needed for those purposes.</p>
-      <p>Providers manage their own logs and backups under their own policies. If you request a correction or deletion, I’ll explain what I can change, what I need to retain and what requires a request to a provider.</p>
-      <a href="/">Back to SoBreach</a>
+      <p>
+        Each month I review inactive prospects and delete their entire tracker entry and booking records under my control once 12 months have passed since our last contact. I keep records needed for active work, accounting, or legal obligations for as long as needed for those purposes.
+      </p>
+      <p>
+        Providers manage their own logs and backups under their own policies. If you request a correction or deletion, I’ll explain what I can change, what I need to retain, and what requires a request to a provider.
+      </p>
+      <a className="link back-link" href="/">
+        Back to SoBreach
+      </a>
     </main>
   );
 }
