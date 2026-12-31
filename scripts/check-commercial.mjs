@@ -166,6 +166,7 @@ async function checkSite(open, url) {
   const dialog = page.getByRole("dialog", { name: /job estimate/i });
   await dialog.waitFor();
   await checkLanguage(page);
+  await checkHeadings(page);
   assert.match(await dialog.textContent(), /\$800\.00/);
   await page.keyboard.press("Shift+Tab");
   assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Print / Save PDF");
