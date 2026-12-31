@@ -154,6 +154,8 @@ async function checkSite(open, url) {
       else await control.tap();
       assert.equal(await control.getAttribute("aria-pressed"), "true");
       assert.equal(await page.getByRole("heading", { name: heading }).isVisible(), true);
+      await checkLanguage(page);
+      await checkHeadings(page);
       assert.deepEqual(await boxes(), before, `Changing files shifted the page at ${width}`);
       assert.equal(await page.evaluate(() => document.getAnimations().length), 0, "Reduced motion");
     }
