@@ -10,6 +10,14 @@
       "async": false
     },
     {
+      "name": "Dev (Preview)",
+      "command": "pnpm dev --port 5173 --strictPort",
+      "icon": "play",
+      "previewUrl": "http://localhost:5173",
+      "autoOpenPreview": true,
+      "stopOnSettle": true
+    },
+    {
       "name": "Dev (Dynamic Port)",
       "command": "PORT=$((3100 + $(printf '%s' \"$PWD\" | cksum | awk '{print $1 % 800}'))) pnpm dev --port \"$PORT\"",
       "icon": "play",

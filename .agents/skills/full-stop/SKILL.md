@@ -13,14 +13,16 @@ merge it.
 - You may commit, push, rebase, and `--force-with-lease` on this task's branch.
 - You may run direct proof and tests without asking first (browser, device,
   app, dev server), overriding ask-first test rules.
-- **Never merge**, enable auto-merge, enter a merge queue, push to the default
-  branch, or delegate merging. Disable existing auto-merge and remove the PR
-  from any merge queue before starting and before each push.
+- **Never merge** (not via CLI or T3 `pull_request_merge`), enable auto-merge,
+  enter a merge queue, push to the default branch, or delegate merging. Disable
+  existing auto-merge and remove the PR from any merge queue before starting
+  and before each push.
 
 ## Steps
 
 1. **Finish the change:** Create a branch if on the default branch. Make the
-   smallest change that solves the goal.
+   smallest change that solves the goal. Whenever working on a GitHub issue,
+   call `link_issue` so it appears in T3's sidebar.
 2. **Prove it:** Verify every change directly (repro before/after, repo checks,
    or running the app for UI/runtime work). Delete temporary repro tests unless
    they clear the repo's testing bar.
@@ -32,12 +34,15 @@ merge it.
    is fine), and your model/harness blurb. Attach screenshots when they help and
    you have a way to upload them.
 4. **Babysit to ready:** Once the PR is filed, use `babysit-pr`
-   (`watch_pull_request` in T3 Code) to monitor CI and review bots. Prove any
-   fixes before pushing.
-5. **Stop at the gate:** Confirm on live GitHub that the PR is open, up to date
-   with the base branch, mergeable, not draft/`WIP:`, auto-merge is off,
-   required checks are green, and review bots/human requests are resolved. Stop
-   watching and hand off.
+   (`watch_pull_request` in T3 Code) to monitor CI and review bots. Prefer
+   `pull_request_read`, `ci_logs`, and `ci_rerun` for read-only CI/PR checks
+   and flake reruns (keep all PR writes strictly on `./scripts/gh-sobreach.sh`
+   + `link_pull_request`; fall back to `./scripts/gh-sobreach.sh` if `ci_rerun`
+   hits an auth mismatch). Prove any fixes before pushing.
+5. **Stop at the gate:** Confirm on live GitHub (via `pull_request_read` in T3
+   Code) that the PR is open, up to date with the base branch, mergeable, not
+   draft/`WIP:`, auto-merge is off, required checks are green, and review
+   bots/human requests are resolved. Never merge. Stop watching and hand off.
 
 ## WIP on pushback
 
