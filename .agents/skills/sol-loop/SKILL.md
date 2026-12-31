@@ -38,7 +38,8 @@ Send this brief in round 1:
 ```
 Review only. Do not edit, commit, push, comment on PRs, or start subagents.
 Repo: <abs path>
-Base: <sha> (diff with `git diff <base> [-- <paths>]`, plus untracked files in `git status --short`)
+Base: <base-sha> (diff with `git diff <base> [-- <paths>]`, plus untracked files in `git status --short`)
+Head: <40-char HEAD sha>
 Intent: <1-2 sentences>
 Out of scope: <scope>
 Checks: <results; note missing or pre-failing>
@@ -49,10 +50,53 @@ Flag unneeded code, guards, or low-value tests (say whether to delete, trim, or 
 Do not ask for tests on rare edge cases, UI polish, or nits. Only ask for a test if you name the realistic regression and why existing checks miss it.
 
 Severity: blocker (intent is broken), should (real bug callers will hit), nit (everything else).
-Reply format:
+Reply format (or submit via `t3_submit_output` when `outputSchema` is set):
 VERDICT: APPROVE or CHANGES
+HEAD: <40-char HEAD sha reviewed>
 S1 [blocker|should|nit] <file>:<line> <issue>. Fix: <suggestion>
 ```
+
+### Structured verdict handoff (`outputSchema`)
+
+When the dispatch tool supports `outputSchema` (for example `t3_thread_send` in
+T3 Code follow-ups, read back as `output` via `t3_thread_wait` with
+`untilOutput: true`, or any review dispatch that accepts `outputSchema`), pass
+this schema so every round returns an explicit verdict, reviewed head SHA, and
+severity-tagged findings:
+
+```json
+{
+  "type": "object",
+  "required": ["verdict", "headSha", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "verdict": { "type": "string", "enum": ["APPROVE", "CHANGES"] },
+    "headSha": { "type": "string", "minLength": 7 },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "location", "issue", "fix"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "severity": { "type": "string", "enum": ["blocker", "should", "nit"] },
+          "location": { "type": "string" },
+          "issue": { "type": "string" },
+          "fix": { "type": "string" },
+          "status": { "type": "string", "enum": ["open", "resolved", "still_open"] }
+        }
+      }
+    }
+  }
+}
+```
+
+When using `delegate_task` without an `outputSchema` parameter, enforce the
+same fields via the brief reply format (`VERDICT`, `HEAD`, and severity-tagged
+findings). Treat any verdict as stale if `headSha` / `HEAD` no longer matches
+current `HEAD` or if the scoped working-tree diff / untracked files changed
+after dispatch.
 
 ## 3. Handle findings
 
@@ -73,14 +117,17 @@ from review changes, stop immediately and check with the user before doing more.
 Run another round only if a blocker or `should` is still open, or if behavior
 code changed after the last review.
 
-Send a fresh review task (or follow up the saved subagent) with the original
-brief, what you fixed or disputed (with evidence), and the diff since the last
-round. Ask the reviewer to check only open findings and changed code, and mark
-each old ID as `resolved` or `still open: <reason>`.
+Send a fresh review task (or follow up the saved thread via `t3_thread_send`
+with the `outputSchema` above) with the original brief, updated `Head`, what
+you fixed or disputed (with evidence), and the diff since the last round. Ask
+the reviewer to check only open findings and changed code, and mark each old ID
+as `resolved` or `still_open` (with reason).
 
 ## 5. Finish
 
-- **Approved:** No open blockers or `should` items on the current diff.
+- **Approved:** `verdict` is `APPROVE`, `headSha` matches the current `HEAD`
+  with an unchanged scoped diff/untracked tree since dispatch, and no blockers
+  or `should` items are open on the current diff.
 - **Stuck or out of rounds:** Summarize both sides in 2-3 lines each and let
   the user decide. Hitting the round limit is not approval.
 
