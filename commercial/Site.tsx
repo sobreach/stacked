@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import portrait from "./josh.jpg";
 import {
@@ -242,7 +242,7 @@ function QuotePress() {
                 ) : estimate ? (
                   <div>
                     <div className={isBlocked ? "total blocked" : "total"}>
-                      <span style={{ fontSize: quoteScale }}>{displayQuote}</span>
+                      <span key={displayQuote} style={{ fontSize: quoteScale }}>{displayQuote}</span>
                     </div>
                     {isBlocked ? (
                       <p className="ticket-detail mistake">
@@ -385,7 +385,7 @@ function QuotePress() {
             </div>
 
             <div className="gate-bar">
-              <span className={problem || isBlocked ? "gate-state blocked" : "gate-state pass"} aria-live="polite">
+              <span className={problem || isBlocked ? "gate-state blocked" : "gate-state pass"}>
                 <span className="led" aria-hidden="true" />
                 {problem ? "Check input" : isBlocked ? "Markup instead of margin" : badEditMatches ? "Prices match" : "Quote ready"}
               </span>
@@ -459,7 +459,84 @@ function QuotePress() {
   );
 }
 
+const exampleFiles = [
+  {
+    label: "Follow-ups",
+    title: "Quote follow-ups",
+    description: "Quotes waiting a week or more for a reply.",
+    rows: [
+      ["Westside Mill", "$3,200", "12 days"],
+      ["Hale Electric", "$960", "9 days"],
+      ["Market Hall", "$1,475", "7 days"],
+    ],
+  },
+  {
+    label: "Crew board",
+    title: "Daily crew and job board",
+    description: "Where each crew goes and what to bring.",
+    rows: [
+      ["Crew A", "Market Hall", "Ladders"],
+      ["Crew B", "Westside Mill", "Lift"],
+      ["Crew C", "Hale Electric", "Conduit"],
+    ],
+  },
+  {
+    label: "Approvals",
+    title: "Purchase approvals",
+    description: "Orders over $500 need the owner’s OK.",
+    rows: [
+      ["Lift rental", "$825", "Review"],
+      ["Cable reels", "$620", "Review"],
+      ["Work gloves", "$80", "Cleared"],
+    ],
+  },
+];
+
+function ExampleFiles() {
+  const [selected, setSelected] = useState(exampleFiles[0]!);
+  return (
+    <div className="file-box">
+      <div className="dividers" role="group" aria-label="Sample tools">
+        {exampleFiles.map(file => (
+          <button key={file.label} type="button" aria-pressed={file === selected}
+            onClick={() => setSelected(file)}>
+            {file.label}
+          </button>
+        ))}
+      </div>
+      <div className="file-stack" aria-live="polite" aria-atomic="true">
+        {exampleFiles.map(file => (
+          <div className="record" key={file.label} aria-hidden={file !== selected}>
+            <h3>{file.title}</h3>
+            <p>{file.description}</p>
+            <ul>
+              {file.rows.map(([name, detail, result]) => (
+                <li key={name}><strong>{name}</strong><span>{detail}</span><span>{result}</span></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="drawer"><span>Sample files</span></div>
+    </div>
+  );
+}
+
 export function Home({ event }: Booking) {
+  useLayoutEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        target.classList.toggle("offscreen", !isIntersecting);
+      }
+    });
+    document.querySelectorAll(".machine, .steps, .file-box, .portrait, .close").forEach(el => {
+      el.classList.add("animated", "offscreen");
+      observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <main>
       <DisplayTypeDefs />
@@ -508,8 +585,8 @@ export function Home({ event }: Booking) {
       </section>
 
       <section className="work section" id="how">
-        <div className="wrap split">
-          <div>
+        <div className="wrap">
+          <div className="split">
             <h2>Where does work get held up?</h2>
             <p className="prose">
               Maybe the office takes job requests by email, the crew works from a whiteboard, and you’re the only one who knows when a purchase needs approval. We’ll pick one place to start.
@@ -517,7 +594,7 @@ export function Home({ event }: Booking) {
           </div>
           <div className="steps">
             <div className="step">
-              <h3>Walk me through a recent job</h3>
+              <h3>Show me a recent job</h3>
               <p>
                 Show me what came in, who needed it next, and what they had to chase down before they could start.
               </p>
@@ -538,27 +615,16 @@ export function Home({ event }: Booking) {
         </div>
       </section>
 
-      <section className="wrap section split second" id="second">
-        <div>
-          <h2>What would you build next?</h2>
-          <p className="prose">
-            You’ve got the build system, the checks, and the know-how to build it yourselves.
-          </p>
+      <section className="section second" id="second">
+        <div className="wrap split">
+          <div>
+            <h2>What would you build next?</h2>
+            <p className="prose">
+              You’ve got the build system, the checks, and the know-how to build it yourselves.
+            </p>
+          </div>
+          <ExampleFiles />
         </div>
-        <dl className="examples">
-          <div>
-            <dt>Quote follow-ups</dt>
-            <dd>See which quotes have gone a week without a reply.</dd>
-          </div>
-          <div>
-            <dt>Daily crew and job board</dt>
-            <dd>Show each crew where to go and what to bring.</dd>
-          </div>
-          <div>
-            <dt>Purchase approvals</dt>
-            <dd>Flag orders above your spending limit for approval.</dd>
-          </div>
-        </dl>
       </section>
 
       <section className="wrap section split pricing" id="pricing">

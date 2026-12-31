@@ -108,6 +108,21 @@ async function checkSite(open, url) {
     assert.match(await status.textContent(), /Job estimate.*\$800\.00/i);
     assert.equal(await tear.isDisabled(), false);
     assert.deepEqual(await resources(), requests, "Quote Press made a network request");
+
+    const files = page.getByRole("group", { name: "Sample tools" });
+    for (const [button, heading] of [
+      ["Crew board", "Daily crew and job board"],
+      ["Approvals", "Purchase approvals"],
+      ["Follow-ups", "Quote follow-ups"],
+    ]) {
+      const control = files.getByRole("button", { name: button });
+      if (button === "Crew board") await control.press("Enter");
+      else await control.tap();
+      assert.equal(await control.getAttribute("aria-pressed"), "true");
+      assert.equal(await page.getByRole("heading", { name: heading }).isVisible(), true);
+      assert.deepEqual(await boxes(), before, `Changing files shifted the page at ${width}`);
+      assert.equal(await page.evaluate(() => document.getAnimations().length), 0, "Reduced motion");
+    }
   }
 
   await page.setViewportSize({ width: 1024, height: 800 });
@@ -155,7 +170,7 @@ async function checkSite(open, url) {
 
   assert.deepEqual(errors, []);
   await page.close();
-  console.log("SoBreach commercial site passed both pages at six widths, Quote Press, markup check, tear-off dialog, focus, touch, and all booking links.");
+  console.log("SoBreach commercial site passed both pages at six widths, Quote Press, markup check, tear-off dialog, sample files, reduced motion, focus, touch, and all booking links.");
 }
 
 const temp = mkdtempSync(resolve("node_modules/.commercial-"));

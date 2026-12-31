@@ -38,7 +38,9 @@ Keep the warm studio look on the homepage and privacy page. Use warm ivory `#F8F
 
 Keep “Build one tool with me. Build the next without me.” alongside the working Quote Press. Reserve the italic serif for that headline. The handwritten “Try the keys!” tells people the estimator works. Let that be the only flourish.
 
-Preserve the section order and short scroll on phones. Use plain headings and fine rules between the steps. Use Josh’s warm colour portrait upright with an 8px radius and a fine border. Close on deep ink with an ivory heading and a vermilion booking button.
+Preserve the section order and short scroll on phones. Connect the three steps with a vermilion line. Show the follow-up list, crew board and purchase approvals as sample files in a matching desktop organiser. Use Josh’s warm colour portrait upright with an 8px radius and a fine border. Close on deep ink with an ivory heading and a vermilion booking button.
+
+Let the receipt feed out of Quote Press and the three lights come on in order as the reader reaches them. The file switches only when a reader chooses a divider. Keep controls in place and movement brief. Pause off screen and show the finished state immediately with reduced motion.
 
 ### Offer and voice
 
