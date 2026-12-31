@@ -1,7 +1,7 @@
 # Project Brief (Sandbox)
 
 ## Commands
-- Fast verify (local & CI): `pnpm verify` (typecheck + oxlint + knip + unit tests + Chrome checks at `/stacked/`)
+- Local & CI: `pnpm verify` (types, lint, knip, tests, Chrome on both sites)
 - Live runtime proof: run `/verify-app` (`.agents/skills/verify-app/SKILL.md`)
 - GitHub writes (`sobreach/stacked`): only `./scripts/gh-sobreach.sh` or `pnpm gh`, which supply the token. After opening a PR call `link_pull_request`; never T3 `pull_request_create`
 
@@ -27,6 +27,7 @@
 | First paint honors dark default or saved theme; amber tracks active node | `index.html`, `src/theme.ts`, `App.test.tsx`, `brand.mjs` |
 | Text >= 4.5:1 and focus rings >= 3:1 over painted pixels in both themes (incl. 820px & 1024px intros on all 4 pages) | `brand.mjs` |
 | Every Chrome check runs beside a real 15px scrollbar, as on Linux and Windows | `withChrome` (`browser.mjs`), `no-restricted-imports` |
+| Founding offer matches across glossary, search description, hero and pricing | `checkOffer` in `check-commercial.mjs` |
 | No sideways overflow at 320, 390, 768, 1440px | `brand.mjs` |
 | Clicks never shift/resize steady UI across 6 widths | `Steady` (`src/Common.tsx`), `steady.mjs` |
 | Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab | `src/motion.tsx`, `motion.mjs` |

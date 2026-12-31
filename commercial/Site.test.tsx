@@ -126,7 +126,6 @@ it("shows the founding client offer, follow-up example, founder bio, and booking
   expect(screen.getByText(/first 3 clients/i)).toBeTruthy();
   expect(screen.getByText(/\$50–\$150 a month.*no ongoing retainer/i)).toBeTruthy();
   expect(screen.getByText(/the build system, the checks, and the know-how to build it yourselves/i)).toBeTruthy();
-  expect(screen.getAllByText(/\$4,500/i).length).toBeGreaterThanOrEqual(2);
   expect(screen.getByText(/\$7,500\+/)).toBeTruthy();
   expect(screen.getByRole("img", { name: "Josh Auman" })).toBeTruthy();
   expect(screen.getByRole("link", { name: /stacked/i }).getAttribute("href")).toBe("https://sobreach.github.io/stacked/");
