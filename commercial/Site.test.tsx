@@ -23,7 +23,7 @@ it("calculates live margin math in Quote Press and resets to the default job", (
   expect(status.textContent).toMatch(/\$800\.00/);
 });
 
-it("blocks a bad AI edit inside Quote Press and clears the hold on Fix & pass", () => {
+it("shows the profit lost to markup using the current inputs and returns to the margin price", () => {
   render(<Home event="https://cal.com/sobreach/fit" />);
   const press = screen.getByRole("region", { name: /quote press/i });
   const status = within(press).getByRole("status");
@@ -31,21 +31,24 @@ it("blocks a bad AI edit inside Quote Press and clears the hold on Fix & pass", 
 
   expect(tear.hasAttribute("disabled")).toBe(false);
 
-  const testBadEdit = within(press).getByRole("button", { name: /test bad edit/i });
-  testBadEdit.focus();
-  fireEvent.click(testBadEdit);
+  const testBadMath = within(press).getByRole("button", { name: /test bad math/i });
+  testBadMath.focus();
+  fireEvent.click(testBadMath);
 
-  expect(status.textContent).toMatch(/release blocked/i);
+  expect(status.textContent).toMatch(/quote blocked/i);
   expect(status.textContent).toMatch(/\$750\.00/);
-  expect(status.textContent).toMatch(/\$800\.00/);
-  expect(status.textContent).toMatch(/\$50\.00/);
+  expect(status.textContent).toMatch(/Margin gives \$800.*lose \$50 in profit/);
+  expect(within(press).getByText("Markup instead of margin")).toBeTruthy();
+  fireEvent.click(within(press).getByRole("button", { name: /increase labor hours/i }));
+  expect(status.textContent).toMatch(/\$812\.50.*Margin gives \$866\.67.*lose \$54\.17 in profit/);
+  fireEvent.click(within(press).getByRole("button", { name: /decrease labor hours/i }));
   expect(tear.hasAttribute("disabled")).toBe(true);
 
-  const fixAndPass = within(press).getByRole("button", { name: /fix & pass/i });
-  expect(document.activeElement).toBe(fixAndPass);
-  fireEvent.click(fixAndPass);
+  const useMargin = within(press).getByRole("button", { name: /use margin/i });
+  expect(document.activeElement).toBe(useMargin);
+  fireEvent.click(useMargin);
 
-  expect(status.textContent).not.toMatch(/release blocked/i);
+  expect(status.textContent).not.toMatch(/quote blocked/i);
   expect(status.textContent).toMatch(/\$800\.00/);
   expect(tear.hasAttribute("disabled")).toBe(false);
 });
@@ -71,10 +74,24 @@ it("selects the numeric value on focus, restores on Escape, and stays honest at 
   fireEvent.focus(margin);
   fireEvent.change(margin, { target: { value: "0" } });
   fireEvent.blur(margin);
-  fireEvent.click(within(press).getByRole("button", { name: /test bad edit/i }));
-  expect(status.textContent).toMatch(/check passed.*\$600\.00.*formulas match/i);
-  expect(status.textContent).not.toMatch(/release blocked/i);
+  fireEvent.click(within(press).getByRole("button", { name: /test bad math/i }));
+  expect(status.textContent).toMatch(/same price.*\$600\.00/i);
+  expect(status.textContent).not.toMatch(/quote blocked/i);
   expect(within(press).getByRole("button", { name: /tear off estimate/i }).hasAttribute("disabled")).toBe(false);
+});
+
+it("marks an incomplete estimate as invalid until the price can be checked", () => {
+  render(<Home event="https://cal.com/sobreach/fit" />);
+  const press = within(screen.getByRole("region", { name: /quote press/i }));
+  const hours = press.getByRole("textbox", { name: /labor hours/i });
+  fireEvent.change(hours, { target: { value: "" } });
+  expect(press.getByRole("status").textContent).toMatch(/check your entry.*labor must be/i);
+  expect(press.getByText("Check input")).toBeTruthy();
+  expect(press.queryByText("Quote ready")).toBeNull();
+  expect(press.getByRole("button", { name: /tear off estimate/i }).hasAttribute("disabled")).toBe(true);
+  expect(press.getByRole("button", { name: /test bad math/i }).hasAttribute("disabled")).toBe(true);
+  fireEvent.change(hours, { target: { value: "8" } });
+  expect(press.getByText("Quote ready")).toBeTruthy();
 });
 
 it("opens the tear-off estimate dialog in document.body, traps Shift+Tab, and restores focus on close", () => {
@@ -103,12 +120,12 @@ it("opens the tear-off estimate dialog in document.body, traps Shift+Tab, and re
   expect(document.activeElement).toBe(tear);
 });
 
-it("shows the founding client offer, second-tool comparison, founder bio, and booking links", () => {
+it("shows the founding client offer, follow-up example, founder bio, and booking links", () => {
   render(<Home event="https://cal.com/sobreach/fit" />);
   expect(screen.getByRole("heading", { level: 1, name: /build one tool with me\. build the next without me\./i })).toBeTruthy();
-  expect(screen.getByText(/you hired a dev shop/i)).toBeTruthy();
-  expect(screen.getByText(/you vibe-coded the first one/i)).toBeTruthy();
-  expect(screen.getByText(/you own the shop/i)).toBeTruthy();
+  expect(screen.getByText(/first 3 clients/i)).toBeTruthy();
+  expect(screen.getByText(/\$50–\$150 a month.*no ongoing retainer/i)).toBeTruthy();
+  expect(screen.getByText(/the build system, the checks, and the know-how to build it yourselves/i)).toBeTruthy();
   expect(screen.getAllByText(/\$4,500/i).length).toBeGreaterThanOrEqual(2);
   expect(screen.getByText(/\$7,500\+/)).toBeTruthy();
   expect(screen.getByRole("img", { name: "Josh Auman" })).toBeTruthy();

@@ -71,7 +71,7 @@ async function checkSite(open, url) {
   const incLabor = press.getByRole("button", { name: /increase labor hours/i });
   const reset = press.getByRole("button", { name: /reset example values/i });
   const tear = press.getByRole("button", { name: /tear off estimate/i });
-  const gateBtn = press.getByRole("button", { name: /test bad edit|fix & pass/i });
+  const gateBtn = press.getByRole("button", { name: /test bad math|use margin/i });
 
   const boxes = () => page.locator("a:visible, button:visible, input:visible").evaluateAll(controls =>
     controls.map(c => {
@@ -83,6 +83,12 @@ async function checkSite(open, url) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
     await inspect(page, `Home ${width}`);
+    if (width <= 768) {
+      const bounds = await press.boundingBox();
+      assert.ok(bounds && Math.abs(2 * bounds.x + bounds.width - (width - 15)) < 1, `Quote Press off center at ${width}`);
+      assert.equal(await press.locator(".cord").isVisible(), false);
+      assert.equal(await press.evaluate(el => getComputedStyle(el).transform), "none");
+    }
     const before = await boxes();
     const requests = await resources();
 
@@ -93,9 +99,9 @@ async function checkSite(open, url) {
 
     await gateBtn.press("Enter");
     assert.ok(await gateBtn.evaluate(el => el === document.activeElement));
-    assert.match(await status.textContent(), /Release blocked.*\$750\.00.*\$800\.00.*\$50\.00/i);
+    assert.match(await status.textContent(), /Quote blocked.*\$750\.00.*Margin gives \$800.*lose \$50 in profit/i);
     assert.equal(await tear.isDisabled(), true);
-    assert.deepEqual(await boxes(), before, `Toggling release gate moved controls at ${width}`);
+    assert.deepEqual(await boxes(), before, `Testing bad math moved controls at ${width}`);
     await inspect(page, `Blocked ${width}`);
 
     await gateBtn.tap();
@@ -149,7 +155,7 @@ async function checkSite(open, url) {
 
   assert.deepEqual(errors, []);
   await page.close();
-  console.log("SoBreach commercial site passed both pages at six widths, Quote Press, release gate, tear-off dialog, focus, touch, and all booking links.");
+  console.log("SoBreach commercial site passed both pages at six widths, Quote Press, markup check, tear-off dialog, focus, touch, and all booking links.");
 }
 
 const temp = mkdtempSync(resolve("node_modules/.commercial-"));

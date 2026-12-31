@@ -4,24 +4,17 @@
 
 SoBreach is what shows above the waterline. Every letter is cut once, near its base, and the part below shifts sideways. The `B` and `h` rise like a fin.
 
-Use cool light over dark water, silver edges on slate metal and warm amber where attention belongs. Let readers see the shape of a ripple without losing a line of text.
-
-**Approved direction.** The [Round 5 gallery](.scratch/stacked-waterline/README.md) shows how Stacked applies this identity. The [implementation spec](.scratch/stacked-waterline/spec.md) defines the interaction and visual checks.
-
-## Main rules
-
-1. Use the wordmark as drawn. Never redraw, re-space or stretch it. Its only motion is the settle described under [Motion](#motion).
-2. Use amber to mark the primary action, the current location or the path of work. Keep body copy neutral.
-3. Set prose in Inter and technical labels in IBM Plex Mono.
-4. Design both themes together. Start in dark mode and honour a saved choice from the first paint.
+The commercial site helps business owners decide whether to work with Josh. Stacked shows builders how he works. They share the cut wordmark, a direct voice and the same standards for legibility, keyboard access and working examples. Each has its own palette.
 
 ## Naming
 
 - **SoBreach** is the brand. One word, capital S, capital B.
-- Each project has its own plain name. This app is **Stacked**.
-- Show both names only in the logo lockup. In page titles, put the project first: `Stacked · SoBreach`.
+- The commercial site uses **SoBreach** on its own.
+- The interactive guide is **Stacked**. Pair the names in the logo lockup and put the project first in page titles, as in `Stacked · SoBreach`.
 
 ## Logo
+
+Use the wordmark as drawn. Never redraw, re-space or stretch it. Its only motion is the Stacked settle described under [Motion](#motion).
 
 | Use | File |
 | --- | --- |
@@ -37,11 +30,35 @@ Use cool light over dark water, silver edges on slate metal and warm amber where
 - **Size:** show the wordmark at 120px wide or more. Below that, use the `S`. At 131px the cut is exactly one pixel tall.
 - **Clear space:** at least twice the width of the `h` stem on every side.
 - **Lockup:** wordmark, thin vertical rule, project name in semibold Inter. Projects do not get their own logos.
-- **Colour:** the light and dark files are pure black and white. On brand colours, use `wordmark.svg` in Ink on light or Belly on dark. Keep amber out of the logo.
+- **Colour:** use deep ink on the commercial site's ivory paper. In Stacked, use Ink on light or Belly on dark. Keep accent colours out of the logo.
 
-## Colour
+## Commercial site
 
-Keep **Ink** `#050F16` and **Belly** `#EDF3F5` for the brand. **Signal** is now warm amber `#FFAC5D`. Use it sparingly. A thin amber line beside a page heading can carry the light across the page. Keep it away from the words.
+Keep the warm studio look on the homepage and privacy page. Use warm ivory `#F8F5EC`, deep ink `#191914` and vermilion `#FF5426`. The [commercial palette](commercial/style.css) gives Quote Press its distinctive casing. Use Inter for reading and IBM Plex Mono for the printed figures and machine labels.
+
+Keep “Build one tool with me. Build the next without me.” alongside the working Quote Press. Reserve the italic serif for that headline. The handwritten “Try the keys!” tells people the estimator works. Let that be the only flourish.
+
+Preserve the section order and short scroll on phones. Use plain headings and fine rules between the steps. Use Josh’s warm colour portrait upright with an 8px radius and a fine border. Close on deep ink with an ivory heading and a vermilion booking button.
+
+### Offer and voice
+
+Write in Josh’s first person for an owner or operator who can approve the purchase at a business with 5–50 people. Start with a job they recognise. Explain what an error would cost before introducing how AI writes and reviews changes. For example, on a $600 job, a 25% gross margin calls for an $800 quote. Adding 25% to cost gives $750 and cuts profit by $50.
+
+In Quote Press, use the visitor’s numbers to show what a pricing mistake would cost in lost profit. Keep the explanation short enough to read beside the keys. Cover job intake, scheduling and approvals as well as quoting. Keep Quote Press upright with no cord on screens up to 768px.
+
+Keep the [Founding Client offer](GLOSSARY.md) intact. The first tool takes 2–4 weeks. The $4,500 flat rate covers the working tool, the AI build system, automated checks, approval before changes go live and hands-on training. The client owns the code and system. Half is due at the start and half when both the tool and system are delivered. The founding rate covers the first three clients while Josh builds public case studies. The rate then rises to $7,500+. Clients pay their AI and hosting providers directly, typically $50–$150 a month, with no retainer to Josh. The 20-minute fit call is free.
+
+## Stacked design
+
+Use cool light over dark water, silver edges on slate metal and warm amber where attention belongs. Let readers see the shape of a ripple without losing a line of text.
+
+The [Round 5 gallery](.scratch/stacked-waterline/README.md) shows how Stacked applies this identity. The [implementation spec](.scratch/stacked-waterline/spec.md) defines the interaction and visual checks.
+
+Use amber to mark the primary action, the current location or the path of work. Keep body copy neutral. Design both themes together. Start in dark mode and honour a saved choice from the first paint.
+
+### Colour
+
+Stacked uses **Ink** `#050F16`, **Belly** `#EDF3F5` and warm amber **Signal** `#FFAC5D`. Use Signal sparingly. A thin amber line beside a page heading can carry the light across the page. Keep it away from the words.
 
 The [Stacked palette](src/style.css) defines the base surfaces before light and texture. The diagram and command panels use the dark palette in both themes.
 
@@ -62,7 +79,7 @@ The [Stacked palette](src/style.css) defines the base surfaces before light and 
 
 Keep text contrast at 4.5:1 or higher and focus rings at 3:1 or higher against the actual surface. Check the brightest reflection as well as the darkest shadow. Label success and errors in words. Amber indicates selection or action and says nothing about health or completion.
 
-## Light and materials
+### Light and materials
 
 - Carry one field of cool light through the header, background and panels. Draw original artwork. Keep film frames and photographic backdrops out of the interface.
 - Give ripples a clear edge at the displayed size and pixel density. Reduce their contrast and opacity as they recede. Avoid blur, visible pixel blocks and heavy grain.
@@ -70,18 +87,18 @@ Keep text contrast at 4.5:1 or higher and focus rings at 3:1 or higher against t
 - Give the primary action a fine amber edge and a soft light inside it. Use a muted warm surface in dark mode and a pale interior in light mode. Keep secondary controls cool. Focus must remain visible independently of the glow.
 - Use simple line icons for navigation and tools. Keep labels visible. Omit hardware logos, including the Apple mark. Use accurate product names in text.
 
-## Type
+### Type
 
 - Use Inter for headings, prose and compact phone navigation. Use IBM Plex Mono for code, commands, small technical labels and tracked uppercase desktop navigation.
 - In Stacked, use a medium-weight title up to 48px on desktop and about 29px on phones. Use 14–16px for reading and 11–13px for technical labels. Keep interface text at least 11px.
 - Keep commands and long paths readable when they wrap.
 
-## Spacing and shape
+### Spacing and shape
 
 - Use about 10px corners on panels and 6px on controls. Leave 18 to 22px between desktop panels and 24 to 46px inside them. Tighten spacing on phones while keeping controls reachable.
 - Use fine metal edges, restrained shadows and slightly recessed command fields. Preserve the existing alignment when controls change state.
 
-## Stacked architecture
+### Stacked architecture
 
 Label the map **Laptop**, **Phone**, **T3 Connect**, **Desktop**, **Build**, **Debug** and **Review**. Use **Details** for the panel that describes the selected item. Name the iPhone and Mac mini in the descriptions and Setup guide. Keep both hardware names searchable.
 
@@ -91,11 +108,11 @@ Draw the angled laptop, iPhone and Mac mini in dark metal with cool highlights. 
 
 Start with Desktop selected. Let one bright amber reflection follow the selected node, including selection through search and the walkthrough. Return the previous node to cool metal. Keep the reflection, label, route and inspector together through zoom, pan and resize. A static selection remains visible with reduced motion.
 
-## Waterline marker
+### Waterline marker
 
 The current page marker crosses the header rule. It is cut there and the lower part shifts left. The gap is 2px and the shift is 3px, the same ratio as the wordmark's 4 to 6. It never replaces a text label. When the page changes it slides to the new tab, as described under [Motion](#motion).
 
-## Motion
+### Motion
 
 Motion shows what changed and where it went. If it does neither, leave it out.
 

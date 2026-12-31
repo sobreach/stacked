@@ -202,18 +202,13 @@ function QuotePress() {
   }
 
   const displayQuote = estimate ? formatMoney(isBlocked ? estimate.brokenQuote : estimate.quote) : "";
-  const approvedText = estimate ? formatMoney(estimate.quote) : "";
-  const diffText = estimate ? formatMoney(estimate.discrepancy) : "";
-  const costText = estimate ? formatMoney(estimate.cost, true) : "";
-  const profitText = estimate ? formatMoney(estimate.profit, true) : "";
-  const stackedDetail = costText.length + profitText.length > 17;
   const quoteScale = displayQuote ? `${Math.min(1, 9.8 / displayQuote.length)}em` : "1em";
 
   return (
     <>
       <section
         className="machine"
-        aria-label="Try the Quote Press job estimator. Edit values or use Test bad edit to see the release gate block a broken margin change."
+        aria-label="Quote Press job estimator. Change the numbers or test what happens when someone uses markup instead of margin."
       >
         <svg className="cord" viewBox="0 0 530 236" aria-hidden="true">
           <defs>
@@ -228,8 +223,8 @@ function QuotePress() {
         <svg className="note" overflow="visible" viewBox="0 0 166 138" aria-hidden="true">
           <g strokeWidth="2.6">
             <path d="M6 18Q20 14 41 14M28 15Q20 31 15 52M31 31L25 51Q38 24 43 33M47 31Q38 63 60 33M61 30Q49 78 37 71Q26 64 62 49M88 10l-9 34q-3 15 11 1M73 29l26-3M98 52l13-43q-13 33-12 42 24-36 16-12t8 6M124 43q19-6 15-13t-14 7q-8 26 21 6" />
-            <path d="M4 76 1 91q3-12 15-16t-3 9l6 10M10 84l14-30M24 85q14-4 11-10t-11 5q-7 20 15 6M45 74q-8 32 12 2 3-11-1 4-11 40-19 32t27-25M82 75q2-8-8-3t0 11q11 8-7 11M103 55l-9 24M92 90l-.4 1.5" />
-            <path d="M75 113Q74 145 123 151m-12-15 13 15-20 6" strokeWidth="2.2" />
+            <path d="M21 58 9 98m23-25L13 85l13 13M36 89c21-4 18-23 6-12-11 10-7 30 10 15M62 74c-6 24 1 32 16 1-5 25-13 48-23 42-9-7 15-17 26-23M105 77c-4-8-19-2-16 4 2 4 13 6 10 12-3 6-15 8-18 1M125 60l-10 26m-3 10-1 2" />
+            <path d="M84 115q3 31 43 32m-12-13 13 13-17 8" />
           </g>
         </svg>
 
@@ -240,7 +235,7 @@ function QuotePress() {
               <div className="grain" />
               <div role="status" aria-atomic="true">
                 <div className={isBlocked ? "paper-top blocked" : "paper-top"}>
-                  {isBlocked ? "Release blocked" : badEditMatches ? "Check passed" : "Job estimate"}
+                  {problem ? "Check your entry" : isBlocked ? "Quote blocked" : badEditMatches ? "Same price" : "Job estimate"}
                 </div>
                 {problem ? (
                   <div className="error">{problem}</div>
@@ -250,19 +245,13 @@ function QuotePress() {
                       <span style={{ fontSize: quoteScale }}>{displayQuote}</span>
                     </div>
                     {isBlocked ? (
-                      <div className="ticket-detail blocked">
-                        <span>Rule {approvedText}</span>
-                        <span>Off {diffText}</span>
-                      </div>
-                    ) : badEditMatches ? (
-                      <div className="ticket-detail">
-                        <span>Formulas match</span>
-                        <span>No diff</span>
-                      </div>
+                      <p className="ticket-detail mistake">
+                        Margin gives {formatMoney(estimate.quote, true)}. With markup, you lose {formatMoney(estimate.discrepancy, true)} in profit.
+                      </p>
                     ) : (
-                      <div className={stackedDetail ? "ticket-detail stacked" : "ticket-detail"}>
-                        <span>Cost {costText}</span>
-                        <span>Profit {profitText}</span>
+                      <div className="ticket-detail">
+                        <span>Cost {formatMoney(estimate.cost, true)}</span>
+                        <span>Profit {formatMoney(estimate.profit, true)}</span>
                       </div>
                     )}
                   </div>
@@ -396,9 +385,9 @@ function QuotePress() {
             </div>
 
             <div className="gate-bar">
-              <span className={isBlocked ? "gate-state blocked" : "gate-state pass"}>
+              <span className={problem || isBlocked ? "gate-state blocked" : "gate-state pass"} aria-live="polite">
                 <span className="led" aria-hidden="true" />
-                {isBlocked ? "Gate: Blocked" : "Gate: Passing"}
+                {problem ? "Check input" : isBlocked ? "Markup instead of margin" : badEditMatches ? "Prices match" : "Quote ready"}
               </span>
               <button
                 type="button"
@@ -406,7 +395,7 @@ function QuotePress() {
                 disabled={Boolean(problem)}
                 onClick={() => setBadEdit(prev => !prev)}
               >
-                <span>{badEdit ? "Fix & pass" : "Test bad edit"}</span>
+                <span>{badEdit ? "Use margin" : "Test bad math"}</span>
               </button>
             </div>
           </div>
@@ -450,14 +439,14 @@ function QuotePress() {
                     </div>
                   </dl>
                   <small>
-                    Internal estimate in USD, before tax. Price equals cost divided by one minus the target gross margin, rounded up to the next cent if needed.
+                    Sample estimate in USD before tax, calculated on target gross margin.
                   </small>
                 </div>
                 <div className="slip-actions">
-                  <button ref={dismissRef} className="dismiss" type="button" onClick={closeSlip}>
+                  <button ref={dismissRef} className="button small" type="button" onClick={closeSlip}>
                     Back to edit
                   </button>
-                  <button ref={printRef} className="button small" type="button" onClick={() => window.print()}>
+                  <button ref={printRef} className="button" type="button" onClick={() => window.print()}>
                     Print / Save PDF
                   </button>
                 </div>
@@ -499,16 +488,10 @@ export function Home({ event }: Booking) {
                 <use href="#sb-x" x="512" />
                 <use href="#sb-t" x="567" />
               </svg>
-              <i>
-                without me.
-                <svg className="swoop" aria-hidden="true" viewBox="0 0 465 30">
-                  <path fill="currentColor" d="M1 23Q116 0 282 3C354 3 416 8 463 16Q471 18 457 18C304 6 135 11 10 27Q-4 29 1 23Z" />
-                  <path fill="currentColor" d="M61 18Q194 -1 353 6Q228 6 61 18Z" />
-                </svg>
-              </i>
+              <i>without me.</i>
             </h1>
             <p className="lede">
-              In 2–4 weeks, we’ll ship your first internal tool together. I’ll set up your own AI build system and teach your team to use it. You keep it all.
+              Pick one thing your team wishes it had a real tool for — quoting, job intake, scheduling, or approvals. In 2–4 weeks, we’ll build it together, set up your own AI build system, and teach your team to run it.
             </p>
             <div className="cta">
               <CallButton event={event} compactMobile />
@@ -527,118 +510,100 @@ export function Home({ event }: Booking) {
       <section className="work section" id="how">
         <div className="wrap split">
           <div>
-            <h2>
-              Start with a job
-              <br />
-              you do <i>on repeat.</i>
-            </h2>
+            <h2>Where does work get held up?</h2>
             <p className="prose">
-              Maybe every quote still needs your eyes on it. Quote Press handles the math—and stops a broken change at the gate. Your version could know which jobs need your sign-off and route just those to you.
+              Maybe the office takes job requests by email, the crew works from a whiteboard, and you’re the only one who knows when a purchase needs approval. We’ll pick one place to start.
             </p>
           </div>
           <div className="steps">
             <div className="step">
-              <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 13V4h9m8 0h9v9M3 20v9h9m8 0h9v-9" />
-                <path d="m10 16 4 4 9-10" />
-              </svg>
-              <h3>Pick one workflow.</h3>
+              <h3>Walk me through a recent job</h3>
               <p>
-                Walk me through a real job, from the first request to the handoff. We’ll pick one focused tool to build together—like a quoting tool, an intake tracker, a crew dashboard, or an internal approval workflow.
+                Show me what came in, who needed it next, and what they had to chase down before they could start.
               </p>
             </div>
             <div className="step">
-              <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="m2 10 14-7 14 7-14 7zM2 16l14 7 14-7M2 22l14 7 14-7" />
-              </svg>
-              <h3>Put your rules into the build.</h3>
+              <h3>We build in your rules</h3>
               <p>
-                I’ll set up separate AI models to write and review changes. We’ll turn your business rules into automatic checks and release gates. If the quote math fails a check, the release stops.
+                If a crew needs a site address before dispatch, we’ll make the job board flag missing addresses. We’ll test that rule every time the tool changes.
               </p>
             </div>
             <div className="step">
-              <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M28 12a12 12 0 0 0-21-4L3 13m0-9v9h9m-8 7a12 12 0 0 0 21 4l4-5m0 9v-9h-9" />
-              </svg>
-              <h3>Take the controls.</h3>
+              <h3>Your team makes a change</h3>
               <p>
-                We’ll ship the first tool in 2–4 weeks. Then you’ll practice making a change, checking the results and approving a release with me beside you. The code and the whole build system are yours.
+                Say you want a contact number on every job, too. I’ll walk your team through adding that rule, testing it on past jobs, and approving the update.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="wrap section second" id="second">
-        <h2>
-          What happens when you need a <i>second tool?</i>
-        </h2>
-        <dl className="ways">
+      <section className="wrap section split second" id="second">
+        <div>
+          <h2>What would you build next?</h2>
+          <p className="prose">
+            You’ve got the build system, the checks, and the know-how to build it yourselves.
+          </p>
+        </div>
+        <dl className="examples">
           <div>
-            <dt>You hired a dev shop</dt>
-            <dd>You ask for another quote, then wait for another project.</dd>
+            <dt>Quote follow-ups</dt>
+            <dd>See which quotes have gone a week without a reply.</dd>
           </div>
           <div>
-            <dt>You vibe-coded the first one</dt>
-            <dd>You start over, and hope nobody leans too hard on the last one.</dd>
+            <dt>Daily crew and job board</dt>
+            <dd>Show each crew where to go and what to bring.</dd>
           </div>
-          <div className="us">
-            <dt>You own the shop</dt>
-            <dd>You run it through the same steps and the same gate, and ship it.</dd>
+          <div>
+            <dt>Purchase approvals</dt>
+            <dd>Flag orders above your spending limit for approval.</dd>
           </div>
         </dl>
       </section>
 
       <section className="wrap section split pricing" id="pricing">
         <div>
-          <h2>
-            <span className="price">
-              $4,500 <i>flat.</i>
-            </span>
-          </h2>
-          <p className="price-note">Founding client rate. $7,500+ after that.</p>
+          <h2 className="price">$4,500 <span>flat</span></h2>
           <CallButton event={event} />
+          <div className="price-note">
+            <p>Founding rate for my first 3 clients while I build public case studies. $7,500+ after that.</p>
+            <p>You don’t need a developer to run it. After training, you or your operations manager can make and approve changes.</p>
+            <p>You pay for AI and hosting directly, typically $50–$150 a month. There’s no ongoing retainer to me.</p>
+          </div>
         </div>
         <div className="prose">
-          <h3>What’s included?</h3>
+          <h3>What you get</h3>
           <p>
-            Your repeatable AI build system, automated checks, release gates, one working internal tool, and hands-on training. Pay 50% to start and 50% when both the system and the first tool ship.
+            One working internal tool, your own AI build system, automatic checks, and hands-on training. You own the code and decide when changes go live.
           </p>
-          <h3>Is this for you?</h3>
+          <h3>When you pay</h3>
           <p>
-            If you own or run a business of 5–50 people, have buying authority, and want your team to own the software instead of renting a dev shop, we should talk.
+            Half to start and half when I’ve delivered both the tool and the build system.
           </p>
-          <h3>Where I draw the line</h3>
+          <h3>Is this a fit?</h3>
           <p>
-            I don’t take on public multi-tenant SaaS products, full ERP replacements, or projects in regulated industries.
+            You own or run a business with 5–50 people and can sign off on the project. I don’t build public apps shared by multiple businesses, replace entire ERP systems, or work in regulated industries.
           </p>
         </div>
       </section>
 
       <section className="wrap section split about" id="josh">
-        <figure className="portrait">
-          <img src={portrait} width="384" height="384" alt="Josh Auman" />
-          <figcaption>
-            <span>Josh Auman</span>
-            <Wordmark width={90} />
-          </figcaption>
-        </figure>
+        <img className="portrait" src={portrait} width="384" height="384" alt="Josh Auman" />
         <div>
-          <h2>
-            I’m Josh.
-            <br />
-            <i>I run operations.</i>
-          </h2>
+          <h2>I’m Josh Auman.</h2>
           <div className="prose">
             <p>
-              I’m a GM who builds software without writing code by hand. When I change a rule, I want to know which quotes it affects before anyone sends one.
+              I’m a general manager, not a programmer. I build internal tools for the people who run day-to-day operations.
             </p>
             <p>
-              That’s why I built Stacked. It’s the open engineering blueprint for the same system I’ll install for you. You can read how the models check each other’s work and what has to pass before you ship.
+              I use one AI model to write changes, a second to review them, and automated checks to catch mistakes before anyone sees them.
+            </p>
+            <p>
+              I documented the whole system publicly in Stacked so you can see how it works before we ever talk.
             </p>
           </div>
           <a className="link" href="https://sobreach.github.io/stacked/">
-            Read the open Stacked blueprint
+            See my setup in Stacked
             <ArrowIcon />
           </a>
         </div>
@@ -646,13 +611,13 @@ export function Home({ event }: Booking) {
 
       <section className="close">
         <div className="wrap">
-          <h2>
-            What still lands <i>on your desk?</i>
-          </h2>
+          <h2>What tool should your team build first?</h2>
           <div className="close-cta">
             <CallButton event={event} />
             <p>
-              Bring one job you’d like to hand off. Scheduling on Cal.com · <a href="/privacy/">Privacy</a>
+              Bring one real bottleneck. 20 minutes, zero pitch.
+              <br />
+              Scheduling on Cal.com · <a href="/privacy/">Privacy</a>
             </p>
           </div>
         </div>
@@ -665,19 +630,17 @@ export function Privacy() {
   return (
     <main className="notice wrap">
       <p className="eyebrow">SoBreach · Pre-LLC Notice</p>
-      <h1>
-        Privacy <i>&amp; records.</i>
-      </h1>
+      <h1>Privacy &amp; records</h1>
       <p className="lede">
         I’m Josh Auman. I operate SoBreach independently as an individual. The LLC will be formed and verified before either party signs. Email <Email /> to ask a question or request access, correction, or deletion.
       </p>
       <h2>Visiting this site</h2>
       <p>
-        Cloudflare Pages processes connection details such as your IP address, browser, and requested page to deliver and protect this site. Quote Press runs strictly in this browser—your numbers aren’t sent to me or saved by this page. I use no tracking scripts or intake forms here.
+        Cloudflare Pages processes connection details such as your IP address, browser, and requested page to deliver and protect this site. Quote Press runs strictly in this browser. Your numbers aren’t sent to me or saved by this page. I use no tracking scripts or intake forms here.
       </p>
       <h2>Scheduling a call</h2>
       <p>
-        When you follow a booking link, you leave this site. Cal.com receives your name, business email, company and approximate team size, what you’d like to build first, any optional notes about what your team uses today or additional guests, along with your time zone and appointment time. Leave out credentials, code, customer records, and sensitive information.
+        When you follow a booking link, you leave this site. Cal.com asks for your name, business email, company, approximate team size, and what you’d like to build first. You can also describe what your team uses today and add guests. Cal.com receives those details along with your time zone and appointment time. Leave out credentials, code, customer records, and sensitive information.
       </p>
       <p>
         Cal.com uses those details to schedule, confirm, reschedule, or cancel your call. My connected Google Calendar checks for conflicts and stores event details, including the time, attendees, and meeting link. Cal Video handles the audio and video when you join. See{" "}

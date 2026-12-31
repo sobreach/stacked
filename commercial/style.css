@@ -211,12 +211,9 @@ h1 .type {
   height: auto;
   margin-left: 0.025em;
 }
-h1 i,
-h2 i {
+h1 i {
   font-family: var(--serif);
   font-weight: 400;
-}
-h1 i {
   display: block;
   width: fit-content;
   position: relative;
@@ -228,15 +225,8 @@ h1 i {
 h1 i:first-of-type {
   margin-bottom: 0.105em;
 }
-.swoop {
-  position: absolute;
-  bottom: -0.15em;
-  right: -0.09em;
-  width: 100%;
-  color: var(--red);
-  overflow: visible;
-}
 .lede {
+  text-wrap: pretty;
   margin-top: clamp(30px, 2.8vw, 44px);
   font-size: clamp(18px, 1.52vw, 23px);
   line-height: 1.4;
@@ -297,9 +287,6 @@ h1 i:first-of-type {
   transform: rotate(-16deg);
   width: 38%;
   pointer-events: none;
-}
-.note svg {
-  width: 100%;
 }
 .note path {
   stroke-linecap: round;
@@ -408,7 +395,7 @@ h1 i:first-of-type {
   justify-content: center;
   gap: 0.7em;
   align-items: center;
-  font-size: 0.28em;
+  font-size: max(11px, 0.28em);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -446,29 +433,37 @@ h1 i:first-of-type {
 }
 .ticket-detail {
   border-top: 1px dashed #6b6559;
-  font-size: 0.29em;
+  font-size: max(11px, 0.3em);
   font-weight: 600;
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
   line-height: 1.3;
   padding-top: 0.65em;
   letter-spacing: -0.04em;
 }
-.ticket-detail.stacked {
-  flex-direction: column;
+.ticket-detail span {
+  text-wrap: balance;
+  text-align: left;
 }
-.ticket-detail.blocked {
+.ticket-detail.mistake {
+  display: block;
   border-top-color: #a81d0080;
+  padding-top: 0.45em;
+  font: 600 max(12px, 0.33em)/1.28 var(--sans);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-.ticket-detail.blocked span:last-child {
-  color: var(--red-ink);
+.ticket.is-blocked .total {
+  height: 1.24em;
 }
 .error {
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.34em;
+  font-size: max(11px, 0.34em);
   line-height: 1.25;
   height: 5.5em;
   color: var(--red-ink);
@@ -676,12 +671,12 @@ h1 i:first-of-type {
   gap: 0.16em;
 }
 .gate-state {
-  gap: 0.16em;
+  gap: 0.55em;
   padding-left: 0.28em;
-  font: 500 0.31em/1.1 var(--mono);
-  letter-spacing: 0.02em;
+  font: 500 max(11px, 0.31em)/1.25 var(--mono);
   text-transform: uppercase;
-  white-space: nowrap;
+  text-wrap: balance;
+  max-width: 17ch;
 }
 .gate-state.pass {
   color: #9be8c1;
@@ -704,13 +699,13 @@ h1 i:first-of-type {
   box-shadow: 0 0 0.5em #ff5426cc;
 }
 .key.gate-btn {
-  width: 3.55em;
-  height: 0.94em;
+  width: max(3.55em, 116px);
+  height: max(0.94em, 36px);
   padding: 0 0.24em;
   white-space: nowrap;
 }
 .key.gate-btn span {
-  font-size: 0.33em;
+  font-size: max(12px, 0.33em);
 }
 
 @media (hover: hover) {
@@ -722,22 +717,9 @@ h1 i:first-of-type {
     filter: brightness(1.045);
   }
 }
-@keyframes load {
-  from {
-    clip-path: inset(99% 0 0);
-    transform: translateY(0.18em);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-.loading {
-  animation: load 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
-}
-
 /* SECTIONS */
 .section {
-  padding: clamp(72px, 8vw, 124px) 0;
+  padding: clamp(68px, 7vw, 108px) 0;
 }
 .split {
   display: grid;
@@ -751,10 +733,6 @@ h2 {
   letter-spacing: -0.063em;
   text-wrap: balance;
 }
-h2 i {
-  font-size: 1.09em;
-  line-height: 0.98;
-}
 h3 {
   font-size: clamp(23px, 1.9vw, 31px);
   line-height: 1.18;
@@ -763,6 +741,7 @@ h3 {
 .prose {
   font-size: clamp(18px, 1.44vw, 22px);
   max-width: 46ch;
+  text-wrap: pretty;
   line-height: 1.48;
   letter-spacing: -0.022em;
 }
@@ -778,9 +757,6 @@ h3 {
 .work :focus-visible {
   outline-color: #fffef9;
 }
-.work h2 i {
-  color: #ff7346;
-}
 .work .prose {
   margin-top: 1.6em;
   max-width: 36ch;
@@ -791,21 +767,12 @@ h3 {
   gap: 30px;
 }
 .step {
-  position: relative;
-  padding: 0 0 29px 52px;
+  padding-bottom: 29px;
   border-bottom: 1px solid #ffffff36;
 }
 .step:last-child {
   border-bottom: none;
   padding-bottom: 0;
-}
-.step svg {
-  width: 31px;
-  height: 31px;
-  position: absolute;
-  left: 0;
-  top: 0;
-  color: #ff7346;
 }
 .step p {
   font-size: clamp(17px, 1.3vw, 20px);
@@ -814,79 +781,54 @@ h3 {
   max-width: 45ch;
 }
 
-/* SECOND-TOOL COMPARISON (OPUS ADDITION IN ASTRA EDITORIAL SYSTEM) */
-.second {
-  border-bottom: 1px solid var(--line);
-}
-.second h2 {
-  max-width: 17ch;
-}
-.ways {
-  margin-top: clamp(36px, 4vw, 56px);
-}
-.ways > div {
-  display: grid;
-  grid-template-columns: minmax(220px, 34%) 1fr;
-  gap: 12px 6%;
-  align-items: baseline;
-  padding: clamp(22px, 2.4vw, 30px) 0;
-  border-top: 1px solid var(--line);
-}
-.ways dt {
-  font-size: clamp(18px, 1.45vw, 22px);
-  font-weight: 600;
-  color: var(--muted);
-  letter-spacing: -0.025em;
-}
-.ways dd {
-  font-size: clamp(19px, 1.6vw, 24px);
-  line-height: 1.34;
-  letter-spacing: -0.028em;
-  color: var(--ink);
-}
-.ways .us {
-  background: #21211c;
-  color: var(--paper);
-  border-top: 0;
-  border-radius: 14px;
-  padding: clamp(26px, 3vw, 38px) clamp(24px, 3vw, 40px);
-  margin-top: 8px;
-}
-.ways .us dt {
-  color: #ff7346;
-  font-weight: 700;
-}
-.ways .us dd {
-  color: var(--paper);
-  font-weight: 600;
-  font-size: clamp(21px, 1.9vw, 28px);
-  line-height: 1.24;
-  letter-spacing: -0.032em;
-}
-
-/* PRICING */
+.second,
 .pricing {
   border-bottom: 1px solid var(--line);
 }
+.second {
+  align-items: center;
+  padding-block: clamp(44px, 4vw, 64px);
+}
+.second .prose {
+  margin-top: 1.2em;
+  max-width: 37ch;
+}
+.examples div + div {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.examples dt {
+  font-size: clamp(20px, 1.65vw, 25px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.examples dd {
+  margin-top: 3px;
+  color: var(--muted);
+}
 .price {
-  display: block;
-  font-size: clamp(80px, 8vw, 128px);
+  font-size: clamp(66px, 8vw, 116px);
   line-height: 1.03;
   letter-spacing: -0.075em;
-  font-weight: 700;
 }
-.price i {
-  font-family: var(--serif);
-  font-weight: 400;
+.price span {
+  font-size: 0.68em;
   letter-spacing: -0.055em;
-  font-size: 0.65em;
+}
+.pricing .button {
+  margin-top: 24px;
 }
 .price-note {
-  font-size: 20px;
-  margin: 10px 0 28px;
+  max-width: 44ch;
+  margin-top: 26px;
+  font-size: clamp(17px, 1.27vw, 20px);
+}
+.price-note p + p {
+  margin-top: 0.9em;
 }
 .pricing .prose {
-  margin-top: 14px;
+  margin-top: 8px;
 }
 .pricing .prose p {
   margin: 0.5em 0 1.5em;
@@ -897,31 +839,11 @@ h3 {
 
 /* FOUNDER */
 .portrait {
-  width: min(80%, 395px);
-  margin: 0 auto;
-  position: relative;
-  transform: rotate(-4deg);
-  padding: 12px;
-  background: #fffef9;
-  box-shadow: 1px 1px 3px #2917082e, 2px 12px 28px #41270321;
-}
-.portrait img {
   display: block;
-  width: 100%;
+  width: min(90%, 384px);
   height: auto;
-  filter: grayscale(100%) contrast(1.07);
-  mix-blend-mode: multiply;
-}
-.portrait figcaption {
-  font: italic 23px/1.2 var(--serif);
-  padding: 16px 7px 6px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.portrait svg {
-  width: 90px;
-  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--line);
 }
 .about {
   align-items: center;
@@ -942,14 +864,18 @@ h3 {
   transform: translate(2px, -2px);
 }
 
-/* CLOSING VERMILION BAND */
+/* CLOSING CALL */
 .close {
-  background: var(--red);
-  color: var(--ink);
-  padding: clamp(62px, 7vw, 120px) 0;
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(56px, 6vw, 96px) 0;
 }
 .close :focus-visible {
-  outline-color: var(--ink);
+  outline-color: var(--paper);
+}
+.close .button {
+  color: var(--ink);
+  background: var(--red);
 }
 .close .wrap {
   display: flex;
@@ -958,15 +884,16 @@ h3 {
   gap: 34px;
 }
 .close h2 {
-  max-width: 15ch;
+  max-width: 17ch;
 }
 .close .button:hover {
   background: var(--paper);
   color: var(--ink);
 }
 .close-cta p {
-  margin-top: 14px;
-  font-size: 15px;
+  text-wrap: balance;
+  margin-top: 16px;
+  font-size: 17px;
 }
 .close-cta a:not(.button) {
   text-decoration: underline;
@@ -1013,11 +940,6 @@ h3 {
   font-size: clamp(44px, 5.4vw, 76px);
   line-height: 0.98;
   letter-spacing: -0.055em;
-}
-.notice h1 i {
-  display: inline;
-  margin: 0;
-  font-size: 1.06em;
 }
 .notice .lede {
   max-width: 52ch;
@@ -1104,19 +1026,11 @@ body:has(.modal-backdrop) {
 .slip-actions {
   padding: 18px;
 }
-.slip-actions button {
+.slip-actions .button {
+  height: 46px;
+  padding-inline: 18px;
   font-size: 16px;
 }
-.dismiss {
-  background: transparent;
-  min-height: 46px;
-  padding-inline: 10px;
-  font-weight: 600;
-}
-.dismiss:hover {
-  text-decoration: underline;
-}
-
 .sr {
   position: absolute;
   width: 1px;
@@ -1171,8 +1085,7 @@ body:has(.modal-backdrop) {
     width: max(1.14em, 42px);
   }
   .key.gate-btn {
-    width: auto;
-    min-width: max(3.55em, 126px);
+    width: max(3.55em, 126px);
     height: max(0.94em, 40px);
   }
   .line label {
@@ -1210,8 +1123,11 @@ body:has(.modal-backdrop) {
   .readout {
     width: 2.9em;
   }
+  .ticket {
+    padding-inline: 0.34em;
+  }
   .ticket-detail {
-    font-size: 0.31em;
+    font-size: max(11px, 0.31em);
   }
   h1 {
     font-size: 7.1vw;
@@ -1235,9 +1151,6 @@ body:has(.modal-backdrop) {
   .split {
     gap: 5%;
   }
-  .step {
-    padding-left: 41px;
-  }
   .note {
     left: -15%;
     top: -1%;
@@ -1248,7 +1161,7 @@ body:has(.modal-backdrop) {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 768px) {
   :root {
     --space: 6.1vw;
   }
@@ -1309,24 +1222,26 @@ body:has(.modal-backdrop) {
     font-size: 16px;
   }
   .stage {
+    grid-template-columns: minmax(0, 1fr);
     padding: 0;
     margin-top: 48px;
   }
   .machine {
     width: min(82vw, 416px);
     font-size: min(8.2vw, 41.6px);
-    transform: rotate(2.5deg);
+    transform: none;
   }
   .note {
     width: 24%;
     left: -6%;
-    top: -3.5%;
-    transform: rotate(-15deg);
+    top: -5%;
+    transform: rotate(-12deg);
+  }
+  .note path {
+    stroke-width: 3.4;
   }
   .cord {
-    width: 91%;
-    left: 80%;
-    top: 2%;
+    display: none;
   }
   .key,
   .readout {
@@ -1337,7 +1252,7 @@ body:has(.modal-backdrop) {
   }
   .key.gate-btn {
     height: 44px;
-    min-width: 118px;
+    width: 118px;
     padding-inline: 12px;
   }
   .key.gate-btn span {
@@ -1375,13 +1290,13 @@ body:has(.modal-backdrop) {
   }
   .model,
   .paper-top {
-    font-size: 0.31em;
+    font-size: max(11px, 0.31em);
   }
   .ticket-detail {
-    font-size: 0.32em;
+    font-size: max(11px, 0.32em);
   }
   .section {
-    padding: 64px 0;
+    padding: 52px 0;
   }
   h2 {
     font-size: clamp(41px, 10.6vw, 62px);
@@ -1402,33 +1317,18 @@ body:has(.modal-backdrop) {
   .step {
     padding-bottom: 24px;
   }
-  .step svg {
-    width: 26px;
-    height: 26px;
+  .second {
+    padding-block: 38px;
   }
-  .ways > div {
-    grid-template-columns: 1fr;
-    gap: 6px;
-    padding: 20px 0;
-  }
-  .ways .us {
-    padding: 22px 20px;
-  }
-  .price-note {
-    font-size: 18px;
-    margin: 8px 0 22px;
+  .examples {
+    margin-top: 28px;
   }
   .price {
-    font-size: min(21vw, 98px);
+    font-size: min(19vw, 98px);
   }
   .portrait {
-    max-width: 310px;
-    margin-bottom: 52px;
-    padding: 9px;
-  }
-  .portrait figcaption {
-    padding-top: 12px;
-    font-size: 20px;
+    max-width: 280px;
+    margin-bottom: 32px;
   }
   .close .wrap,
   .foot {
@@ -1452,7 +1352,7 @@ body:has(.modal-backdrop) {
 
 @media (max-width: 370px) {
   .header .logo {
-    width: 118px;
+    width: 120px;
   }
   .cta {
     gap: 12px;
@@ -1463,8 +1363,8 @@ body:has(.modal-backdrop) {
   .slip-actions {
     padding: 13px 11px;
   }
-  .slip-actions .button.small {
-    padding-inline: 11px;
+  .slip-actions .button {
+    padding-inline: 9px;
     font-size: 14px;
   }
   .cta .button {
@@ -1475,7 +1375,6 @@ body:has(.modal-backdrop) {
   .machine {
     width: 87vw;
     font-size: 8.7vw;
-    transform: rotate(1.5deg);
   }
   .line label {
     padding-left: 0;
@@ -1494,14 +1393,14 @@ body:has(.modal-backdrop) {
     padding-inline: 0.32em;
   }
   .note {
-    left: -4%;
-    top: -5%;
+    left: -3%;
+    width: 21%;
   }
   .gate-state {
-    font-size: 10.5px;
+    font-size: 11px;
   }
   .key.gate-btn {
-    min-width: 102px;
+    width: 102px;
     padding-inline: 8px;
   }
   .key.gate-btn span {
