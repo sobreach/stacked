@@ -51,26 +51,30 @@ export function Library({ open }: { open: (item: Skill) => void }) {
           />
         </label>
       </div>
-      <Flow className="catalog">
-        {matches.map((skill) => (
-          <button key={skill[0]} className="panel skill" onClick={() => open(skill)}>
-            <h4>
-              <Terminal />
-              {skillGroups[skill[1]]}
-              <ArrowUpRight />
-            </h4>
-            <h3>{skill[0]}</h3>
-            <p>{skill[2]}</p>
-          </button>
-        ))}
-      </Flow>
+      <section aria-label="Skills catalog">
+        <Flow className="catalog">
+          {matches.map((skill) => (
+            <button key={skill[0]} className="panel skill" onClick={() => open(skill)}>
+              <h4>
+                <Terminal />
+                {skillGroups[skill[1]]}
+                <ArrowUpRight />
+              </h4>
+              <h3>{skill[0]}</h3>
+              <p>{skill[2]}</p>
+            </button>
+          ))}
+        </Flow>
+      </section>
       {!matches.length && <p className="enter">No matching skills. Try a different search or group.</p>}
     </>
   );
 }
 
+const stepKey = (phaseIndex: number, stepIndex: number) => `${phaseIndex}-${stepIndex}`;
+
 const validStepKeys = new Set(
-  phases.flatMap((p, phaseIndex) => p.steps.map((_, stepIndex) => `${phaseIndex}-${stepIndex}`)),
+  phases.flatMap((p, phaseIndex) => p.steps.map((_, stepIndex) => stepKey(phaseIndex, stepIndex))),
 );
 
 export function Setup({
@@ -111,7 +115,7 @@ export function Setup({
         </div>
         {phases.map(({ title, steps }, i) => (
           <button key={title} aria-pressed={phase === i} onClick={() => choose(i)}>
-            <span>{steps.every((_, j) => done.includes(i + "-" + j)) ? <Check /> : "0" + (i + 1)}</span>
+            <span>{steps.every((_, j) => done.includes(stepKey(i, j))) ? <Check /> : "0" + (i + 1)}</span>
             {title}
             <ChevronRight />
           </button>
@@ -122,7 +126,7 @@ export function Setup({
           <h4>Phase 0{phase + 1}</h4>
           <h2>{current.title}</h2>
           {current.steps.map(([label, body, code, toolContext], i) => {
-            const key = phase + "-" + i;
+            const key = stepKey(phase, i);
             return (
               <div key={key} className="task">
                 <label>

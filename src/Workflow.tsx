@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { ArchitectureIcon, Terminal, Branch, ShieldCheck, GitPullRequest } from "./Icons";
-import { layers, skills } from "./blueprint";
+import { layers, skills, type WorkflowToolName } from "./blueprint";
 import { FocusHeading, Snippet, Steady } from "./Common";
 import { WorktreePorts } from "./WorktreePorts";
 import { PushTester } from "./PushTester";
@@ -11,7 +11,7 @@ const tools = [
   { name: "Worktree ports", icon: Branch, view: WorktreePorts, context: "worktree" },
   { name: "Guard tester", icon: ShieldCheck, view: PushTester, context: "review" },
   { name: "Review feedback", icon: GitPullRequest, view: Pushback, context: "review" },
-] as const;
+] as const satisfies readonly { name: WorkflowToolName; icon: typeof Branch; view: typeof WorktreePorts; context: "worktree" | "review" }[];
 type Tool = (typeof tools)[number];
 export type OpenTool = (tool: Tool["name"]) => void;
 export type WorkflowView = "Commands" | Tool["name"];
@@ -124,9 +124,9 @@ function Commands({ open }: { open: OpenTool }) {
           </button>
         </div>
         <p className="thread-note">
-          Built into T3 Code threads: use <code>/side</code> (or <code>/btw</code>) for side chats
-          without polluting the build thread, and <code>/fork</code> to branch cleanly from a shared
-          spec.
+          Inside T3 Code threads, I use <code>/side</code> (or <code>/btw</code>) for quick side
+          chats without polluting the build thread, and <code>/fork</code> to branch cleanly from a
+          shared spec.
         </p>
       </div>
       <div className="panel pyramid">

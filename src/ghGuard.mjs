@@ -1,3 +1,9 @@
+export const GH_WRAPPER_MESSAGES = {
+  merge: "BLOCKED: never merge PRs. Stop at the human merge gate.",
+  "opaque-graphql":
+    "BLOCKED: opaque GraphQL payloads cannot be checked against the merge gate. Pass inline -f query=...",
+};
+
 /** @type {Record<string, Set<string>>} */
 const READ_ACTIONS = {
   auth: new Set(["status"]),

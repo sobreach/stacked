@@ -17,7 +17,7 @@ Open the root URL, choose Architecture or the SoBreach Stacked logo, or choose a
 
 Preconditions: The doctor passed and Desktop is selected.
 
-- **Map.** Choose Review. Expect sol loop and a three-round limit. Choose Next node for Laptop and Previous node for Review.
+- **Map.** Choose Review. Expect sol loop and a 3–5 round limit. Choose Next node for Laptop and Previous node for Review.
 - **Viewport.** Choose Zoom in for 125%, Zoom out for 100%, then Zoom in and Fit diagram for 100%. Choose Full screen and check for Exit full screen. Press Escape and expect Full screen again.
 - **Tour.** Choose Play walkthrough. Observe Laptop and then Phone at Step 2 of 7. Choose Pause walkthrough. Confirm the same step after one 7.5-second interval. Choose Next node for T3 Connect. Resume, choose Review, then Finish walkthrough. Expect Details.
 - **Film.** Choose Watch the film. Expect Below the waterline to play with sound and its own captions. Press Escape. Expect the window to close and the sound to stop.

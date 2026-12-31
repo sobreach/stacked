@@ -98,11 +98,11 @@ export const nodes = {
     icon: Hub,
     phase: 0,
     summary:
-      "When I close my laptop, my Mac mini keeps running Claude Code, Codex and Antigravity / Gemini in T3 Code—with Mac CoW worktrees, auto-cleanup, Background compaction and Zen defaults.",
+      "When I close my laptop, my Mac mini keeps running Claude Code, Codex and Antigravity / Gemini in T3 Code. Fast copy-on-write worktrees, auto-cleanup, Background compaction and Zen defaults keep it quiet.",
     specs: [
       ["Environment", "Mac-Mini-Hub"],
       ["Worktrees", "Mac CoW"],
-      ["Interface", "Zen mode"],
+      ["Power mode", "Always on"],
     ],
     action: "Start service",
     snippet: "t3 up",
@@ -187,7 +187,7 @@ export const phases = [
       ],
       [
         "Tune T3 interface & worktree hygiene",
-        "Use Zen tool-call mode (final answers, approvals, questions and errors only), “Open threads at your last message”, “Show finished paragraphs”, compact 2-line title-first sidebar rows, “Keep threads with a PR”, a lightweight Low model for thread titles and source control, “Suggest next prompt” off and Broadcast mode when screen-sharing. Turn on automatic worktree cleanup (preserving uncommitted changes), Fast worktree checkout (Mac CoW cloning) and Background compaction.",
+        "Set tool-call mode to Zen so only final answers, approvals, questions and errors appear. Turn on “Open threads at your last message”, “Show finished paragraphs”, compact 2-line title-first sidebar rows and “Keep threads with a PR”. Assign a lightweight Low model for thread titles and source control, turn off “Suggest next prompt”, use Broadcast mode when screen-sharing, and enable auto-cleanup (preserving uncommitted work), Fast worktree checkout (Mac CoW) and Background compaction.",
       ],
     ],
   },
@@ -365,7 +365,7 @@ export const skills = [
 ] as const;
 
 export const workflowToolNames = ["Worktree ports", "Guard tester", "Review feedback"] as const;
-type WorkflowToolName = (typeof workflowToolNames)[number];
+export type WorkflowToolName = (typeof workflowToolNames)[number];
 type SearchId = Page | NodeId | (typeof skills)[number][0] | WorkflowToolName;
 
 const searchAliases: Partial<Record<SearchId, string>> = {

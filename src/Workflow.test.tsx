@@ -140,21 +140,34 @@ it("passes quoted push text in commit messages and blocks quoted protected targe
   expect(screen.getByText("Outside this ruleset")).toBeTruthy();
 });
 
-it("reads explicit destinations, catches GraphQL merges, and clears verdicts on empty input", () => {
+it("reads explicit destinations, distinguishes hook vs wrapper merge scope, and clears verdicts on blank or unrecognized input", () => {
   visit("Guard tester");
   edit("Command", "git push upstream main:feature");
   expect(screen.getByText("Block · exit 2")).toBeTruthy();
   expect(screen.getByText("Outside this ruleset")).toBeTruthy();
   edit("Command", "git push upstream HEAD:refs/heads/main");
   expect(screen.getByText("Direct push blocked")).toBeTruthy();
+  edit("Command", "git push origin +main");
+  expect(screen.getByText("Force push blocked")).toBeTruthy();
+  edit("Command", "git push origin :main");
+  expect(screen.getByText("Deletion blocked")).toBeTruthy();
   edit("Command", "git push origin --delete main");
   expect(screen.getByText("Block · exit 2")).toBeTruthy();
   expect(screen.getByText("Deletion blocked")).toBeTruthy();
+  edit("Command", "gh pr merge 12");
+  const guardRegion = screen.getByRole("region", { name: "Local command guard" });
+  expect(within(guardRegion).getByText("Block · exit 2")).toBeTruthy();
+  expect(within(guardRegion).getByText(/Command guard \(Claude Code\)/)).toBeTruthy();
   edit("Command", "pnpm gh api graphql -f query='mutation { mergePullRequest(input:{}) { clientMutationId } }'");
-  expect(screen.getByText("Block · exit 2")).toBeTruthy();
-  for (const text of ["", "   "]) {
+  expect(within(guardRegion).getByText("Block · exit 2")).toBeTruthy();
+  expect(within(guardRegion).getByText(/all agents/)).toBeTruthy();
+  for (const [text, heading] of [
+    ["hello world", "Can’t check this command"],
+    ["", "Enter a command to test"],
+    ["   ", "Enter a command to test"],
+  ] as const) {
     edit("Command", text);
-    expect(screen.getByText("Enter a command to test")).toBeTruthy();
+    expect(screen.getByText(heading)).toBeTruthy();
     expect(screen.queryByText(/exit [02]|blocked|Outside this ruleset/)).toBeNull();
   }
 });

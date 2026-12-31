@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { evaluateCommand } from "../../src/commandGuard.mjs";
+import { GH_WRAPPER_MESSAGES } from "../../src/ghGuard.mjs";
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 const command = input?.tool_input?.command ?? "";
@@ -10,22 +11,20 @@ const maybeGh = /\bgh\b/.test(command);
 if (!maybeGitPush && !maybeGh) process.exit(0);
 
 const messages = {
+  ...GH_WRAPPER_MESSAGES,
   push: "BLOCKED: never push directly to main or force-push. Push your feature branch and open a PR.",
-  merge: "BLOCKED: never merge PRs. Stop at the human merge gate.",
-  "opaque-graphql":
-    "BLOCKED: opaque GraphQL payloads cannot be checked against the merge gate. Pass inline -f query=...",
   "bare-gh-write":
     "BLOCKED: write to GitHub only through ./scripts/gh-sobreach.sh (or pnpm gh). It supplies the repo-local token, so never set GH_TOKEN yourself.",
 };
 
 try {
   const parser = await import("unbash");
-  const decision = evaluateCommand(command, parser);
+  const decision = evaluateCommand(command, parser, { wrapperPattern: /(^|\/)gh-sobreach\.sh$/ });
   if (decision.status === "block") {
     console.error(messages[decision.reason]);
     process.exit(2);
   }
 } catch {
-  console.error("BLOCKED: Git guard unavailable. Run pnpm install and check the command syntax.");
+  console.error("BLOCKED: Command guard unavailable. Run pnpm install and check the command syntax.");
   process.exit(2);
 }

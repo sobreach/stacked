@@ -182,7 +182,7 @@ describe("Stacked", () => {
     click("Skills");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "test" } });
     const skillButtons = () =>
-      screen.getAllByRole("button").filter((btn) => btn.classList.contains("skill"));
+      within(screen.getByRole("region", { name: "Skills catalog" })).getAllByRole("button");
     expect(skillButtons()[0]?.textContent).toContain("/tdd");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "project" } });
     expect(skillButtons()[0]?.textContent).toContain("/verify-app");
@@ -191,9 +191,9 @@ describe("Stacked", () => {
   it("lists all 17 repository skills and keeps T3 thread commands separate", () => {
     render(<App />);
     click("Skills");
-    const allSkillButtons = screen
-      .getAllByRole("button")
-      .filter((btn) => btn.classList.contains("skill"));
+    const allSkillButtons = within(
+      screen.getByRole("region", { name: "Skills catalog" }),
+    ).getAllByRole("button");
     expect(allSkillButtons).toHaveLength(17);
     expect(screen.getByRole("button", { name: /\/setup-matt-pocock-skills/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /\/create-verification-skill/ })).toBeTruthy();

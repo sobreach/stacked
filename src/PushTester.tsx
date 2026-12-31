@@ -15,15 +15,38 @@ const presets = {
   "Merge PR": "pnpm gh pr merge 12",
 } as const;
 
+const scopes = {
+  hook: "Local · Command guard (Claude Code)",
+  both: "Local · Command guard + repo-scoped GitHub wrapper (all agents)",
+} as const;
+
+const rulesetCopy = {
+  nonPush: {
+    title: "Outside this ruleset",
+    reason:
+      "Branch rulesets guard pushes to main. GitHub CLI writes and merge discipline rely on the command guard and repo-scoped GitHub wrapper.",
+    blocked: false,
+  },
+  deletion: {
+    title: "Deletion blocked",
+    reason: "This rule blocks deletion of main.",
+    blocked: true,
+  },
+  force: {
+    title: "Force push blocked",
+    reason: "A force push could rewrite the history of main. This rule blocks it.",
+    blocked: true,
+  },
+  direct: {
+    title: "Direct push blocked",
+    reason:
+      "Open a pull request to change main. Automated checks must pass before a person decides whether to merge.",
+    blocked: true,
+  },
+} as const;
+
 function ruleset(pushTarget: PushTarget | undefined) {
-  if (!pushTarget) {
-    return {
-      title: "Outside this ruleset",
-      reason:
-        "Branch rulesets guard pushes to main. GitHub CLI writes and merge discipline rely on the local command guard and repo wrapper.",
-      blocked: false,
-    };
-  }
+  if (!pushTarget) return rulesetCopy.nonPush;
   if (pushTarget.destination !== "main") {
     return {
       title: "Outside this ruleset",
@@ -31,87 +54,76 @@ function ruleset(pushTarget: PushTarget | undefined) {
       blocked: false,
     };
   }
-  if (pushTarget.deletion) {
-    return {
-      title: "Deletion blocked",
-      reason: "This rule blocks deletion of main.",
-      blocked: true,
-    };
-  }
-  if (pushTarget.force) {
-    return {
-      title: "Force push blocked",
-      reason: "A force push could rewrite the history of main. This rule blocks it.",
-      blocked: true,
-    };
-  }
-  return {
-    title: "Direct push blocked",
-    reason:
-      "Open a pull request to change main. Automated checks must pass before a person decides whether to merge.",
-    blocked: true,
-  };
+  if (pushTarget.deletion) return rulesetCopy.deletion;
+  if (pushTarget.force) return rulesetCopy.force;
+  return rulesetCopy.direct;
 }
+
+const staticLocalReasons = {
+  bareGh:
+    "Direct GitHub CLI writes are blocked so every write goes through your repo-scoped GitHub wrapper (for example, pnpm gh).",
+  mergeBoth:
+    "Blocked by the human merge gate. Both the command guard and the repo-scoped GitHub wrapper forbid merging pull requests.",
+  mergeHook:
+    "Blocked by the human merge gate in the command guard. Route GitHub commands through the repo-scoped GitHub wrapper so merges stay blocked across every agent.",
+  opaqueBoth:
+    "Opaque GraphQL payloads cannot be checked against the human merge gate in either the command guard or the repo-scoped GitHub wrapper. Pass an inline query instead.",
+  opaqueHook:
+    "Opaque GraphQL payloads cannot be checked against the human merge gate in the command guard. Pass an inline query instead.",
+  gitPush: "The command guard found no protected branch or force flag in this push.",
+  ghRead: "Read-only GitHub CLI lookups pass without needing the write wrapper.",
+  ghWrapperWrite:
+    "Allowed through the repo-scoped GitHub wrapper, which supplies the project token and still blocks pull request merges.",
+  other: "No protected push, unguarded GitHub write, or pull request merge was found in the parsed command.",
+} as const;
 
 function localReason(decision: GuardDecision) {
   if (decision.status === "block") {
     if (decision.reason === "push") {
       return `The command guard parsed this command and blocked the push because it matched “${decision.match ?? "protected target"}”.`;
     }
-    if (decision.reason === "bare-gh-write") {
-      return "Direct GitHub CLI writes are blocked so every write goes through your repo-scoped GitHub wrapper (for example, pnpm gh).";
-    }
+    if (decision.reason === "bare-gh-write") return staticLocalReasons.bareGh;
     if (decision.reason === "merge") {
-      return "Blocked by the human merge gate. Both the shell hook and the repo-scoped GitHub wrapper forbid merging pull requests.";
+      return decision.enforcedBy === "hook-and-wrapper"
+        ? staticLocalReasons.mergeBoth
+        : staticLocalReasons.mergeHook;
     }
-    return "Opaque GraphQL payloads cannot be checked against the human merge gate. Pass an inline query instead.";
+    return decision.enforcedBy === "hook-and-wrapper"
+      ? staticLocalReasons.opaqueBoth
+      : staticLocalReasons.opaqueHook;
   }
-  if (decision.kind === "git-push") {
-    return "The command guard found no protected branch or force flag in this push.";
-  }
-  if (decision.kind === "gh-read") {
-    return "Read-only GitHub CLI lookups pass without needing the write wrapper.";
-  }
-  if (decision.kind === "gh-wrapper-write") {
-    return "Allowed through the repo-scoped GitHub wrapper, which supplies the project token and still blocks pull request merges.";
-  }
-  return "No protected push, unguarded GitHub write, or pull request merge was found in the parsed command.";
+  if (decision.kind === "git-push") return staticLocalReasons.gitPush;
+  if (decision.kind === "gh-read") return staticLocalReasons.ghRead;
+  if (decision.kind === "gh-wrapper-write") return staticLocalReasons.ghWrapperWrite;
+  return staticLocalReasons.other;
 }
 
 function localScope(decision: GuardDecision) {
   if (
     (decision.status === "block" && decision.enforcedBy === "hook-and-wrapper") ||
-    (decision.status === "allow" && decision.kind === "gh-wrapper-write")
+    (decision.status === "allow" && decision.throughWrapper)
   ) {
-    return "Local · Shell hook + repo wrapper (all agents)";
+    return scopes.both;
   }
-  return "Local · Shell AST hook (Claude Code)";
+  return scopes.hook;
 }
 
 const sampleDecisions = Object.values(presets).map((sample) => evaluateCommand(sample, unbash));
-const localReasons = sampleDecisions.map(localReason);
-const localScopes = [
-  "Local · Shell AST hook (Claude Code)",
-  "Local · Shell hook + repo wrapper (all agents)",
-];
-const rulesetTitles = [
-  "Outside this ruleset",
-  "Direct push blocked",
-  "Force push blocked",
-  "Deletion blocked",
-];
+const localReasons = [...Object.values(staticLocalReasons), ...sampleDecisions.map(localReason)];
+const localScopes = Object.values(scopes);
+const rulesetTitles = Object.values(rulesetCopy).map((entry) => entry.title);
 const rulesetReasons = [
+  ...Object.values(rulesetCopy).map((entry) => entry.reason),
   ...sampleDecisions.map((decision) => ruleset(decision.pushTarget).reason),
-  "This rule blocks deletion of main.",
-  "A force push could rewrite the history of main. This rule blocks it.",
 ];
 
 export function PushTester() {
   const [command, setCommand] = useState<string>(presets["Push main"]);
   const trimmed = command.trim();
   const decision = trimmed ? evaluateCommand(command, unbash) : null;
-  const blocked = decision?.status === "block";
-  const policy = decision ? ruleset(decision.pushTarget) : null;
+  const recognized = decision?.recognized ? decision : null;
+  const blocked = recognized?.status === "block";
+  const policy = recognized ? ruleset(recognized.pushTarget) : null;
 
   return (
     <>
@@ -137,9 +149,9 @@ export function PushTester() {
         />
       </label>
       <div aria-live="polite" className="verdicts">
-        {!decision || !policy ? (
+        {!recognized || !policy ? (
           <div className="unknown enter">
-            <h3>Enter a command to test</h3>
+            <h3>{trimmed ? "Can’t check this command" : "Enter a command to test"}</h3>
             <p>Try git push origin feature, gh pr view 12, or pnpm gh pr comment 12 --body ok.</p>
           </div>
         ) : (
@@ -151,10 +163,10 @@ export function PushTester() {
                 <span>{blocked ? "Block · exit 2" : "Pass · exit 0"}</span>
               </h3>
               <p>
-                <Steady text={localReason(decision)} among={localReasons} />
+                <Steady text={localReason(recognized)} among={localReasons} />
               </p>
               <small>
-                <Steady text={localScope(decision)} among={localScopes} />
+                <Steady text={localScope(recognized)} among={localScopes} />
               </small>
             </section>
             <section aria-label="GitHub Ruleset">

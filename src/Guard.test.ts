@@ -112,7 +112,10 @@ it.each([
   "./scripts/gh-sobreach.sh pr merge 5",
   "./scripts/gh-sobreach.sh -R sobreach/stacked pr merge 5",
   "sh scripts/gh-sobreach.sh pr merge 5",
+  "sh -e scripts/gh-sobreach.sh pr merge 5",
+  "sh -- scripts/gh-sobreach.sh pr merge 5",
   "pnpm gh pr merge 5",
+  "pnpm -s gh pr merge 5",
   "pnpm gh -- pr merge 5",
   'OUT="$(gh pr merge 5)"',
 ])("always blocks PR merges even with a token or wrapper: %s", (command) => {
@@ -147,6 +150,7 @@ it.each([
   "./scripts/gh-sobreach.sh api graphql -f query='mutation { addComment(input:{body:\"mergePullRequest\"}) { clientMutationId } }'",
   "./scripts/gh-sobreach.sh api graphql -f query='mutation($b: String!) { addComment(input:{body: $b}) { clientMutationId } }'",
   "pnpm gh pr edit 5 --body updated",
+  "env FOO=1 pnpm gh pr comment 12 --body ok",
   "pnpm gh -- pr edit 5 --body updated",
   'git commit -m "gh pr create"',
 ])("allows read-only gh, wrapper, and quoted gh text: %s", (command) => {

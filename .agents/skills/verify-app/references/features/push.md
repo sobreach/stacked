@@ -18,7 +18,7 @@ Preconditions: Work only inside the browser. Note baseline page resources before
 
 - **Entry.** Follow each route. Expect the focused Guard tester heading and Local simulation.
 - **Presets.** Check all 8 presets: `Feature push`, `Read-only gh`, and `Wrapper write` pass locally (`Pass · exit 0`). `Push main` blocks locally (`Block · exit 2`) and in the ruleset (`Direct push blocked`). `Force push`, `Wrapped shell`, `Bare gh write`, and `Merge PR` block locally and fall outside the main push ruleset. Each local block marks the remote verdict `Hypothetical`.
-- **Custom commands.** Enter `git push upstream HEAD:refs/heads/main` in Command for `Direct push blocked`. Enter `git commit -m "Document git push origin main"` for `Pass · exit 0`. Clear Command to blank and expect `Enter a command to test` with both prior verdicts gone.
+- **Custom commands.** Enter `git push upstream HEAD:refs/heads/main` in Command for `Direct push blocked`. Enter `git commit -m "Document git push origin main"` for `Pass · exit 0`. Enter `hello world` for `Can’t check this command` and clear Command to blank for `Enter a command to test`, with both prior verdicts gone in each case.
 - **Real parity.** Run `pnpm exec vitest run src/Guard.test.ts src/Workflow.test.tsx` to verify actual hook and wrapper subprocess exits match the browser evaluator.
 - **Isolation.** Compare resources with the baseline. Check the launcher's request log and final Git ref comparison.
 
