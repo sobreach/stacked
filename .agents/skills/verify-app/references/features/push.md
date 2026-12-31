@@ -1,27 +1,27 @@
-# Push tester
+# Guard tester
 
-Compare the local Claude Code hook with the simulated GitHub Ruleset.
+Compare the local AST command guard and repo-scoped GitHub wrapper with the simulated GitHub Ruleset.
 
 ## Sub-features
 
-- `push-entry` opens the local simulation.
-- `push-presets` compares independent verdicts.
-- `push-edit` reads the destination and clears ambiguous results.
+- `guard-entry` opens the local simulation.
+- `guard-presets` compares local guard and ruleset verdicts across git push and gh commands.
+- `guard-edit` parses custom shell commands and clears verdicts on blank input.
 
 ## How to get to it (user POV)
 
-Choose Workflow → Push tester, Architecture → Review → Push tester, or Setup guide → Repository → Protect the main branch → Push tester.
+Choose Workflow → Guard tester, Architecture → Review → Guard tester, or Setup guide → Repository → Protect the main branch → Guard tester. Global search also finds Guard tester via `push tester`.
 
 ## Driving it with T3 Preview
 
 Preconditions: Work only inside the browser. Note baseline page resources before interacting.
 
-- **Entry.** Follow each route. Expect the focused Push tester heading and Local simulation.
-- **Presets.** Choose Feature for Pass · exit 0 and Outside this ruleset. Choose Main for Block · exit 2 and Direct push blocked. Master and Force feature both block locally and fall outside the ruleset. Force main and Delete main block locally and show Force push blocked and Deletion blocked respectively. Each local block marks the remote verdict Hypothetical.
-- **Destination.** Enter `git push upstream HEAD:refs/heads/main` in Push command. Expect Direct push blocked. Replace with `git push origin`. Expect Can’t check this command with both prior results gone.
-- **Quoting.** Enter `git push origin "main"` for Block · exit 2 and Direct push blocked. Enter `git commit -m "push main"` for Can’t check this command. The simulator only accepts pushes. Run `pnpm exec vitest run src/Guard.test.ts` separately to verify actual hook exits using inert JSON fixtures.
+- **Entry.** Follow each route. Expect the focused Guard tester heading and Local simulation.
+- **Presets.** Check all 8 presets: `Feature push`, `Read-only gh`, and `Wrapper write` pass locally (`Pass · exit 0`). `Push main` blocks locally (`Block · exit 2`) and in the ruleset (`Direct push blocked`). `Force push`, `Wrapped shell`, `Bare gh write`, and `Merge PR` block locally and fall outside the main push ruleset. Each local block marks the remote verdict `Hypothetical`.
+- **Custom commands.** Enter `git push upstream HEAD:refs/heads/main` in Command for `Direct push blocked`. Enter `git commit -m "Document git push origin main"` for `Pass · exit 0`. Clear Command to blank and expect `Enter a command to test` with both prior verdicts gone.
+- **Real parity.** Run `pnpm exec vitest run src/Guard.test.ts src/Workflow.test.tsx` to verify actual hook and wrapper subprocess exits match the browser evaluator.
 - **Isolation.** Compare resources with the baseline. Check the launcher's request log and final Git ref comparison.
 
 ## Gotchas
 
-Do not pass textbox examples to a terminal or shell. The real hook and GitHub are outside this exercise. Outside this ruleset does not imply permission.
+Do not pass textbox examples to a terminal or shell. The real hook and GitHub are outside this browser exercise. Outside this ruleset does not imply permission.

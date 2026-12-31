@@ -1,0 +1,228 @@
+import { ghGuardDecision } from "./ghGuard.mjs";
+import { pushGuardMatch } from "./pushGuard.mjs";
+
+/**
+ * @typedef {{ destination: string; force: boolean; deletion: boolean }} PushTarget
+ * @typedef {| {
+ *   status: "allow";
+ *   kind: "git-push" | "gh-read" | "gh-wrapper-write" | "other";
+ *   pushTarget?: PushTarget;
+ * } | {
+ *   status: "block";
+ *   reason: "push" | "merge" | "opaque-graphql" | "bare-gh-write";
+ *   enforcedBy: "hook" | "hook-and-wrapper";
+ *   match?: string;
+ *   pushTarget?: PushTarget;
+ * }} GuardDecision
+ */
+
+/** @param {string} ref */
+function branchName(ref) {
+  if (ref.startsWith("refs/") && !ref.startsWith("refs/heads/")) return undefined;
+  const name = ref.replace(/^refs\/heads\//, "");
+  if (!/^[\w][\w./-]*$/.test(name) || name.includes("..") || name.endsWith(".")) return undefined;
+  if (name.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))) return undefined;
+  return name;
+}
+
+/** @param {readonly string[]} args @returns {PushTarget | undefined} */
+function extractPushTarget(args) {
+  let force = false;
+  let deletion = false;
+  /** @type {string[]} */
+  const positional = [];
+
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? "";
+    if (arg === "--") {
+      positional.push(...args.slice(i + 1));
+      break;
+    }
+    if (arg === "--force" || arg === "-f" || arg.startsWith("--force-with-lease")) {
+      force = true;
+      continue;
+    }
+    if (arg === "--delete" || arg === "-d") {
+      deletion = true;
+      continue;
+    }
+    if (["-o", "--push-option", "--receive-pack", "--exec", "--repo"].includes(arg)) {
+      i++;
+      continue;
+    }
+    if (arg.startsWith("-")) continue;
+    positional.push(arg);
+  }
+
+  const ref = positional[1];
+  if (!ref) return undefined;
+  const parts = ref.split(":");
+  if (parts.length > 2) return undefined;
+  const [source, target] = parts;
+  const raw = deletion ? source : (target ?? source);
+  if (!raw) return undefined;
+  const destination = branchName(raw);
+  if (!destination || destination === "HEAD") return undefined;
+  return { destination, force, deletion };
+}
+
+/**
+ * Evaluate a shell command string against the git push and GitHub guards without running it.
+ * @param {string} command
+ * @param {typeof import("unbash")} parser
+ * @returns {GuardDecision}
+ */
+export function evaluateCommand(command, parser) {
+  /** @type {Extract<GuardDecision, { status: "block" }> | undefined} */
+  let blocked;
+  /** @type {"git-push" | "gh-read" | "gh-wrapper-write" | "other"} */
+  let kind = "other";
+  /** @type {PushTarget | undefined} */
+  let pushTarget;
+
+  /** @param {PushTarget | undefined} candidate */
+  function recordPushTarget(candidate) {
+    if (!candidate) return;
+    if (!pushTarget || candidate.destination === "main") pushTarget = candidate;
+  }
+
+  /**
+   * @param {"push" | "merge" | "opaque-graphql" | "bare-gh-write"} reason
+   * @param {"hook" | "hook-and-wrapper"} enforcedBy
+   * @param {string | undefined} [match]
+   */
+  function recordBlock(reason, enforcedBy, match) {
+    if (blocked) return;
+    blocked = match === undefined
+      ? { status: "block", reason, enforcedBy }
+      : { status: "block", reason, enforcedBy, match };
+  }
+
+  /** @param {string[]} args @param {boolean} throughWrapper */
+  function checkGh(args, throughWrapper) {
+    const decision = ghGuardDecision(args);
+    if (decision === "merge") {
+      recordBlock("merge", "hook-and-wrapper");
+      return;
+    }
+    if (decision === "opaque-graphql") {
+      recordBlock("opaque-graphql", "hook-and-wrapper");
+      return;
+    }
+    if (decision === "write") {
+      if (!throughWrapper) recordBlock("bare-gh-write", "hook");
+      else if (kind === "other") kind = "gh-wrapper-write";
+      return;
+    }
+    if (kind === "other") kind = "gh-read";
+  }
+
+  /** @param {string[]} words */
+  function checkCommand(words) {
+    const shell = /(^|\/)(sh|bash|zsh|dash|ksh)$/;
+    const wrapped = /(^|\/)(env|sudo|timeout|command|exec)$/.test(words[0] ?? "");
+    /** @param {string} word */
+    const isGh = (word) => /(^|\/)gh$/.test(word);
+    /** @param {string} word */
+    const isGhWrapper = (word) => /(^|\/)gh-sobreach\.sh$/.test(word);
+    if (/(^|\/)pnpm$/.test(words[0] ?? "") && (words[1] === "gh" || (words[1] === "run" && words[2] === "gh"))) {
+      const rest = words[1] === "gh" ? words.slice(2) : words.slice(3);
+      checkGh(rest, true);
+      return;
+    }
+    const start = words.findIndex(
+      (word, i) =>
+        /(^|\/)git$/.test(word) ||
+        ((i === 0 || wrapped) && (isGh(word) || word === "eval" || shell.test(word))) ||
+        ((i === 0 || wrapped || shell.test(words[0] ?? "")) && isGhWrapper(word)),
+    );
+    const executable = words[start];
+    if (!executable) return;
+    if (executable === "eval") {
+      checkScript(words.slice(start + 1).join(" "));
+      return;
+    }
+    if (shell.test(executable)) {
+      const flag = words.findIndex((word, i) => i > start && /^-[a-z]*c[a-z]*$/i.test(word));
+      const script = words[flag + 1];
+      const next = words[start + 1];
+      if (flag >= 0 && script) checkScript(script);
+      else if (next && isGhWrapper(next)) checkGh(words.slice(start + 2), true);
+      return;
+    }
+    if (isGh(executable) || isGhWrapper(executable)) {
+      checkGh(words.slice(start + 1), isGhWrapper(executable));
+      return;
+    }
+
+    let i = start + 1;
+    for (;;) {
+      const option = words[i];
+      if (!option?.startsWith("-")) break;
+      i++;
+      if (["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"].includes(option)) i++;
+    }
+    if (words[i] === "push") {
+      const pushArgs = words.slice(i + 1);
+      recordPushTarget(extractPushTarget(pushArgs));
+      const match = pushGuardMatch(pushArgs);
+      if (match) recordBlock("push", "hook", match);
+      else if (kind === "other") kind = "git-push";
+    }
+  }
+
+  /** @param {import("unbash").SyntaxNode} node */
+  function hasDynamicExpansion(node) {
+    let dynamic = false;
+    /** @param {import("unbash").SyntaxNode} cur */
+    const scan = (cur) => {
+      if (cur.type.includes("Expansion") || cur.type.includes("Substitution")) {
+        dynamic = true;
+        return;
+      }
+      parser.forEachChild(cur, scan);
+    };
+    scan(node);
+    return dynamic;
+  }
+
+  /** @param {import("unbash").Word} part */
+  function wordArgValue(part) {
+    const value = part.value ?? "";
+    if (hasDynamicExpansion(part)) {
+      if (value.startsWith("query=")) return "query=@shell-expansion";
+      if (/^(-[fF]|--(raw-field|field)=)query=/.test(value)) {
+        return value.slice(0, value.indexOf("query=") + "query=".length) + "@shell-expansion";
+      }
+    }
+    return value;
+  }
+
+  /** @param {import("unbash").SyntaxNode} node */
+  function visit(node) {
+    if (node.type === "Command" && node.name) {
+      checkCommand([node.name.value, ...node.suffix.filter((part) => part.type === "Word").map(wordArgValue)]);
+    }
+    parser.forEachChild(node, visit);
+  }
+
+  /** @param {string} text */
+  function checkScript(text) {
+    const script = parser.parse(text);
+    if (script.errors?.length) {
+      const pushFallback = /\bgit\b.*\bpush\b.*(\bmain\b|\bmaster\b|--force\b|-f\b)/s.exec(text);
+      if (pushFallback) recordBlock("push", "hook", pushFallback[1]);
+      if (/\bgh\b.*\b(pr\b.*\bmerge\b|pulls\/[^/\s]+\/merge|mergePullRequest|enablePullRequestAutoMerge)/s.test(text))
+        recordBlock("merge", "hook-and-wrapper");
+      if (/\bgh\b/.test(text)) recordBlock("bare-gh-write", "hook");
+    }
+    visit(script);
+  }
+
+  checkScript(command);
+
+  if (blocked) {
+    return pushTarget ? { ...blocked, pushTarget } : blocked;
+  }
+  return pushTarget ? { status: "allow", kind, pushTarget } : { status: "allow", kind };
+}

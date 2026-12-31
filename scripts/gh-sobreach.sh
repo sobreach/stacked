@@ -8,7 +8,7 @@ fi
 
 # Enforce the merge gate through the same classifier used by the pre-command guard.
 script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-node "$script_dir/../src/ghGuard.mjs" --check-wrapper "$@"
+node "$script_dir/check-gh-wrapper.mjs" "$@"
 
 common_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
 token_file="$common_dir/sobreach-token"

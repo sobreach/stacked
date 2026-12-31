@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
-import { rankSearch, nodes, nodeIds, pages, skills, type NodeId, type Page } from "./blueprint";
+import {
+  rankSearch,
+  nodes,
+  nodeIds,
+  pages,
+  skills,
+  workflowToolNames,
+  type NodeId,
+  type Page,
+} from "./blueprint";
 import { Architecture } from "./Architecture";
 import { WorkflowGuide, type WorkflowView, type OpenTool } from "./Workflow";
 import { Library, Setup, SkillDetails } from "./Guides";
@@ -68,6 +77,12 @@ export function App() {
         },
       })),
       ...skills.map((item) => ({ id: item[0], name: item[0], type: item[2], go: () => show(item) })),
+      ...workflowToolNames.map((name) => ({
+        id: name,
+        name,
+        type: "Workflow tool",
+        go: () => openTool(name),
+      })),
     ],
     query,
     ({ id, name, type }) => [id, name + " " + type],

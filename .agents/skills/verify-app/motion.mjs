@@ -167,8 +167,8 @@ export async function checkMotion(url, open) {
     await act("Workflow", () => tab("Workflow").click());
     await act("Command", () => button("Next step").click());
     await act("Copy", () => button("Copy to clipboard").first().click());
-    await act("Push tester", () => button("Push tester").click());
-    await act("Verdict", () => button("Feature").click());
+    await act("Guard tester", () => button("Guard tester").click());
+    await act("Verdict", () => button("Feature push").click());
     await act("Worktree ports", () => button("Worktree ports").click());
     await act("Port", () => page.getByLabel("Build path").fill("/work/atlas/demo-85"));
     await act("Add path", () => button("Add path").click());

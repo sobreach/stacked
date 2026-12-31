@@ -9,7 +9,7 @@ import { Pushback } from "./Pushback";
 
 const tools = [
   { name: "Worktree ports", icon: Branch, view: WorktreePorts, context: "worktree" },
-  { name: "Push tester", icon: ShieldCheck, view: PushTester, context: "review" },
+  { name: "Guard tester", icon: ShieldCheck, view: PushTester, context: "review" },
   { name: "Review feedback", icon: GitPullRequest, view: Pushback, context: "review" },
 ] as const;
 type Tool = (typeof tools)[number];
@@ -123,6 +123,11 @@ function Commands({ open }: { open: OpenTool }) {
             <ArrowRight />
           </button>
         </div>
+        <p className="thread-note">
+          Built into T3 Code threads: use <code>/side</code> (or <code>/btw</code>) for side chats
+          without polluting the build thread, and <code>/fork</code> to branch cleanly from a shared
+          spec.
+        </p>
       </div>
       <div className="panel pyramid">
         <div key={layer} className="enter">

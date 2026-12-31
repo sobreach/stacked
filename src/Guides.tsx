@@ -69,6 +69,10 @@ export function Library({ open }: { open: (item: Skill) => void }) {
   );
 }
 
+const validStepKeys = new Set(
+  phases.flatMap((p, phaseIndex) => p.steps.map((_, stepIndex) => `${phaseIndex}-${stepIndex}`)),
+);
+
 export function Setup({
   phase,
   choose,
@@ -80,7 +84,13 @@ export function Setup({
 }) {
   const [done, setDone] = useState<string[]>(() => {
     const saved = localStorage.getItem("atlas-steps");
-    return saved ? saved.split(",") : [];
+    if (!saved) return [];
+    const seen = new Set<string>();
+    return saved.split(",").filter((key) => {
+      if (!validStepKeys.has(key) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   });
   function toggle(key: string) {
     const next = done.includes(key) ? done.filter((k) => k !== key) : [...done, key];
