@@ -21,6 +21,14 @@ async function checkOffer(page) {
   assert.deepEqual(errors, [], "Match the Founding Client offer ($4,500 flat, 2–4 weeks) in the listed places");
 }
 
+async function checkLanguage(page) {
+  const body = page.locator("body");
+  const copy = [await body.innerText(), await body.ariaSnapshot()].join("\n");
+  const rejected = copy.match(/\b(?:by hand|take the controls|release gates?)\b/gi) ?? [];
+  assert.deepEqual([...new Set(rejected)], [],
+    "Replace these phrases in SoBreach copy or accessible labels with a job or its business consequence");
+}
+
 function checkRelease(outDir) {
   assert.deepEqual(readdirSync(outDir).sort(), ["assets", "index.html", "privacy"]);
   assert.deepEqual(readdirSync(join(outDir, "privacy")), ["index.html"]);
@@ -48,6 +56,7 @@ function checkRelease(outDir) {
 
 async function inspect(page, label) {
   await page.evaluate(() => document.fonts.ready);
+  await checkLanguage(page);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth - 15), label + " overflow");
   const surface = await paintedSurface(page, true);
   const failures = await page.evaluate(lowContrast, { surface });
@@ -144,6 +153,7 @@ async function checkSite(open, url) {
   await tear.click();
   const dialog = page.getByRole("dialog", { name: /job estimate/i });
   await dialog.waitFor();
+  await checkLanguage(page);
   assert.match(await dialog.textContent(), /\$800\.00/);
   await page.keyboard.press("Shift+Tab");
   assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Print / Save PDF");
