@@ -33,4 +33,4 @@
 | Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab | `src/motion.tsx`, `motion.mjs` |
 | Signals use map-relative percentages and paint on their paths from first load | `SignalFrame` (`src/motion.tsx`), `checkSignalPaint` and `strays` (`motion.mjs`) |
 | Verification launcher removes its temp build and preserves Git refs (excluding T3 checkpoints) | Synchronous exit cleanup in `serve.mjs` |
-| Skills match local + portable inventory. Only reviewed credits. No private or legacy strings in JS or pack | `skillSources.ts`, `App.test.tsx`, `serve.mjs` |
+| Skills match local + portable inventory. Reviewed credits and skill actions. No private or legacy strings in JS or pack | `skillSources.ts`, `App.test.tsx`, `serve.mjs` |

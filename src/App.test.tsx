@@ -173,6 +173,20 @@ describe("Stacked", () => {
     expect(screen.getByRole("button", match)).toBeTruthy();
   });
 
+  it.each([
+    ["/ask-readiness", /green|pass/i, /merge conflicts?/i],
+    ["/session-handoff", /pin\b/i, /settle.*(thread|session)/i],
+    ["/wizard", /bash/i, /person.*runs?|run.*locally/i],
+    ["/council-protocol", /shared notes/i, /hash/i],
+  ] as const)("explains the actual work of %s in Skills", (command, first, second) => {
+    render(<App />);
+    click("Skills");
+    click(new RegExp(command));
+    const dialog = screen.getByRole("dialog", { name: command });
+    expect(dialog.textContent).toMatch(first);
+    expect(dialog.textContent).toMatch(second);
+  });
+
   it("ranks visible matches ahead of hidden aliases in both search boxes", () => {
     render(<App />);
     click("Search");
