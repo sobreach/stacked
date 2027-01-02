@@ -258,7 +258,16 @@ nav,
   inset: 0;
   clip-path: inset(0 -1px 7px);
   background: var(--wordmark);
-  mask: url("/brand/wordmark.svg") left top / 131px auto no-repeat;
+  mask: url("/brand/wordmark-dark.svg") -14.49px -6px / 160px auto no-repeat;
+  mask-mode: luminance;
+}
+@media (min-width: 366px) {
+  [data-theme="light"] .wordmark:before,
+  [data-theme="light"] .wordmark:after {
+    mask: linear-gradient(white 0 0), url("/brand/wordmark-light.svg") -14.49px -6px / 160px auto no-repeat;
+    mask-mode: alpha, luminance;
+    mask-composite: subtract;
+  }
 }
 .wordmark:after {
   clip-path: inset(19px -1px 0);

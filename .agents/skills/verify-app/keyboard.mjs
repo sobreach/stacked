@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
 export async function checkKeyboard(url, open) {
   const page = await open();
   const press = (key) => page.keyboard.press(key);
@@ -5,7 +8,7 @@ export async function checkKeyboard(url, open) {
   const focused = (target) => target.and(page.locator(":focus")).waitFor();
   await page.goto(url);
   await button("Search").waitFor();
-  for (const [query, command] of [["verify-app", "/verify-app"], ["test", "/tdd"]]) {
+  for (const [query, command] of [["verify-app", "/verify-app"], ["test", "/tdd"], ["/pr", "/pr"], ["sol-loop", "sol loop"]]) {
     await press("Control+k");
     await focused(page.getByRole("textbox"));
     await page.keyboard.type(query);
@@ -29,6 +32,41 @@ export async function checkKeyboard(url, open) {
   await focused(button("Watch the film"));
   console.log("Enter on Watch the film played it. Escape stopped it and returned to the button.");
 
+  await button("Workflow").click();
+  await button("Playbooks").click();
+  await button("Kill a Bug for Good").click();
+  await button("Sandbox / Brutal Testing").click();
+  await button("Tech").click();
+  await page.getByText(/ephemeral Docker DB/).waitFor();
+  await press("ArrowRight");
+  await page.getByText("Step 2 of 5").waitFor();
+  await press("ArrowLeft");
+  await page.getByText(/ephemeral Docker DB/).waitFor();
+  for (let i = 0; i < 4; i++) await press("ArrowRight");
+  await button("Climb the Reverse Pyramid").click();
+  await page.getByText("Layer 5 of 5").waitFor();
+  for (let i = 0; i < 4; i++) await press("ArrowRight");
+  await page.getByText(/Brand Grams/).waitFor();
+  await button("/codebase-design").click();
+  await focused(button("Close"));
+  await press("Escape");
+  await focused(button("/codebase-design"));
+  await button("Back to Playbooks").click();
+  await page.getByText("Step 5 of 5").waitFor();
+  console.log("Keyboard crossed all five layers, opened a skill and returned to bug step 5.");
+
+  await button("Setup guide").click();
+  const link = page.getByRole("link", { name: "Download Starter Pack" });
+  const download = page.waitForEvent("download");
+  await link.click();
+  const file = await download;
+  assert.equal(file.suggestedFilename(), "stacked-starter.md");
+  assert.deepEqual(readFileSync(await file.path()), readFileSync("public/stacked-starter.md"));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await button("Copy Agent Kickoff Prompt").click();
+  await page.getByText("Prompt copied").waitFor();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /approved Tier 1 changes/);
+  console.log("Starter pack downloaded byte-for-byte and Tier 1 kickoff copied.");
   await button("Workflow").click();
   await button("Review feedback").click();
   await focused(page.getByRole("heading", { name: "Review feedback" }));

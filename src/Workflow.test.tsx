@@ -243,7 +243,7 @@ it("opens focused Workflow tools from node details, Setup and full stop without 
   for (const tool of ["Worktree ports", "Guard tester", "Review feedback"]) {
     follow(tool);
     click("Setup guide");
-    expect(screen.getByText("1 / 14 complete")).toBeTruthy();
+    expect(screen.getByText("1 / 21 complete")).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Isolate each task", checked: true })).toBeTruthy();
   }
 });

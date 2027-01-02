@@ -59,3 +59,12 @@ _Avoid_: Side chat
 **SnapShot**:
 A global window capture (`Double-Shift`) that attaches both an image and live application text to a prompt.
 _Avoid_: Screenshot
+
+**Pure Stacked**:
+The portable set of 32 skills for planning, building, reviewing and maintaining software. A project can supply additional tools for its own setup and checks.
+
+**Playbook**:
+A worked example of a task. **Your Move** marks a decision or action for the person. **AI Team** marks work an agent can do within the agreed scope.
+
+**Reverse Pyramid**:
+The five places to prevent a repeat mistake. Start at the wide top with architecture and types. Use static checks, app tests and written guidance where needed. Reserve the narrow tip for human judgment.
