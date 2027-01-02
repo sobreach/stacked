@@ -54,7 +54,7 @@ try {
   const index = readFileSync(join(outDir, "index.html"), "utf8");
   const script = index.match(/<script[^>]*src="([^"]+)"/)?.[1];
   assert.ok(index.includes("<title>Stacked · SoBreach</title>") && script?.startsWith(base));
-  for (const file of [`${base}index.html`, script]) {
+  for (const file of [`${base}index.html`, script, `${base}stacked-starter.md`]) {
     const response = await fetch(new URL(file, url), { redirect: "error" });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("x-stacked-run"), run);
@@ -65,11 +65,12 @@ try {
     );
   }
   const scriptBytes = readFileSync(join(outDir, script.slice(base.length)), "utf8");
-  const leaked = /(gh-sobreach|sobreach-token|sqv-systems|squareV|\/work\/atlas\/|Stack Atlas)/i.exec(scriptBytes);
+  const pack = readFileSync(join(outDir, "stacked-starter.md"), "utf8");
+  const leaked = /(gh-sobreach|sobreach-token|sqv-systems|squareV|\/work\/atlas\/|Stack Atlas)/i.exec(scriptBytes + pack);
   assert.equal(
     leaked,
     null,
-    `Public browser bundle leaked private or legacy string "${leaked?.[0]}". Keep repo-private scripts and Stack Atlas paths out of src/.`,
+    `Public build leaked private or legacy string "${leaked?.[0]}". Keep repo-private scripts and Stack Atlas paths out of src/.`,
   );
   const ready = `Doctor passed · ${url} · ${script}`;
   if (keyboard) {

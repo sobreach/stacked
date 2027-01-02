@@ -1,3 +1,4 @@
+import type { skillSources } from "./skillSources";
 import {
   Laptop,
   Phone,
@@ -24,13 +25,13 @@ export const pages = {
     icon: WorkflowIcon,
     title: "Daily workflow",
     intro:
-      "One provider builds the change and an opposite provider reviews it through T3 Code. I decide what gets merged.",
+      "I use Pure Stacked in T3 Code. One provider builds, another reviews, and I decide what gets merged.",
   },
   skills: {
     label: "Skills",
     icon: Library,
     title: "Skills",
-    intro: "Six daily commands, ten supporting skills and one check for the running app.",
+    intro: "32 Pure Stacked skills, from the first question to the human merge gate. Project tools are listed separately.",
   },
   setup: {
     label: "Setup guide",
@@ -166,7 +167,8 @@ export const phases = [
     steps: [
       [
         "Keep the hub awake",
-        "Prevent sleep when the display is off. Enable restart after a power failure. Lock the screen between sessions. If FileVault is on, sign in locally after a restart so T3 Code can run.",
+        "Keep your workspace outside iCloud Drive, including synced Desktop and Documents. On the Mac mini, record the current power settings, prevent system sleep on AC and enable restart after power loss where supported. Let the display sleep and lock the screen.",
+        "pmset -g custom\nsudo pmset -c sleep 0 autorestart 1\npmset -g custom",
       ],
       [
         "Install T3 Code and its command-line tool",
@@ -179,7 +181,7 @@ export const phases = [
       ],
       [
         "Connect model providers",
-        "Sign in to at least two providers in T3 Code so one provider builds and an opposite provider reviews — for example, Claude Code, Codex and Antigravity / Gemini.",
+        "Connect Opus through Claude Code and connect Codex in T3. Give one the build worktree and the other a read-only review. Swap roles on the next task.",
       ],
       [
         "Configure input & capture",
@@ -196,7 +198,7 @@ export const phases = [
     steps: [
       [
         "Set up direct transfers",
-        "Install standalone Tailscale on the Mac mini, laptop and iPhone. Files can move directly when the devices can reach each other. Keep T3 Connect on for iOS alerts.",
+        "Install standalone Tailscale on the Mac mini and MacBook, and the iOS app on your iPhone. Files can move directly when the devices can reach each other. Keep T3 Connect on for iOS alerts.",
       ],
       [
         "Pair your laptop",
@@ -217,7 +219,7 @@ export const phases = [
     steps: [
       [
         "Protect the main branch",
-        "Add a GitHub ruleset for main requiring a pull request and passing CI, and pair it with a local shell AST command guard plus a repo-scoped GitHub wrapper (for example, pnpm gh) that injects a project-only token and blocks PR merges across every agent.",
+        "Before writing inside repo/, prove pre-commit and pre-push both refuse in a disposable sibling using the starter pack. Require a PR and green CI. Solo GitHub account? Use 0 required review approvals because you can’t approve your own PR. Require a typed phrase tied to the PR and commit before you merge by hand. Keep auto-merge off. A command guard and repo-scoped wrapper block agent merges.",
         undefined,
         "review",
       ],
@@ -239,132 +241,270 @@ export const phases = [
       ],
     ],
   },
+  {
+    title: "Reboot recovery",
+    steps: [
+      [
+        "Limit remote access",
+        "Keep FileVault and the firewall on. If you need Remote Login, limit it to named users on a trusted network. Test key-only SSH in a second session before disabling password access for normal logins. Keep a local fallback and never forward SSH from the internet.",
+      ],
+      [
+        "Test one real reboot",
+        "Plan for local unlock. Apple silicon with macOS 26+ supports FileVault unlock over SSH after restart with Remote Login and a reachable pre-boot network. Try wired LAN with someone on site. The Tailscale app needs a user session. After signing in, check Login Items for Tailscale, Docker Desktop and T3 (or its background service). Reconnect from both devices.",
+        "t3 status",
+      ],
+    ],
+  },
+  {
+    title: "Docker & load",
+    steps: [
+      [
+        "Leave the host idle",
+        "In Docker Desktop, confirm Resource Saver is on and start at login is enabled (AutoStart: true). Try a MemoryMiB cap of 8192 on a 32 GB Mac or 4096–6144 on 16 GB. Check memory pressure under load. Keep zero idle containers or always-on runners.",
+        "docker ps\ndocker system df",
+      ],
+      [
+        "Give each test its own database",
+        "Use an ephemeral Docker database with temporary storage. Publish 127.0.0.1:0:5432, set a unique COMPOSE_PROJECT_NAME per run and install a cleanup trap before startup. Read the assigned port, wait for health and seed fake data. The pack includes a parallel run example.",
+      ],
+      [
+        "Gate heavy jobs",
+        "Run mac-gate.sh before another build. Defer on memory pressure, rising swap or high sustained load. Inspect disk use first. If build cache is disposable, review the docker builder prune prompt. Never prune blindly with --volumes.",
+      ],
+    ],
+  },
+  {
+    title: "Agent tiers",
+    steps: [
+      [
+        "Tier 1 · Day-1 Lean",
+        "Start with one builder and one read-only reviewer from the other provider. Share reviewed user skills through ~/.claude/skills/ and ~/.agents/skills/ so fresh T3 worktrees inherit them. Check discovery in both agents. Prove pre-commit and pre-push refuse in a throwaway repo before writing inside repo/. Follow the starter pack first.",
+      ],
+      [
+        "Tier 2 · 3-Seat Command Desk Scale-Up",
+        "Scale only when you have a queue and spare capacity. Give Build, Debug and Review separate worktrees. Route Opus builds to Codex review and Codex builds to Opus review. Keep Review read-only. Stop after 3 rounds (5 for high risk) and bring unresolved decisions to a person.",
+      ],
+    ],
+  },
 ] as const;
 
-export const skillGroups = ["Daily commands", "Agent skills", "Support", "Project"] as const;
+export const skillGroups = ["Core Loop", "Engineering Craft & Design", "Safety, Release & Ops", "Research & Meta", "Project tools"] as const;
+type CatalogEntry = readonly [
+  command: keyof typeof skillSources,
+  group: 0 | 1 | 2 | 3 | 4,
+  title: string,
+  description: string,
+];
+
 export const skills = [
   [
     "/grill-with-docs",
     0,
     "Agree on the goal",
     "The agent asks what you want to change and why. Together you define unfamiliar terms in GLOSSARY.md and record hard-to-reverse design decisions in docs/adr/.",
-    "Matt Pocock",
   ],
   [
     "/to-spec",
     0,
     "Write the spec",
     "Turn the conversation into a spec, agree on the highest test seams up front and publish it to the issue tracker with the ready-for-agent label.",
-    "Matt Pocock",
   ],
   [
     "/implement",
     0,
     "Build one change at a time",
     "Confirm worktree attachment, build vertical slices test-first at agreed seams, commit on the task branch and finish with a two-axis code review.",
-    "Matt Pocock",
   ],
   [
     "sol loop",
     0,
     "Get a second opinion",
     "Delegate review to an opposite provider’s review model with a structured verdict tied to the head commit. Cap at three rounds (up to five for security, auth, permissions, data loss or concurrency) before a person decides.",
-    "Theo Browne",
   ],
   [
     "full stop",
     0,
     "Open a pull request",
     "Route GitHub writes through the repo-scoped wrapper, link the PR in T3 and watch CI until checks pass. Leave the pull request open for a human merge decision; pushback returns it to a WIP draft.",
-    "Theo Browne",
   ],
   [
     "/correct",
     0,
     "Prevent repeat mistakes",
     "Catch a recurring mistake with types, a lint rule or a test. Keep written instructions for decisions that need judgment. Remove advice the checks now cover.",
-    "Lauren Tan",
+  ],
+  [
+    "/diagnosing-bugs",
+    0,
+    "Reproduce a bug",
+    "Confirm worktree attachment, turn the bug into a failing test and test one cause at a time while keeping secrets redacted. Repeat the original steps to prove the fix.",
+  ],
+  [
+    "/babysit-pr",
+    0,
+    "Watch pull requests",
+    "Track PRs and CI with T3 watch, log and rerun tools, send GitHub writes only through the repo-scoped wrapper and stop at the human merge gate.",
+  ],
+  [
+    "/create-verification-skill",
+    0,
+    "Scaffold app verification",
+    "Interview a repository and generate a project-local verification skill with launch, doctor, drive, feature cards, evidence and cleanup steps.",
   ],
   [
     "/tdd",
     1,
     "Test-driven development",
     "Work in red-to-green vertical slices at pre-agreed seams: write one failing test, make it pass with the smallest change and repeat. Refactoring happens in code review, not inside the red-to-green loop.",
-    "Matt Pocock",
-  ],
-  [
-    "/diagnosing-bugs",
-    1,
-    "Reproduce a bug",
-    "Confirm worktree attachment, turn the bug into a failing test and test one cause at a time while keeping secrets redacted. Repeat the original steps to prove the fix.",
-    "Matt Pocock",
   ],
   [
     "/code-review",
     1,
     "Check the change",
     "Run two parallel reviews in fresh sub-agents: Standards (repo rules plus code-smell baseline) and Spec (fidelity to the originating issue), reported side by side.",
-    "Matt Pocock",
-  ],
-  [
-    "/babysit-pr",
-    1,
-    "Watch pull requests",
-    "Track PRs and CI with T3 watch, log and rerun tools, send GitHub writes only through the repo-scoped wrapper and stop at the human merge gate.",
-    "Theo Browne",
-  ],
-  [
-    "/grilling",
-    2,
-    "Ask what matters",
-    "Ask the questions that could change the plan in frontier rounds with recommended answers. Look up facts in the repo instead of asking the user.",
-    "Matt Pocock",
-  ],
-  [
-    "/domain-modeling",
-    2,
-    "Define shared terms",
-    "Use a real example to agree on what a term means. Add it to GLOSSARY.md inline when it settles and offer an ADR only for hard-to-reverse, surprising trade-offs.",
-    "Matt Pocock",
   ],
   [
     "/codebase-design",
-    2,
+    1,
     "Design simple interfaces",
     "Group related code behind a deep, narrow interface. Test it at the seam other code calls, even when the details inside change.",
-    "Matt Pocock",
+  ],
+  [
+    "/domain-modeling",
+    1,
+    "Define shared terms",
+    "Use a real example to agree on what a term means. Add it to GLOSSARY.md inline when it settles and offer an ADR only for hard-to-reverse, surprising trade-offs.",
+  ],
+  [
+    "/grilling",
+    1,
+    "Ask what matters",
+    "Ask the questions that could change the plan in frontier rounds with recommended answers. Look up facts in the repo instead of asking the user.",
+  ],
+  [
+    "/deslop",
+    1,
+    "Clean up a change",
+    "Read the diff against nearby code. Remove redundant checks, speculative helpers and repeated explanations. Run the same checks before and after.",
+  ],
+  [
+    "/no-comments",
+    1,
+    "Make the code explain itself",
+    "Ask an independent reviewer to identify unnecessary comments. Remove redundant explanations and turn important constraints into checks where possible.",
+  ],
+  [
+    "/impeccable",
+    1,
+    "Refine the interface",
+    "Review spacing, hierarchy, focus and contrast together. Check the busiest screen at phone width and with a keyboard.",
+  ],
+  [
+    "/prototype",
+    1,
+    "Try a design before building",
+    "Build a disposable interaction with sample data. Walk through the hardest decision and record what to keep before starting production work.",
+  ],
+  [
+    "/new-project",
+    1,
+    "Start a new project",
+    "Collect the name, kind, repository mode and issue prefix. Create the outer folder and prove both safety hooks refuse before writing inside repo/.",
+  ],
+  [
+    "/approval-gate",
+    2,
+    "Stop for permission",
+    "Name the action, scope and consequence. Wait for explicit approval before a protected action and stop if the target changes.",
+  ],
+  [
+    "/ask-readiness",
+    2,
+    "Check readiness for approval",
+    "Before asking for approval, confirm the current checks are green. If several pull requests are involved, check them together for merge conflicts and resolve any blockers first.",
+  ],
+  [
+    "/release-route",
+    2,
+    "Choose a release path",
+    "Trace which branch, checks and environment deliver the change. Record the rollback path and who can authorise release.",
+  ],
+  [
+    "/mac-load-and-stall",
+    2,
+    "Check Mac capacity",
+    "Inspect memory pressure, swap growth and busy processes before adding workers. Identify which job stalled and pause new work until the host recovers.",
+  ],
+  [
+    "/pr",
+    2,
+    "Prepare a pull request",
+    "Compare the task branch with its base. Explain the change, user impact and proof, then flag any risks for the person reviewing it.",
   ],
   [
     "/leaving-pr-comments",
     2,
     "Leave useful feedback",
     "Start every AI-authored pull request comment with a clear attribution callout, verify no secrets leak, keep feedback direct and confirm the comment URL before resolving a thread.",
-    "Theo Browne",
   ],
   [
-    "/setup-matt-pocock-skills",
+    "/session-handoff",
     2,
-    "Configure engineering skills",
-    "One-time repository setup that wires issue-tracker instructions, triage labels and domain documentation layout for the engineering skill set.",
-    "Matt Pocock",
+    "Rotate a pinned session",
+    "Update the shared notes, open and pin a fresh session for the same role, then settle the old thread once the new one has the handoff.",
   ],
   [
-    "/create-verification-skill",
+    "/wizard",
     2,
-    "Scaffold app verification",
-    "Interview a repository and generate a project-local verification skill with launch, doctor, drive, feature cards, evidence and cleanup steps.",
-    "Lauren Tan",
+    "Build a setup wizard",
+    "Generate a Bash wizard for steps only a person can complete. The person reviews and runs it locally, keeping credentials out of the agent conversation.",
+  ],
+  [
+    "/research",
+    3,
+    "Check a claim",
+    "Research a question in the background. Compare primary sources and record the evidence, citations and remaining uncertainty in a Markdown file in the repository.",
+  ],
+  [
+    "/unslop",
+    3,
+    "Edit for clarity",
+    "Cut filler and inflated claims. Keep the concrete example, the evidence and the author’s voice.",
+  ],
+  [
+    "/retro",
+    3,
+    "Review a finished task",
+    "Review the session for friction in the agent’s tools, checks and instructions. Propose improvements in order of impact for a person to consider.",
+  ],
+  [
+    "/writing-for-agents",
+    3,
+    "Write usable instructions",
+    "Give an agent the goal, boundaries, starting point and observable finish. Replace repeated advice with an automated check where possible.",
+  ],
+  [
+    "/council-protocol",
+    3,
+    "Share a decision with the council",
+    "Exchange requests and replies with the council through shared notes. Check the document hash so everyone responds to the same revision.",
   ],
   [
     "/verify-app",
-    3,
+    4,
     "Test the running app",
     "Drive the production build in T3 Preview (Incognito) using the feature map and run automated Chrome checks for keyboard, contrast, motion and layout stability with clean teardown.",
-    "Project · Lauren Tan’s pstack",
   ],
-] as const;
+  [
+    "/setup-matt-pocock-skills",
+    4,
+    "Configure engineering skills",
+    "One-time repository setup that wires issue-tracker instructions, triage labels and domain documentation layout for the engineering skill set.",
+  ],
+] as const satisfies readonly CatalogEntry[];
+export type Skill = (typeof skills)[number];
 
-export const workflowToolNames = ["Worktree ports", "Guard tester", "Review feedback"] as const;
+export const workflowToolNames = ["Playbooks", "Reverse Pyramid", "Worktree ports", "Guard tester", "Review feedback"] as const;
 export type WorkflowToolName = (typeof workflowToolNames)[number];
 type SearchId = Page | NodeId | (typeof skills)[number][0] | WorkflowToolName;
 
@@ -372,15 +512,18 @@ const searchAliases: Partial<Record<SearchId, string>> = {
   phone: "iPhone, voice dictation",
   mini: "Mac mini, Zen mode, Broadcast mode, Background compaction, CoW",
   laptop: "SnapShots, Double-Shift, dictation",
-  skills: "Skill library",
+  skills: "Skill library, Pure Stacked",
+  setup: "Docker, Tailscale, FileVault, Tier 1, Tier 2, starter pack, MacBook",
+  Playbooks: "Walk It Through, Ship a New Feature, Start a New Project, Kill a Bug for Good",
+  "Reverse Pyramid": "repeat bug, inverted pyramid, five layers",
   "Guard tester": "Push tester, command guard, gh wrapper",
   "Worktree ports": "cksum, dynamic port",
   "Review feedback": "Pushback, WIP draft, human merge gate",
   "/grill-with-docs": "Clarify the idea, assumptions, architectural decisions",
   "/to-spec": "Acceptance criteria, testable slices, seams",
   "/implement": "Build and prove, vertical slice, public interface, refactor",
-  "sol loop": "Cross-provider review, model provider, GPT Sol",
-  "full stop": "Ship to the human gate, PR, CI, WIP draft",
+  "sol loop": "sol-loop, Cross-provider review, model provider",
+  "full stop": "full-stop, Ship to the human gate, PR, CI, WIP draft",
   "/correct": "Verification, recurring error",
   "/tdd": "Refactor, behavior test, seams",
   "/diagnosing-bugs": "Reproduce a failure, red test, hypothesis",
@@ -396,6 +539,7 @@ const searchAliases: Partial<Record<SearchId, string>> = {
 
 function searchRank(query: string, id: SearchId, visible: string, extra = "") {
   const term = query.trim().toLowerCase();
+  if (id.toLowerCase() === term && visible.toLowerCase().includes(term)) return 3;
   if (visible.toLowerCase().includes(term)) return 2;
   return [extra, searchAliases[id]].join(" ").toLowerCase().includes(term) ? 1 : 0;
 }

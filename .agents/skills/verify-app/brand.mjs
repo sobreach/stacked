@@ -208,7 +208,7 @@ export async function checkBrand(url, open) {
       // Dialogs scroll independently, so page pixels only line up on the underlying views.
       const surface = (await page.getByRole("dialog").count()) ? null : await paintedSurface(page, true);
       const failures = await page.evaluate(lowContrast, { ring: false, surface });
-      const controls = await page.locator("button:enabled, input, textarea").count();
+      const controls = await page.locator("button:enabled, a[href], input, textarea").count();
       for (let i = 0; i <= controls; i++) {
         await page.keyboard.press("Tab");
         // A selected node can add a backing behind its ring to separate it from the reflection.
@@ -252,6 +252,12 @@ export async function checkBrand(url, open) {
         assert.deepEqual(failures, [], `${view} at ${width}px in ${colorScheme}`);
       }
       await page.setViewportSize({ width: 1440, height: 900 });
+      if (view === "Setup guide") {
+        for (const phase of ["Remote devices", "Repository", "Reboot recovery", "Docker & load", "Agent tiers"]) {
+          await page.locator(".steps").getByRole("button", { name: new RegExp(phase) }).click();
+          await inspect(phase);
+        }
+      }
       if (view !== "Workflow") continue;
       const toolLabels = (await page.locator(".tool-picker button").allInnerTexts())
         .map((label) => label.trim())
@@ -260,6 +266,12 @@ export async function checkBrand(url, open) {
       for (const tool of toolLabels) {
         await button(tool).click();
         await inspect(tool);
+        if (tool === "Playbooks") {
+          await button("Kill a Bug for Good").click();
+          await button("Sandbox / Brutal Testing").click();
+          await button("Tech").click();
+          await inspect("Sandbox entry");
+        }
       }
     }
     await page.locator("nav").getByRole("button", { name: "Architecture" }).click();

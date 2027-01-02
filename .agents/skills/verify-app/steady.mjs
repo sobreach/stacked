@@ -45,7 +45,11 @@ export async function checkSteady(url, openPage) {
     await all("Play walkthrough", ...Array(6).fill("Next node"), "Finish walkthrough");
     await open("Workflow");
     await all(...Array(5).fill("Next step"), "Start over");
-    for (const layer of await page.locator(".pyramid button").allInnerTexts()) await press(layer);
+    for (const layer of await page.locator(".pyramid button[aria-pressed]").allInnerTexts()) await press(layer);
+    await all("Playbooks", "Tech", "Plain", "Play", "Pause", ...Array(6).fill("Next"), "Prev");
+    await all("Start a New Project", "Tech", ...Array(6).fill("Next"));
+    await all("Kill a Bug for Good", "Sandbox / Brutal Testing", "Feedback Button", ...Array(4).fill("Next"));
+    await all("Reverse Pyramid", "Play a repeat bug", "Pause", "Plain", ...Array(4).fill("Next"));
     await press("Guard tester");
     const presetLabels = (await page.locator(".presets button").allInnerTexts()).map((label) => label.trim());
     assert.ok(presetLabels.length >= 6, "Expected Guard tester presets");

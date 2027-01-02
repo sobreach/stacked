@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { portableSources } from "./skillSources";
 
 function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -140,7 +141,7 @@ describe("Stacked", () => {
   it("combines group and text filters and opens the relevant skill", () => {
     render(<App />);
     click("Skills");
-    click("Support");
+    click("Engineering Craft & Design");
     const filter = screen.getByRole("searchbox");
     fireEvent.change(filter, { target: { value: "verify-app" } });
     expect(screen.getByText(/No matching skills/)).toBeTruthy();
@@ -172,6 +173,20 @@ describe("Stacked", () => {
     expect(screen.getByRole("button", match)).toBeTruthy();
   });
 
+  it.each([
+    ["/ask-readiness", /green|pass/i, /merge conflicts?/i],
+    ["/session-handoff", /pin\b/i, /settle.*(thread|session)/i],
+    ["/wizard", /bash/i, /person.*runs?|run.*locally/i],
+    ["/council-protocol", /shared notes/i, /hash/i],
+  ] as const)("explains the actual work of %s in Skills", (command, first, second) => {
+    render(<App />);
+    click("Skills");
+    click(new RegExp(command));
+    const dialog = screen.getByRole("dialog", { name: command });
+    expect(dialog.textContent).toMatch(first);
+    expect(dialog.textContent).toMatch(second);
+  });
+
   it("ranks visible matches ahead of hidden aliases in both search boxes", () => {
     render(<App />);
     click("Search");
@@ -187,7 +202,7 @@ describe("Stacked", () => {
       within(screen.getByRole("region", { name: "Skills catalog" })).getAllByRole("button");
     expect(skillButtons()[0]?.textContent).toContain("/tdd");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "project" } });
-    expect(skillButtons()[0]?.textContent).toContain("/verify-app");
+    expect(skillButtons()[0]?.textContent).toContain("/new-project");
   });
 
   it("lists every installed skill in .agents/skills and keeps T3 thread commands separate", () => {
@@ -203,7 +218,10 @@ describe("Stacked", () => {
     const shown = allSkillButtons
       .map((btn) => within(btn).getByRole("heading", { level: 3 }).textContent?.trim())
       .sort();
-    expect(shown).toEqual(installed);
+    const project = within(screen.getByRole("region", { name: "Project tools" }))
+      .getAllByRole("heading", { level: 3 }).map(title => title.textContent);
+    expect(shown).toHaveLength(32);
+    expect([...shown, ...project].sort()).toEqual([...installed, ...Object.keys(portableSources)].sort());
     expect(screen.queryByRole("button", { name: /\/side/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /\/fork/ })).toBeNull();
     click(/\/tdd/);
@@ -228,11 +246,11 @@ describe("Stacked", () => {
     expect(screen.getByText(/Chrome/i)).toBeTruthy();
   });
 
-  it("saves progress across 14 tasks, preserves returning progress, and filters stale keys", () => {
+  it("saves progress across 21 tasks, preserves returning progress, and filters stale keys", () => {
     localStorage.setItem("atlas-steps", "0-0,9-9,bad-key");
     const app = render(<App />);
     click("Setup guide");
-    expect(screen.getByText("1 / 14 complete")).toBeTruthy();
+    expect(screen.getByText("1 / 21 complete")).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Configure input & capture" })).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Tune T3 interface & worktree hygiene" })).toBeTruthy();
     click("Next phase");
@@ -240,9 +258,9 @@ describe("Stacked", () => {
     app.unmount();
     render(<App />);
     click("Setup guide");
-    expect(screen.getByText("2 / 14 complete")).toBeTruthy();
+    expect(screen.getByText("2 / 21 complete")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Keep the hub awake"));
-    expect(screen.getByText("1 / 14 complete")).toBeTruthy();
+    expect(screen.getByText("1 / 21 complete")).toBeTruthy();
   });
 
   it.each([

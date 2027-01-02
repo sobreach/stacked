@@ -162,7 +162,7 @@ export async function checkMotion(url, open) {
     await act("Checkbox", () => page.getByRole("checkbox").first().check());
     await act("Phase", () => button("Next phase").click());
     await act("Skills", () => tab("Skills").click());
-    await act("Filter", () => button("Support").click());
+    await act("Filter", () => button("Engineering Craft & Design").click());
     await act("Filter text", () => page.getByRole("searchbox").fill("grill"));
     await act("Workflow", () => tab("Workflow").click());
     await act("Command", () => button("Next step").click());

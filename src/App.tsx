@@ -151,7 +151,7 @@ export function App() {
               }}
             />
           )}
-          {page === "workflow" && <WorkflowGuide active={view} select={setView} />}
+          {page === "workflow" && <WorkflowGuide active={view} select={setView} show={show} obscured={shown !== null} />}
           {page === "skills" && <Library open={show} />}
           {page === "setup" && <Setup openTool={openTool} phase={phase} choose={choose} />}
         </Swap>
