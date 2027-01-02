@@ -15,7 +15,7 @@ export function SkillDetails({ skill }: { skill: Skill }) {
       <h2>{skill[2]}</h2>
       <p>{skill[3]}</p>
       <Snippet text={skill[0]} />
-      <div className="source">Source · {skill[4]}</div>
+      {skill[4] && <div className="source">Source · {skill[4]}</div>}
     </>
   );
 }
@@ -29,7 +29,7 @@ export function Library({ open }: { open: (item: Skill) => void }) {
     (skill) => [
       skill[0],
       `${skillGroups[skill[1]]} ${skill[0]} ${skill[2]}`,
-      `${skill[3]} ${skill[4]}`,
+      `${skill[3]} ${skill[4] ?? ""}`,
     ],
   );
   const separate = !query.trim();

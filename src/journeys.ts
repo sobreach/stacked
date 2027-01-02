@@ -93,7 +93,7 @@ export const journeys: { title: string; steps: Stop[] }[] = [
         human: false,
         plain: "Before writing anything in the project, the agent tries a forbidden save and upload in a throwaway copy. Both must fail for the expected reason.",
         tech: "Before any write inside repo/, run pre-commit and pre-push refusal probes with the same external hooks in disposable Git repos. Check exit codes, reasons and unchanged refs.",
-        skill: "/approval-gate",
+        skill: "/new-project",
       },
       {
         title: "Describe one real job",
@@ -152,8 +152,8 @@ export const journeys: { title: string; steps: Stop[] }[] = [
       {
         title: "Review and ship the fix",
         human: false,
-        plain: "Another provider checks the fix. The agent opens the change and waits for green checks. I make the merge decision and the team verifies the release.",
-        tech: "Run sol-loop read-only with the opposite provider on the exact commit. Use full-stop and /babysit-pr. Wait for a human merge before checking the shipped fix.",
+        plain: "Another provider checks the fix. The agent opens the change and waits for green checks. It leaves the passing change open for my merge decision.",
+        tech: "Run sol-loop read-only with the opposite provider on the exact commit. Use full-stop and /babysit-pr. Stop at green checks for human sign-off and merge.",
         skill: "sol loop",
       },
       {
