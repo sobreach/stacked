@@ -18,7 +18,7 @@
 | Rule | Enforced by |
 | --- | --- |
 | `AGENTS.md` stays <= 4,000 bytes | `pnpm agents-size` |
-| No direct `main`/`master`, force pushes, PR merges, or bare `gh` writes, even with a token (including wrapped shells) | `src/commandGuard.mjs`, `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts`, `src/Workflow.test.tsx` |
+| Block protected and force pushes, merges and bare `gh` writes, including wrapped shells | `src/commandGuard.mjs`, `.claude/hooks/pre-git-guard.mjs`, `scripts/gh-sobreach.sh`, `src/Guard.test.ts`, `src/Workflow.test.tsx` |
 | Strict types, zero warnings, no unused exports/types | `tsc --noEmit`, `oxlint --deny-warnings`, `knip` |
 | Search Enter opens one result; Escape closes it; visible matches outrank hidden aliases in Search & Skills | Native form `onSubmit`, `rankSearch` (`src/blueprint.ts`), `.oxlintrc.json`, `App.test.tsx`, `keyboard.mjs` |
 | Only one window is open at a time | `Shown` (`src/App.tsx`), `react/forbid-elements`, `App.test.tsx` |
@@ -33,4 +33,4 @@
 | Motion animates only `transform`/`opacity`/colour, pauses off-screen, obeys reduced motion, slides marker to tab | `src/motion.tsx`, `motion.mjs` |
 | Signals use map-relative percentages and paint on their paths from first load | `SignalFrame` (`src/motion.tsx`), `checkSignalPaint` and `strays` (`motion.mjs`) |
 | Verification launcher removes its temp build and preserves Git refs (excluding T3 checkpoints) | Synchronous exit cleanup in `serve.mjs` |
-| Skills catalog matches `.agents/skills/`; public JS bundle contains no private or `Stack Atlas` strings | `App.test.tsx`, `serve.mjs` |
+| Skills match local + portable inventory. Only reviewed credits. No private or legacy strings in JS or pack | `skillSources.ts`, `App.test.tsx`, `serve.mjs` |

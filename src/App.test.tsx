@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { portableSources } from "./skillSources";
 
 function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -206,13 +207,7 @@ describe("Stacked", () => {
     const project = within(screen.getByRole("region", { name: "Project tools" }))
       .getAllByRole("heading", { level: 3 }).map(title => title.textContent);
     expect(shown).toHaveLength(32);
-    const portable = [
-      "/deslop", "/no-comments", "/impeccable", "/prototype", "/new-project",
-      "/approval-gate", "/ask-readiness", "/release-route", "/mac-load-and-stall",
-      "/pr", "/session-handoff", "/wizard", "/research", "/unslop", "/retro",
-      "/writing-for-agents", "/council-protocol",
-    ];
-    expect([...shown, ...project].sort()).toEqual([...installed, ...portable].sort());
+    expect([...shown, ...project].sort()).toEqual([...installed, ...Object.keys(portableSources)].sort());
     expect(screen.queryByRole("button", { name: /\/side/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /\/fork/ })).toBeNull();
     click(/\/tdd/);

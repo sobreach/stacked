@@ -5,17 +5,19 @@ import { rankSearch, phases, skillGroups, skills } from "./blueprint";
 import { ToolLinks, type OpenTool } from "./Workflow";
 import { Progress, Snippet } from "./Common";
 import { animate, Flow } from "./motion";
+import { skillSources } from "./skillSources";
 
 type Skill = (typeof skills)[number];
 
 export function SkillDetails({ skill }: { skill: Skill }) {
+  const source = skillSources[skill[0]];
   return (
     <>
       <h4>{skillGroups[skill[1]]}</h4>
       <h2>{skill[2]}</h2>
       <p>{skill[3]}</p>
       <Snippet text={skill[0]} />
-      {skill[4] && <div className="source">Source · {skill[4]}</div>}
+      {source && <div className="source">Source · {source}</div>}
     </>
   );
 }
@@ -29,7 +31,7 @@ export function Library({ open }: { open: (item: Skill) => void }) {
     (skill) => [
       skill[0],
       `${skillGroups[skill[1]]} ${skill[0]} ${skill[2]}`,
-      `${skill[3]} ${skill[4] ?? ""}`,
+      `${skill[3]} ${skillSources[skill[0]] ?? ""}`,
     ],
   );
   const separate = !query.trim();
